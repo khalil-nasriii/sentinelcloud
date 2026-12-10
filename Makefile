@@ -87,10 +87,10 @@ scan: ## Trivy scan of the image (report only; the CI gate arrives in M6)
 
 dev-issuer: ## DEV ONLY: create the dev JWT key pair outside the repo (~/.sentinelcloud/dev-issuer)
 	@mkdir -p $(DEV_ISSUER) && chmod 700 $(DEV_ISSUER)
-	$(DEVTOOL) -v $(DEV_ISSUER):/keys hr-api:test python -m tools.dev_token init
+	$(DEVTOOL) -v $(DEV_ISSUER):/keys hr-api:test /venv/bin/python -m tools.dev_token init
 
 token: ## DEV ONLY: mint a token: make token USER=alice.employee ROLES="employee"
-	@$(DEVTOOL) -v $(DEV_ISSUER):/keys:ro hr-api:test python -m tools.dev_token mint $(USER) $(ROLES)
+	@$(DEVTOOL) -v $(DEV_ISSUER):/keys:ro hr-api:test /venv/bin/python -m tools.dev_token mint $(USER) $(ROLES)
 
 deploy-dev: ## Deploy to the development namespace (dev-jwt auth, seeded)
 	helm upgrade --install hr-api $(CHART) -n $(NS_dev) -f $(CHART)/values-dev.yaml \
