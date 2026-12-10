@@ -66,5 +66,6 @@ if __name__ == "__main__":
     from .logging_setup import configure_logging
 
     configure_logging("INFO")
-    init_engine(get_settings().database_url)
+    s = get_settings()
+    init_engine(s.database_url, s.database_url_file)
     seed()

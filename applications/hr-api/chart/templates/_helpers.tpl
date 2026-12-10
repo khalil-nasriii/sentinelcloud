@@ -21,6 +21,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 allowPrivilegeEscalation: false
 readOnlyRootFilesystem: true
 runAsNonRoot: true
+runAsUser: 10001            # stated per container so the Vault Agent can run as the same user (file mode 0400)
 capabilities:
   drop: [ALL]
 seccompProfile:
@@ -43,9 +44,11 @@ seccompProfile:
 - name: HR_DEV_JWT_PUBLIC_KEY_FILE
   value: /etc/hr-auth/public.pem
 {{- end }}
-- name: HR_DATABASE_URL
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "hr.db" . }}-app   # created by CloudNativePG; moves to Vault in M5
-      key: uri
+{{- if .Values.vault.enabled }}
+- name: HR_DATABASE_URL_FILE      # short-lived credentials rendered by the Vault Agent (re-read per connection)
+  value: /vault/secrets/db
+{{- else }}
+{{- fail "vault.enabled=false is not supported: the app has no other source of database credentials" }}
+{{- end }}
 {{- end -}}
+{{- define "hr.vaultRole" -}}hr-api-{{ .Release.Namespace }}{{- end -}}

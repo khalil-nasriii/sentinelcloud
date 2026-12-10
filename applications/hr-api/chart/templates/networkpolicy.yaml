@@ -1,6 +1,7 @@
 {{- if .Values.networkPolicy.enabled }}
 {{- $np := .Values.networkPolicy }}
-# hr-api: only the ingress controller may connect, and the API may only reach its own database.
+# hr-api: only the ingress controller may connect. The API may reach its own database, the identity
+# provider (JWKS) and Vault (its Agent sidecar runs in this pod).
 # DNS egress and the namespace-wide default deny come from the namespace baseline (OpenTofu stage 10).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -28,6 +29,20 @@ spec:
             matchLabels: { cnpg.io/cluster: {{ include "hr.db" . }} }
       ports:
         - { protocol: TCP, port: 5432 }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ $np.identityProvider.namespace }} }
+          podSelector:
+            matchLabels: {{- toYaml $np.identityProvider.podLabels | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: {{ $np.identityProvider.port }} }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ $np.vault.namespace }} }
+          podSelector:
+            matchLabels: {{- toYaml $np.vault.podLabels | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: {{ $np.vault.port }} }
 ---
 # hr-db: PostgreSQL instances and the CNPG bootstrap jobs (all carry cnpg.io/cluster).
 apiVersion: networking.k8s.io/v1
@@ -52,6 +67,13 @@ spec:
             matchLabels: {{- toYaml $np.databaseOperator.podLabels | nindent 14 }}
       ports:
         - { protocol: TCP, port: 8000 }
+        - { protocol: TCP, port: 5432 }
+    - from:   # Vault's database secrets engine creates and drops the short-lived app logins
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ $np.vault.namespace }} }
+          podSelector:
+            matchLabels: {{- toYaml $np.vault.podLabels | nindent 14 }}
+      ports:
         - { protocol: TCP, port: 5432 }
     - from:   # replication and status between instances of the same cluster
         - podSelector:

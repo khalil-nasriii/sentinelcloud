@@ -1,8 +1,8 @@
 from alembic import context
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
 from app.config import get_settings
-from app.db import Base
+from app.db import Base, build_engine
 from app import models  # noqa: F401  (register tables)
 
 target_metadata = Base.metadata
@@ -10,8 +10,8 @@ MIGRATION_LOCK_ID = 727_001  # pg_advisory_lock key: replicas starting together 
 
 
 def run_migrations_online() -> None:
-    url = get_settings().database_url
-    engine = create_engine(url)
+    settings = get_settings()
+    engine = build_engine(settings.database_url, settings.database_url_file)
     with engine.connect() as conn:
         is_pg = conn.dialect.name == "postgresql"
         if is_pg:

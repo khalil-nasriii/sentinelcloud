@@ -11,10 +11,13 @@ class Settings(BaseSettings):
 
     env: str = "development"  # development | production | test
     database_url: str = "sqlite+pysqlite:///:memory:"
+    # When set, the connection string is read from this file for every NEW connection (Vault Agent
+    # renders short-lived credentials there and rewrites it on rotation). Takes precedence over database_url.
+    database_url_file: str = ""
 
     # Authentication is pluggable:
-    #   oidc    -> verify RS256 JWTs against the issuer's JWKS (Keycloak, from M5). Required in production.
-    #   dev-jwt -> verify RS256 JWTs against a static public key (development only, until M5).
+    #   oidc    -> verify RS256 JWTs against the issuer's JWKS (Keycloak). Used in every deployed environment.
+    #   dev-jwt -> verify RS256 JWTs against a static public key (local unit tests only; refused in production).
     auth_mode: str = "oidc"
     oidc_issuer: str = ""
     oidc_jwks_url: str = ""

@@ -1,7 +1,7 @@
 env: development
 replicas: 1
 auth:
-  mode: dev-jwt            # DEVELOPMENT ONLY. Replaced by Keycloak OIDC in M5.
+  mode: oidc               # same Keycloak realm as production since M5 (the dev-jwt stub is unit-test only)
 seedOnInstall: true
 ingress:
   host: hr-dev.localhost

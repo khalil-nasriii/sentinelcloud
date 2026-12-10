@@ -1,7 +1,7 @@
 env: production
 replicas: 2
 auth:
-  mode: oidc               # no identity provider until M5: every API call is refused with 401
+  mode: oidc               # Keycloak realm "sentinel"
 seedOnInstall: false
 ingress:
   host: hr.localhost

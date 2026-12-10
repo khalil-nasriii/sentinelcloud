@@ -21,12 +21,12 @@ HTTP_LATENCY = Histogram("hr_http_request_duration_seconds", "HTTP latency", ["m
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
-    init_engine(settings.database_url)
+    init_engine(settings.database_url, settings.database_url_file)
     if settings.seed_on_start:
         from .seed import seed
         seed()
 
-    app = FastAPI(title="SentinelCloud HR API", version="0.3.0",
+    app = FastAPI(title="SentinelCloud HR API", version="0.5.0",
                   docs_url=None if settings.env == "production" else "/docs",
                   redoc_url=None, openapi_url=None if settings.env == "production" else "/openapi.json")
     app.include_router(router)

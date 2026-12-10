@@ -16,6 +16,26 @@ spec:
       labels: {{- include "hr.labels" . | nindent 8 }}
       annotations:
         checksum/auth: {{ .Values.auth | toJson | sha256sum }}
+        {{- if .Values.vault.enabled }}
+        # Vault Agent Injector: an init container logs in with the pod's "vault"-audience token, renders the
+        # credentials before the app's own init containers run (migrations need them), and a sidecar keeps
+        # renewing the lease and rewrites the file when Vault issues new credentials.
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/agent-init-first: "true"
+        vault.hashicorp.com/service: {{ .Values.vault.address | quote }}
+        vault.hashicorp.com/auth-path: {{ .Values.vault.authPath | quote }}
+        vault.hashicorp.com/role: {{ include "hr.vaultRole" . | quote }}
+        vault.hashicorp.com/tls-secret: {{ .Values.vault.caSecret | quote }}
+        vault.hashicorp.com/ca-cert: /vault/tls/ca.crt
+        vault.hashicorp.com/agent-service-account-token-volume-name: vault-token
+        vault.hashicorp.com/agent-run-as-same-user: "true"
+        vault.hashicorp.com/agent-inject-secret-db: {{ printf "database/creds/%s" (include "hr.vaultRole" .) | quote }}
+        vault.hashicorp.com/agent-inject-perms-db: "0400"
+        vault.hashicorp.com/agent-inject-template-db: {{ printf .Values.vault.dbTemplate (include "hr.vaultRole" .) .Values.vault.dbHost | quote }}
+        vault.hashicorp.com/agent-inject-secret-config.json: {{ printf "kv/data/hr-api/%s/config" .Release.Namespace | quote }}
+        vault.hashicorp.com/agent-inject-perms-config.json: "0400"
+        vault.hashicorp.com/agent-inject-template-config.json: {{ printf .Values.vault.configTemplate (printf "kv/data/hr-api/%s/config" .Release.Namespace) | quote }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "hr.name" . }}
       automountServiceAccountToken: false
@@ -77,6 +97,12 @@ spec:
             - { name: dev-issuer, mountPath: /etc/hr-auth, readOnly: true }
             {{- end }}
       volumes:
+        {{- if .Values.vault.enabled }}
+        - name: vault-token     # audience "vault", 10 minutes, refreshed by the kubelet; only the agent mounts it
+          projected:
+            sources:
+              - serviceAccountToken: { audience: vault, expirationSeconds: 600, path: token }
+        {{- end }}
         - name: tmp
           emptyDir: { medium: Memory, sizeLimit: 16Mi }
         {{- if eq .Values.auth.mode "dev-jwt" }}

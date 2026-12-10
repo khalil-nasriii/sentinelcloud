@@ -11,11 +11,23 @@ auth:
   mode: oidc               # oidc | dev-jwt  (the app refuses to start in production with dev-jwt)
   audience: hr-api
   oidc:
-    issuer: ""             # Keycloak realm URL, set in M5
-    jwksUrl: ""
+    # Tokens say iss=https://auth.localhost:8443/... (the browser-facing URL). The keys are fetched in-cluster.
+    issuer: https://auth.localhost:8443/realms/sentinel
+    jwksUrl: http://keycloak.identity.svc:8080/realms/sentinel/protocol/openid-connect/certs
   devPublicKey: ""         # PEM, only for mode=dev-jwt (pass with --set-file)
 
 seedOnInstall: false
+
+# Database credentials come from Vault (database secrets engine), never from a Kubernetes Secret.
+vault:
+  enabled: true
+  address: https://vault.security.svc:8200
+  authPath: auth/kubernetes
+  caSecret: vault-ca            # public lab CA certificate, created in each app namespace by OpenTofu stage 30
+  dbHost: hr-db-rw              # the CNPG read-write service of this release's database
+  # Vault Agent (consul-template) templates. Helm does not render values, so the braces are literal.
+  dbTemplate: '{{- with secret "database/creds/%s" -}}postgresql://{{ .Data.username }}:{{ .Data.password }}@%s:5432/app?sslmode=require{{- end -}}'
+  configTemplate: '{{- with secret "%s" -}}{{ .Data.data | toJSON }}{{- end -}}'
 
 resources:
   requests: { cpu: 50m, memory: 128Mi }
@@ -39,6 +51,14 @@ networkPolicy:
   databaseOperator:             # CloudNativePG operator: status (8000) and PostgreSQL (5432)
     namespace: cnpg-system
     podLabels: { app.kubernetes.io/name: cloudnative-pg }
+  identityProvider:             # Keycloak: the API fetches the realm's signing keys (JWKS)
+    namespace: identity
+    podLabels: { app.kubernetes.io/name: keycloak }
+    port: 8080
+  vault:                        # Vault server: Agent sidecar (8200) in, database secrets engine (5432) out
+    namespace: security
+    podLabels: { app.kubernetes.io/name: vault, component: server }
+    port: 8200
   apiServer:                    # CNPG instance managers talk to the Kubernetes API
     # Service VIP (443) and, after kube-proxy DNAT, the k3d node network (6443).
     cidrs: ["10.43.0.1/32", "172.18.0.0/16"]
