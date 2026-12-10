@@ -1,0 +1,37 @@
+# 1) A bootstrap issuer that can only self-sign. It is used once, to create the root CA.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-bootstrap
+spec:
+  selfSigned: {}
+---
+# 2) The lab root CA (10 years, ECDSA P-256). The private key never leaves the cluster Secret.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: sentinel-root-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: SentinelCloud Lab Root CA
+  subject:
+    organizations: [SentinelCloud Lab]
+  secretName: sentinel-root-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    name: selfsigned-bootstrap
+    kind: ClusterIssuer
+---
+# 3) The issuer every Ingress uses: cert-manager.io/cluster-issuer: sentinel-ca
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: sentinel-ca
+spec:
+  ca:
+    secretName: sentinel-root-ca

@@ -6,6 +6,7 @@ TOFU_STATE   := $(CURDIR)/.state
 TOFU         := tofu
 STAGE00      := infrastructure/opentofu/00-cluster
 STAGE10      := infrastructure/opentofu/10-baseline
+STAGE20      := infrastructure/opentofu/20-platform
 
 .PHONY: help bootstrap doctor up down start destroy status fmt validate plan
 
@@ -22,19 +23,22 @@ fmt: ## Check OpenTofu formatting
 	$(TOFU) fmt -check -recursive infrastructure/opentofu
 
 validate: ## tofu validate both stages
-	@for s in $(STAGE00) $(STAGE10); do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
+	@for s in $(STAGE00) $(STAGE10) $(STAGE20); do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
 
-up: ## Create the cluster and namespace baseline (idempotent)
+up: ## Create the cluster, namespace baseline and platform operators (idempotent)
 	@mkdir -p $(TOFU_STATE)
 	$(TOFU) -chdir=$(STAGE00) init -input=false >/dev/null
 	$(TOFU) -chdir=$(STAGE00) apply -input=false -auto-approve
 	$(TOFU) -chdir=$(STAGE10) init -input=false >/dev/null
 	$(TOFU) -chdir=$(STAGE10) apply -input=false -auto-approve
+	$(TOFU) -chdir=$(STAGE20) init -input=false >/dev/null
+	$(TOFU) -chdir=$(STAGE20) apply -input=false -auto-approve
 	@$(MAKE) --no-print-directory status
 
 plan: ## Show pending changes for both stages
 	$(TOFU) -chdir=$(STAGE00) plan -input=false
 	$(TOFU) -chdir=$(STAGE10) plan -input=false
+	$(TOFU) -chdir=$(STAGE20) plan -input=false
 
 down: ## Stop the cluster; keeps all data and volumes
 	k3d cluster stop $(CLUSTER)
@@ -45,6 +49,7 @@ start: ## Start a stopped cluster
 destroy: ## Delete the cluster and ALL its data (asks for confirmation)
 	@read -r -p "This deletes cluster '$(CLUSTER)' and all its volumes. Type the cluster name to confirm: " ans; \
 	  [ "$$ans" = "$(CLUSTER)" ] || { echo "Aborted."; exit 1; }
+	-$(TOFU) -chdir=$(STAGE20) destroy -input=false -auto-approve
 	-$(TOFU) -chdir=$(STAGE10) destroy -input=false -auto-approve
 	$(TOFU) -chdir=$(STAGE00) destroy -input=false -auto-approve
 
@@ -52,3 +57,53 @@ status: ## Cluster, nodes and namespaces at a glance
 	@k3d cluster list
 	@kubectl get nodes -o wide 2>/dev/null || echo "cluster not reachable"
 	@kubectl get ns -l app.kubernetes.io/part-of=sentinelcloud 2>/dev/null || true
+
+# ---------------------------------------------------------------- HR application (M3)
+APP_DIR      := applications/hr-api
+CHART        := $(APP_DIR)/chart
+REGISTRY     := 127.0.0.1:5001
+IMAGE        := $(REGISTRY)/hr-api
+TAG          ?= $(shell git rev-parse --short=12 HEAD)
+DEV_ISSUER   := $(HOME)/.sentinelcloud/dev-issuer
+ENV          ?= dev
+NS_dev       := development
+NS_prod      := production
+DEVTOOL      := docker run --rm --user $$(id -u):$$(id -g) -e SENTINEL_DEV_ISSUER_DIR=/keys
+
+.PHONY: test build push scan deploy-dev deploy-prod seed dev-issuer token ca
+
+test: ## Lint and unit-test the HR API (inside the pinned Python image)
+	docker build --target test -t hr-api:test $(APP_DIR)
+
+build: test ## Build the runtime image, tagged with the git SHA (refuses uncommitted app changes)
+	@git diff --quiet HEAD -- $(APP_DIR) || { echo "Commit $(APP_DIR) first: the image tag must match a commit."; exit 1; }
+	docker build --target runtime -t $(IMAGE):$(TAG) $(APP_DIR)
+
+push: build ## Push the image to the k3d local registry
+	docker push $(IMAGE):$(TAG)
+
+scan: ## Trivy scan of the image (report only; the CI gate arrives in M6)
+	trivy image --scanners vuln,secret,misconfig $(IMAGE):$(TAG)
+
+dev-issuer: ## DEV ONLY: create the dev JWT key pair outside the repo (~/.sentinelcloud/dev-issuer)
+	@mkdir -p $(DEV_ISSUER) && chmod 700 $(DEV_ISSUER)
+	$(DEVTOOL) -v $(DEV_ISSUER):/keys hr-api:test python -m tools.dev_token init
+
+token: ## DEV ONLY: mint a token: make token USER=alice.employee ROLES="employee"
+	@$(DEVTOOL) -v $(DEV_ISSUER):/keys:ro hr-api:test python -m tools.dev_token mint $(USER) $(ROLES)
+
+deploy-dev: ## Deploy to the development namespace (dev-jwt auth, seeded)
+	helm upgrade --install hr-api $(CHART) -n $(NS_dev) -f $(CHART)/values-dev.yaml \
+	  --set image.tag=$(TAG) --set-file auth.devPublicKey=$(DEV_ISSUER)/public.pem --wait --timeout 10m
+
+deploy-prod: ## Deploy to the production namespace (OIDC only)
+	helm upgrade --install hr-api $(CHART) -n $(NS_prod) -f $(CHART)/values-prod.yaml \
+	  --set image.tag=$(TAG) --wait --timeout 10m
+
+seed: ## Load synthetic data: make seed ENV=dev|prod (idempotent)
+	kubectl -n $(NS_$(ENV)) exec deploy/hr-api -c api -- python -m app.seed
+
+ca: ## Export the lab root CA certificate to ~/.sentinelcloud/sentinel-root-ca.crt (public cert only)
+	@mkdir -p $(HOME)/.sentinelcloud
+	kubectl -n cert-manager get secret sentinel-root-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > $(HOME)/.sentinelcloud/sentinel-root-ca.crt
+	@openssl x509 -in $(HOME)/.sentinelcloud/sentinel-root-ca.crt -noout -subject -enddate

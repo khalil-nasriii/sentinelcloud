@@ -1,0 +1,5 @@
+apiVersion: v2
+name: cluster-issuers
+description: SentinelCloud local PKI (a self-signed root, then a CA ClusterIssuer)
+type: application
+version: 0.1.0
