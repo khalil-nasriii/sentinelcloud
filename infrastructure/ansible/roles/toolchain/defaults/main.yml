@@ -1,0 +1,3 @@
+---
+# The unprivileged user who owns user-level tools (pipx). Override with -e workstation_user=<name>.
+workstation_user: "{{ lookup('env', 'SUDO_USER') | default(lookup('env', 'USER'), true) }}"

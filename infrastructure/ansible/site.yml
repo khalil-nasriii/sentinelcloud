@@ -1,0 +1,8 @@
+---
+# Workstation bootstrap for SentinelCloud (WSL2 Ubuntu 24.04).
+# Usage: make bootstrap   (runs: ansible-playbook site.yml -K -e workstation_user=$USER)
+- name: Configure the SentinelCloud workstation
+  hosts: workstation
+  become: true
+  roles:
+    - toolchain

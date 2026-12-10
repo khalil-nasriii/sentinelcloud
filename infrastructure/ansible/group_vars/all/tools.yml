@@ -1,0 +1,114 @@
+---
+# Pinned workstation toolchain.
+# These were looked up on 2026-12-10 from each project's official release source. See docs/versions.md.
+# Each sha256 comes from one of two places:
+#   - the vendor's own checksum file (kubectl, helm, vault), or
+#   - the GitHub release-asset digest (all the other tools).
+# get_url downloads the file and refuses it if the hash does not match.
+# To upgrade a tool, change its version, url and sha256 together, then re-run the playbook.
+
+tools_install_dir: /usr/local/bin
+tools_cache_dir: /opt/sentinel-tools
+
+tools:
+  - name: kubectl
+    version: v1.36.8
+    url: https://dl.k8s.io/release/v1.36.8/bin/linux/amd64/kubectl
+    sha256: ce77dd448bc306a1dee7b5913fa805b2dd1d6039340b8032b17be1b1c0c79f4d
+    format: binary
+
+  - name: helm
+    version: v4.3.3
+    url: https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz
+    sha256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
+    format: archive
+    path_in_archive: linux-amd64/helm
+
+  - name: vault
+    version: 2.2.2
+    url: https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_linux_amd64.zip
+    sha256: 5700edf139113609962fe371af7d2a53de8ecb720d545dc39b43de204515d3c4
+    format: archive
+    path_in_archive: vault
+
+  - name: k3d
+    version: v5.9.0
+    url: https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64
+    sha256: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
+    format: binary
+
+  - name: tofu
+    version: v1.13.11
+    url: https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_amd64.tar.gz
+    sha256: a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44
+    format: archive
+    path_in_archive: tofu
+
+  - name: trivy
+    version: v0.77.0
+    url: https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+    sha256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    format: archive
+    path_in_archive: trivy
+
+  - name: cosign
+    version: v3.1.6
+    url: https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64
+    sha256: 318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
+    format: binary
+
+  - name: kyverno
+    version: v1.20.0
+    url: https://github.com/kyverno/kyverno/releases/download/v1.20.0/kyverno-cli_v1.20.0_linux_x86_64.tar.gz
+    sha256: 06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2
+    format: archive
+    path_in_archive: kyverno
+
+  - name: argocd
+    version: v3.6.6
+    url: https://github.com/argoproj/argo-cd/releases/download/v3.6.6/argocd-linux-amd64
+    sha256: 7d501846c7fadf6e2cd3d077fb522f5464f9000b795c0530a154ed080dba8a51
+    format: binary
+
+  - name: gh
+    version: v2.106.1
+    url: https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_amd64.tar.gz
+    sha256: 1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d
+    format: archive
+    path_in_archive: gh_2.106.1_linux_amd64/bin/gh
+
+  - name: yq
+    version: v4.54.3
+    url: https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64
+    sha256: 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
+    format: binary
+
+  - name: k9s
+    version: v0.60.0
+    url: https://github.com/derailed/k9s/releases/download/v0.60.0/k9s_Linux_amd64.tar.gz
+    sha256: 5a85507b091a02d5891c90c2265d94f3ceb87b37bd9104f463fb919e7d71c53d
+    format: archive
+    path_in_archive: k9s
+
+  - name: gitleaks
+    version: v8.30.1
+    url: https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+    sha256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    format: archive
+    path_in_archive: gitleaks
+
+# Python CLIs, installed with pipx so each one gets its own isolated virtualenv (pinned).
+pipx_tools:
+  - name: pre-commit
+    version: 4.7.0
+
+apt_packages:
+  - git
+  - make
+  - jq
+  - unzip
+  - curl
+  - ca-certificates
+  - pipx
+  - bash-completion
+  - acl   # lets become_user drop to the unprivileged workstation user

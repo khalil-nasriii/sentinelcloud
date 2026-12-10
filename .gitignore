@@ -35,3 +35,6 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# OpenTofu local state for the lab (contains cluster details; never commit)
+.state/

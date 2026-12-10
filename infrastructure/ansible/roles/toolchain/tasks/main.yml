@@ -1,0 +1,87 @@
+---
+- name: Refuse to install user tools for root
+  ansible.builtin.assert:
+    that: workstation_user != 'root'
+    fail_msg: "Pass -e workstation_user=<your linux user>; pipx tools must not be installed for root."
+
+- name: Install base apt packages
+  ansible.builtin.apt:
+    name: "{{ apt_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+- name: Create versioned cache directories
+  ansible.builtin.file:
+    path: "{{ tools_cache_dir }}/{{ item.name }}-{{ item.version }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ tools }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+
+- name: Download pinned release (sha256 verified)
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ tools_cache_dir }}/{{ item.name }}-{{ item.version }}/{{ item.url | basename }}"
+    checksum: "sha256:{{ item.sha256 | regex_replace('^sha256:', '') }}"
+    mode: "0644"
+  loop: "{{ tools }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+
+- name: Extract archives
+  ansible.builtin.unarchive:
+    src: "{{ tools_cache_dir }}/{{ item.name }}-{{ item.version }}/{{ item.url | basename }}"
+    dest: "{{ tools_cache_dir }}/{{ item.name }}-{{ item.version }}/"
+    remote_src: true
+    creates: "{{ tools_cache_dir }}/{{ item.name }}-{{ item.version }}/{{ item.path_in_archive }}"
+  loop: "{{ tools | selectattr('format', 'equalto', 'archive') | list }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+
+- name: Install binaries into {{ tools_install_dir }}
+  ansible.builtin.copy:
+    src: >-
+      {{ tools_cache_dir }}/{{ item.name }}-{{ item.version }}/{{
+         item.path_in_archive if item.format == 'archive' else (item.url | basename) }}
+    dest: "{{ tools_install_dir }}/{{ item.name }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ tools }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+
+- name: Check installed pipx tools
+  ansible.builtin.command: pipx list --short
+  become: true
+  become_user: "{{ workstation_user }}"
+  register: pipx_list
+  changed_when: false
+
+- name: Install pinned pipx tools
+  ansible.builtin.command: "pipx install --force {{ item.name }}=={{ item.version }}"
+  become: true
+  become_user: "{{ workstation_user }}"
+  loop: "{{ pipx_tools }}"
+  when: (item.name ~ ' ' ~ item.version) not in pipx_list.stdout
+  changed_when: true
+
+- name: Ensure ~/.local/bin is on the user's PATH
+  ansible.builtin.lineinfile:
+    path: "/home/{{ workstation_user }}/.bashrc"
+    line: 'export PATH="$HOME/.local/bin:$PATH"'
+    regexp: '^export PATH="\$HOME/\.local/bin:\$PATH"$'
+    owner: "{{ workstation_user }}"
+    mode: "0644"
+
+- name: Enable kubectl bash completion and alias
+  ansible.builtin.blockinfile:
+    path: "/home/{{ workstation_user }}/.bashrc"
+    marker: "# {mark} SENTINELCLOUD KUBECTL"
+    block: |
+      source <(kubectl completion bash)
+      alias k=kubectl
+      complete -o default -F __start_kubectl k
