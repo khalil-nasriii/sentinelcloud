@@ -25,12 +25,16 @@ variable "cluster_config" {
 locals {
   config_path = abspath("${path.module}/${var.cluster_config}")
   config      = yamldecode(file(local.config_path))
+  repo_root   = abspath("${path.module}/../../..")
+  # API server files (audit policy, OIDC config) live outside Git in ~/.sentinelcloud/apiserver, because the
+  # OIDC file later receives the lab CA of THIS cluster. k3d only takes absolute volume paths, hence the flag.
+  apiserver_volume = "$HOME/.sentinelcloud/apiserver:/etc/sentinel/apiserver@server:*"
 }
 
 resource "terraform_data" "k3d_cluster" {
   # A semantic change to the config forces replacement (destroy + create) of the cluster.
   # The hash is of the parsed YAML, so editing comments or whitespace does not rebuild the cluster.
-  triggers_replace = [sha256(jsonencode(local.config))]
+  triggers_replace = [sha256(jsonencode(local.config)), local.apiserver_volume]
 
   input = {
     name   = local.config.metadata.name
@@ -38,7 +42,7 @@ resource "terraform_data" "k3d_cluster" {
   }
 
   provisioner "local-exec" {
-    command = "k3d cluster create --config '${self.input.config}'"
+    command = "'${local.repo_root}/scripts/apiserver-config.sh' init && k3d cluster create --config '${self.input.config}' --volume \"${local.apiserver_volume}\""
   }
 
   provisioner "local-exec" {
