@@ -1,0 +1,25 @@
+# Tetragon enforcement test: any process that READS /tmp/sentinel-canary is killed in-kernel (SIGKILL)
+# before the read completes. MAY_READ = 4 in the permission mask (2nd argument).
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: sentinel-canary-sigkill
+spec:
+  kprobes:
+    - call: security_file_permission
+      syscall: false
+      args:
+        - index: 0
+          type: file
+        - index: 1
+          type: int
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              values: ["/tmp/sentinel-canary"]
+            - index: 1
+              operator: Mask
+              values: ["4"]
+          matchActions:
+            - action: Sigkill

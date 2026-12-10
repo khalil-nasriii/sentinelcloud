@@ -1,0 +1,4 @@
+RESULT B1: PASS kprobe programs, ringbuf and bpf_send_signal available
+RESULT B2: PASS Tetragon recorded process_exec 'cat /etc/shadow' from the victim container
+RESULT B3: PASS canary read killed with SIGKILL (exit 137), control read unaffected
+RESULT B4: PASS Falco modern_ebpf raised alerts: "rule":"Read sensitive file untrusted" "rule":"Terminal shell in container" 

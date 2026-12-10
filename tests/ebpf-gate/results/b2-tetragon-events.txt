@@ -1,0 +1,58 @@
+💥 exit    333f383b9400 /initd  0
+💥 exit    333f383b9400 /initd  0
+💥 exit    333f383b9400 /initd  0
+💥 exit    333f383b9400 /initd  0
+📚 read    333f383b9400  /tmp/sentinel-canary
+📚 read    333f383b9400  /tmp/sentinel-canary
+💥 exit    333f383b9400 /initd  0
+💥 exit    333f383b9400 /initd  0
+🚀 process 333f383b9400 /sbin/modprobe "-q -- net-pf-2-proto-262-type-1"
+🚀 process 333f383b9400 /sbin/modprobe "-q -- net-pf-2-proto-262"
+🚀 process 333f383b9400 /usr/bin/docker "exec sentinel-tetragon tetra status"
+🚀 process 333f383b9400 /usr/bin/head -3
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305/log.json --log-format json exec --process /tmp/runc-process717836074 --detach --pid-file /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305/360d8a5bb2805e43ad7a550ae37d258b078786f626b96061dd3f6d27c0c17345.pid 333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305"
+🚀 process 333f383b9400 /proc/self/fd/6 init
+🚀 process 333f383b9400 /usr/bin/tetra status
+🚀 process 333f383b9400 /usr/bin/docker "exec sentinel-tetragon tetra tracingpolicy list"
+🚀 process 333f383b9400 /usr/bin/tee results/b3-policy-list.txt
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305/log.json --log-format json exec --process /tmp/runc-process607981187 --detach --pid-file /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305/29e50955443581d77e6c2a98b13ebf01aa2f8adb18d2bb704981c4462a820fbc.pid 333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305"
+🚀 process 333f383b9400 /proc/self/fd/6 init
+🚀 process 333f383b9400 /usr/bin/tetra "tracingpolicy list"
+🚀 process 333f383b9400 /usr/bin/sleep 5
+🚀 process 333f383b9400 /usr/bin/timeout "40 docker exec sentinel-tetragon tetra getevents -o compact"
+🚀 process 333f383b9400 /usr/bin/docker "exec sentinel-tetragon tetra getevents -o compact"
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305/log.json --log-format json exec --process /tmp/runc-process100076699 --detach --pid-file /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305/5ab29f556b9b98364389f5c59e7613ca4098885ba162c626308657c0c350d6bf.pid 333f383b9400a0b91d6cc32e13c0b8c5d8b737c1544a4dbd4061012e8da30305"
+🚀 process 333f383b9400 /proc/self/fd/6 init
+🚀 process 333f383b9400 /usr/bin/tetra "getevents -o compact"
+🚀 process 333f383b9400 /usr/bin/pg_isready "/usr/bin/pg_isready -U postgres -d postgres -q"
+🚀 process 333f383b9400 /usr/lib/postgresql/18/bin/pg_isready "-U postgres -d postgres -q"
+🚀 process 333f383b9400 /usr/bin/docker "run -d --rm --name sentinel-victim --network none alpine:3.22 sleep 120"
+🚀 process 333f383b9400 /usr/bin/docker-credential-desktop.exe "/usr/bin/docker-credential-desktop.exe docker-credential-desktop.exe get"
+🚀 process 333f383b9400 /usr/bin/pg_isready "/usr/bin/pg_isready -U postgres -d postgres -q"
+🚀 process 333f383b9400 /usr/lib/postgresql/18/bin/pg_isready "-U postgres -d postgres -q"
+🚀 process 333f383b9400 /usr/bin/unpigz "-d -c"
+🚀 process 333f383b9400 /usr/bin/containerd-shim-runc-v2 "-namespace moby -address /run/containerd/containerd.sock -publish-binary /usr/bin/containerd -id 3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0 start"
+🚀 process 333f383b9400 /usr/bin/containerd-shim-runc-v2 "-namespace moby -id 3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0 -address /run/containerd/containerd.sock"
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/log.json --log-format json create --bundle /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0 --pid-file /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/init.pid 3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0"
+🚀 process 333f383b9400 /proc/self/fd/6 init
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/log.json --log-format json start 3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0"
+🚀 process 333f383b9400 /bin/sleep 120
+🚀 process 333f383b9400 /usr/bin/sleep 2
+🚀 process 333f383b9400 /usr/bin/docker "exec sentinel-victim cat /etc/shadow"
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/log.json --log-format json exec --process /tmp/runc-process308090817 --detach --pid-file /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/3c052f401fe5b527bfd88378a7ccace3ffbc92900511ab5873883862d1b0ecbc.pid 3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0"
+🚀 process 333f383b9400 /proc/self/fd/6 init
+🚀 process 333f383b9400 /bin/cat /etc/shadow
+🚀 process 333f383b9400 /usr/bin/docker "exec sentinel-victim touch /tmp/sentinel-canary"
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/log.json --log-format json exec --process /tmp/runc-process4083361036 --detach --pid-file /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/8385e0588ca8dde45f7a36a3e55990bec129946231fa63def92b754db40a0972.pid 3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0"
+🚀 process 333f383b9400 /proc/self/fd/6 init
+🚀 process 333f383b9400 /bin/touch /tmp/sentinel-canary
+🚀 process 333f383b9400 /usr/bin/docker "exec sentinel-victim cat /tmp/sentinel-canary"
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/log.json --log-format json exec --process /tmp/runc-process3274611277 --detach --pid-file /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/0d1f670d1e32df02b79f1445ce52cdee23647e1c9baaa0f84025dd9a1dbc86de.pid 3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0"
+🚀 process 333f383b9400 /proc/self/fd/6 init
+🚀 process 333f383b9400 /bin/cat /tmp/sentinel-canary
+🚀 process 333f383b9400 /usr/bin/docker "exec sentinel-victim sh -c \"echo ok > /tmp/control && cat /tmp/control\""
+🚀 process 333f383b9400 /usr/bin/runc "--root /var/run/docker/runtime-runc/moby --log /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/log.json --log-format json exec --process /tmp/runc-process884545636 --detach --pid-file /var/run/desktop-containerd/daemon/io.containerd.runtime.v2.task/moby/3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0/39e32d855c974bf255f483501cef9f31e0dff967966c83fe9e5052c8b21a1991.pid 3553db55c830cb7cdffc2b1bc318defce3784fbe3ccdfca2dc8df48402ff08a0"
+🚀 process 333f383b9400 /proc/self/fd/6 init
+🚀 process 333f383b9400 /bin/sh "-c \"echo ok > /tmp/control && cat /tmp/control\""
+🚀 process 333f383b9400 /bin/cat /tmp/control
+🚀 process 333f383b9400 /usr/bin/sleep 30

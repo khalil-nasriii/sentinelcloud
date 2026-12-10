@@ -1,0 +1,49 @@
+2026-12-10T12:32:51+0000: Falco version: 0.45.2 (x86_64)
+2026-12-10T12:32:51+0000: Falco initialized with configuration files:
+2026-12-10T12:32:51+0000:    /etc/falco/config.d/falco.container_plugin.yaml | schema validation: ok
+2026-12-10T12:32:51+0000:    /etc/falco/config.d/falco.iso8601_timeformat.yaml | schema validation: ok
+2026-12-10T12:32:51+0000:    /etc/falco/falco.yaml | schema validation: ok
+2026-12-10T12:32:51+0000: System info: Linux version 6.18.58.1-microsoft-standard-WSL2 (root@6869314ecc53) (gcc (GCC) 13.2.0, GNU ld (GNU Binutils) 2.41) #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026
+2026-12-10T12:32:51+0000: Loaded plugin 'container@0.7.6' from file /usr/share/falco/plugins/libcontainer.so
+2026-12-10T12:32:51+0000: [libs]: container: Enabled 'podman' container engine.
+2026-12-10T12:32:51+0000: [libs]: container: * enabled container runtime socket at '/host/run/podman/podman.sock'
+2026-12-10T12:32:51+0000: [libs]: container: Enabled 'docker' container engine.
+2026-12-10T12:32:51+0000: [libs]: container: * enabled container runtime socket at '/host/var/run/docker.sock'
+2026-12-10T12:32:51+0000: [libs]: container: Enabled 'cri' container engine.
+2026-12-10T12:32:51+0000: [libs]: container: * enabled container runtime socket at '/host/run/containerd/containerd.sock'
+2026-12-10T12:32:51+0000: [libs]: container: * enabled container runtime socket at '/host/run/crio/crio.sock'
+2026-12-10T12:32:51+0000: [libs]: container: * enabled container runtime socket at '/host/run/k3s/containerd/containerd.sock'
+2026-12-10T12:32:51+0000: [libs]: container: * enabled container runtime socket at '/host/run/host-containerd/containerd.sock'
+2026-12-10T12:32:51+0000: [libs]: container: Enabled 'containerd' container engine.
+2026-12-10T12:32:51+0000: [libs]: container: * enabled container runtime socket at '/host/run/host-containerd/containerd.sock'
+2026-12-10T12:32:51+0000: [libs]: container: Enabled 'lxc' container engine.
+2026-12-10T12:32:51+0000: [libs]: container: Enabled 'libvirt_lxc' container engine.
+2026-12-10T12:32:51+0000: [libs]: container: Enabled 'bpm' container engine.
+2026-12-10T12:32:51+0000: Loading rules from:
+2026-12-10T12:32:51+0000:    /etc/falco/falco_rules.yaml | schema validation: ok
+2026-12-10T12:32:51+0000:    /etc/falco/falco_rules.local.yaml | schema validation: none
+2026-12-10T12:32:51+0000: The chosen syscall buffer dimension is: 8388608 bytes (8 MBs)
+2026-12-10T12:32:51+0000: Starting health webserver with threadiness 12, listening on 0.0.0.0:8765
+2026-12-10T12:32:51+0000: Loaded event sources: syscall
+2026-12-10T12:32:51+0000: Enabled event sources: syscall
+2026-12-10T12:32:51+0000: Opening 'syscall' source with modern BPF probe.
+2026-12-10T12:32:51+0000: One ring buffer every '2' CPUs.
+2026-12-10T12:32:51+0000: [libs]: Trying to open the right engine!
+2026-12-10T12:32:51+0000: [libs]: libpman: disabled BPF iterators (not running in the root PID namespace, or failed to determine it)
+2026-12-10T12:32:53+0000: [libs]: libbpf: failed to determine tracepoint 'syscalls/sys_enter_connect' perf event ID: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libbpf: prog 'connect_e': failed to create tracepoint 'syscalls/sys_enter_connect' perf event: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libpman: failure while attaching TOCTOU mitigation program for 'connect' system call. Detection will continue to work, but TOCTOU mitigation may not properly work (errno: 2 | message: No such file or director
+2026-12-10T12:32:53+0000: [libs]: libbpf: failed to determine tracepoint 'syscalls/sys_enter_creat' perf event ID: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libbpf: prog 'creat_e': failed to create tracepoint 'syscalls/sys_enter_creat' perf event: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libpman: failure while attaching TOCTOU mitigation program for 'creat' system call. Detection will continue to work, but TOCTOU mitigation may not properly work (errno: 2 | message: No such file or directory)
+2026-12-10T12:32:53+0000: [libs]: libbpf: failed to determine tracepoint 'syscalls/sys_enter_open' perf event ID: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libbpf: prog 'open_e': failed to create tracepoint 'syscalls/sys_enter_open' perf event: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libpman: failure while attaching TOCTOU mitigation program for 'open' system call. Detection will continue to work, but TOCTOU mitigation may not properly work (errno: 2 | message: No such file or directory)
+2026-12-10T12:32:53+0000: [libs]: libbpf: failed to determine tracepoint 'syscalls/sys_enter_openat2' perf event ID: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libbpf: prog 'openat2_e': failed to create tracepoint 'syscalls/sys_enter_openat2' perf event: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libpman: failure while attaching TOCTOU mitigation program for 'openat2' system call. Detection will continue to work, but TOCTOU mitigation may not properly work (errno: 2 | message: No such file or director
+2026-12-10T12:32:53+0000: [libs]: libbpf: failed to determine tracepoint 'syscalls/sys_enter_openat' perf event ID: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libbpf: prog 'openat_e': failed to create tracepoint 'syscalls/sys_enter_openat' perf event: No such file or directory
+2026-12-10T12:32:53+0000: [libs]: libpman: failure while attaching TOCTOU mitigation program for 'openat' system call. Detection will continue to work, but TOCTOU mitigation may not properly work (errno: 2 | message: No such file or directory
+{"hostname":"7b3fccbef2bb","output":"2026-12-10T12:33:17.214071831+0000: Notice A shell was spawned in a container with an attached terminal | evt_type=execve user=root user_uid=0 user_loginuid=-1 process=sh proc_exepath=/bin/busybox parent=containerd-shim command=sh -c cat /etc/shadow > /dev/null; echo done terminal=34816 exe_flags=EXE_WRITABLE|EXE_LOWER_LAYER container_id=54c6d5c795a2 container_name=sentinel-victim container_image_repository=alpine container_image_tag=3.22 k8s_pod_name=<NA> k8s_ns_name=<NA>","output_fields":{"container.id":"54c6d5c795a2","container.image.repository":"alpine","container.image.tag":"3.22","container.name":"sentinel-victim","evt.arg.flags":"EXE_WRITABLE|EXE_LOWER_LAYER","evt.time.iso8601":1796905997214071831,"evt.type":"execve","k8s.ns.name":null,"k8s.pod.name":null,"proc.cmdline":"sh -c cat /etc/shadow > /dev/null; echo done","proc.exepath":"/bin/busybox","proc.name":"sh","proc.pname":"containerd-shim","proc.tty":34816,"user.loginuid":-1,"user.name":"root","user.uid":0},"priority":"Notice","rule":"Terminal shell in container","source":"syscall","tags":["T1059","container","maturity_stable","mitre_execution","shell"],"time":"2026-12-10T12:33:17.214071831Z"}
+{"hostname":"7b3fccbef2bb","output":"2026-12-10T12:33:17.214829638+0000: Warning Sensitive file opened for reading by non-trusted program | file=/etc/shadow gparent=containerd-shim ggparent=<NA> gggparent=<NA> evt_type=open user=root user_uid=0 user_loginuid=-1 process=cat proc_exepath=/bin/busybox parent=sh command=cat /etc/shadow terminal=34816 container_id=54c6d5c795a2 container_name=sentinel-victim container_image_repository=alpine container_image_tag=3.22 k8s_pod_name=<NA> k8s_ns_name=<NA>","output_fields":{"container.id":"54c6d5c795a2","container.image.repository":"alpine","container.image.tag":"3.22","container.name":"sentinel-victim","evt.time.iso8601":1796905997214829638,"evt.type":"open","fd.name":"/etc/shadow","k8s.ns.name":null,"k8s.pod.name":null,"proc.aname[2]":"containerd-shim","proc.aname[3]":null,"proc.aname[4]":null,"proc.cmdline":"cat /etc/shadow","proc.exepath":"/bin/busybox","proc.name":"cat","proc.pname":"sh","proc.tty":34816,"user.loginuid":-1,"user.name":"root","user.uid":0},"priority":"Warning","rule":"Read sensitive file untrusted","source":"syscall","tags":["T1555","container","filesystem","host","maturity_stable","mitre_credential_access"],"time":"2026-12-10T12:33:17.214829638Z"}

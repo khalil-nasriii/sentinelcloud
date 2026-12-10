@@ -1,0 +1,2 @@
+ID   NAME                      DOMAIN   STATE     FILTERID   NAMESPACE   SENSORS          KERNELMEMORY   MODE      NPOST   NENFORCE   NMONITOR
+2    sentinel-canary-sigkill   static   enabled   0          (global)    generic_kprobe   1.22 MB        enforce   0       0          0
