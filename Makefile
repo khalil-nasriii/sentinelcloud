@@ -63,7 +63,7 @@ APP_DIR      := applications/hr-api
 CHART        := $(APP_DIR)/chart
 REGISTRY     := 127.0.0.1:5001
 IMAGE        := $(REGISTRY)/hr-api
-TAG          ?= $(shell git log -1 --format=%h --abbrev=12 -- $(APP_DIR))   # last commit that changed the app
+TAG          ?= $(shell git log -1 --format=%h --abbrev=12 -- $(APP_DIR) ':!$(APP_DIR)/chart')   # last commit that changed the image sources (chart excluded)
 DEV_ISSUER   := $(HOME)/.sentinelcloud/dev-issuer
 ENV          ?= dev
 NS_dev       := development
