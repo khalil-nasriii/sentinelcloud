@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "hr.name" . }}
+  labels: {{- include "hr.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: {{- include "hr.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "hr.labels" . | nindent 8 }}
+      annotations:
+        checksum/auth: {{ .Values.auth | toJson | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "hr.name" . }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "hr.selector" . | nindent 14 }}
+      initContainers:
+        # Schema migrations. Alembic takes a PostgreSQL advisory lock, so replicas starting together are safe.
+        - name: migrate
+          image: {{ include "hr.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["alembic", "upgrade", "head"]
+          env: {{- include "hr.env" . | nindent 12 }}
+          securityContext: {{- include "hr.containerSecurity" . | nindent 12 }}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+        {{- if .Values.seedOnInstall }}
+        - name: seed
+          image: {{ include "hr.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "app.seed"]   # idempotent; synthetic data only
+          env: {{- include "hr.env" . | nindent 12 }}
+          securityContext: {{- include "hr.containerSecurity" . | nindent 12 }}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+        {{- end }}
+      containers:
+        - name: api
+          image: {{ include "hr.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 8000 }
+          env: {{- include "hr.env" . | nindent 12 }}
+          securityContext: {{- include "hr.containerSecurity" . | nindent 12 }}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            {{- if eq .Values.auth.mode "dev-jwt" }}
+            - { name: dev-issuer, mountPath: /etc/hr-auth, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 16Mi }
+        {{- if eq .Values.auth.mode "dev-jwt" }}
+        - name: dev-issuer
+          configMap: { name: {{ include "hr.name" . }}-dev-issuer }
+        {{- end }}

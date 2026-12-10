@@ -1,0 +1,25 @@
+# PostgreSQL managed by the CloudNativePG operator. CNPG creates the "app" database and owner, and
+# publishes credentials in the Secret {{ include "hr.db" . }}-app (keys: username, password, uri, ...).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "hr.db" . }}
+  labels: {{- include "hr.labels" . | nindent 4 }}
+spec:
+  instances: {{ .Values.database.instances }}
+  imageName: {{ .Values.database.image }}
+  primaryUpdateStrategy: unsupervised
+  enableSuperuserAccess: false
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+  postgresql:
+    parameters:
+      {{- range $k, $v := .Values.database.parameters }}
+      {{ $k }}: {{ $v | quote }}
+      {{- end }}
+  storage:
+    size: {{ .Values.database.storage.size }}
+    storageClass: {{ .Values.database.storage.storageClass }}
+  resources: {{- toYaml .Values.database.resources | nindent 4 }}

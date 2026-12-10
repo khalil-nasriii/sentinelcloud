@@ -1,0 +1,12 @@
+{{- if eq .Values.auth.mode "dev-jwt" }}
+{{- if eq .Values.env "production" }}{{ fail "dev-jwt auth is not allowed in production" }}{{ end }}
+{{- if not .Values.auth.devPublicKey }}{{ fail "auth.devPublicKey is required for dev-jwt (use --set-file)" }}{{ end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "hr.name" . }}-dev-issuer
+  labels: {{- include "hr.labels" . | nindent 4 }}
+data:
+  public.pem: |
+{{ .Values.auth.devPublicKey | indent 4 }}
+{{- end }}

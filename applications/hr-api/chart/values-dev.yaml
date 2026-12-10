@@ -1,0 +1,8 @@
+env: development
+replicas: 1
+auth:
+  mode: dev-jwt            # DEVELOPMENT ONLY. Replaced by Keycloak OIDC in M5.
+seedOnInstall: true
+ingress:
+  host: hr-dev.localhost
+  paths: [/api, /healthz, /readyz, /docs, /openapi.json]

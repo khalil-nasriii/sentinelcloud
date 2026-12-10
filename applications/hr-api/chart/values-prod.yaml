@@ -1,0 +1,19 @@
+env: production
+replicas: 2
+auth:
+  mode: oidc               # no identity provider until M5: every API call is refused with 401
+seedOnInstall: false
+ingress:
+  host: hr.localhost
+podDisruptionBudget:
+  enabled: true
+database:
+  storage:
+    size: 4Gi
+  resources:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  parameters:
+    shared_buffers: 96MB
+    max_connections: "50"
+    log_min_duration_statement: "500"

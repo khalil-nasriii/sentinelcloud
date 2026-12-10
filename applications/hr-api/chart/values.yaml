@@ -1,0 +1,46 @@
+# Secure defaults. Environment files (values-dev.yaml / values-prod.yaml) only loosen what they must.
+env: production
+replicas: 1
+
+image:
+  repository: sentinel-registry:5000/hr-api   # k3d local registry as seen from inside the cluster
+  tag: ""                                      # REQUIRED: the git SHA (never "latest")
+  pullPolicy: IfNotPresent
+
+auth:
+  mode: oidc               # oidc | dev-jwt  (the app refuses to start in production with dev-jwt)
+  audience: hr-api
+  oidc:
+    issuer: ""             # Keycloak realm URL, set in M5
+    jwksUrl: ""
+  devPublicKey: ""         # PEM, only for mode=dev-jwt (pass with --set-file)
+
+seedOnInstall: false
+
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { cpu: 500m, memory: 384Mi }
+
+ingress:
+  enabled: true
+  host: hr.localhost
+  clusterIssuer: sentinel-ca
+  paths: [/api, /healthz, /readyz]   # /metrics is deliberately NOT routed; Prometheus scrapes in-cluster
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+database:
+  instances: 1
+  image: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:549fb90bb0f5ec531b2e26fb3181f94f616e57d3e9661437522f0532860672c9
+  storage:
+    size: 2Gi
+    storageClass: local-path
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  parameters:
+    shared_buffers: 64MB
+    max_connections: "50"
+    log_min_duration_statement: "500"
