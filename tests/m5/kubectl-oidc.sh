@@ -54,7 +54,10 @@ python3 tests/m5/oidc_login.py token sam.analyst --no-otp > /dev/null 2> "$W/noo
 check "analyst without TOTP gets no token (flow stops at OTP)" 3 "$rc"
 . tests/m5/lib.sh
 T=$(token alice.employee)        # valid Keycloak token, but for client hr-test-cli (aud hr-api)
-r=$(kubectl --server "$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')" --certificate-authority=<(kubectl config view --raw --minify -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d) --token "$T" auth whoami 2>&1 | head -1); echo "   $r"
+# a kubeconfig holding ONLY this token: with --token on top of the admin kubeconfig, kubectl would also send
+# the admin client certificate and the request would authenticate as the admin (found on the first run)
+cp "$DEV" "$W/other"; yq -i ".users[0].user.token = \"$T\"" "$W/other"
+r=$(kubectl --kubeconfig "$W/other" auth whoami 2>&1 | head -1); echo "   $r"
 check "token issued to another client (aud hr-api) -> 401"   yes "$(grep -qi unauthorized <<<"$r" && echo yes || echo no)"
 tok=$(yq '.users[0].user.token' "$DEV"); exp=$(printf %s "$tok" | claims .exp); iat=$(printf %s "$tok" | claims .iat)
 echo "   ID token lifetime $((exp - iat)) s; waiting until it has expired..."
