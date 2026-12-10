@@ -1,0 +1,73 @@
+== 1. server
+{"initialized":true,"sealed":false,"t":3,"n":5,"storage_type":"raft","version":"2.2.2"}
+PASS  initialised, unsealed, 3-of-5, raft                              true false 3 5 raft
+PASS  UI via https://vault.localhost:8443 (TLS passthrough) -> 200     200
+   subject=
+   issuer=O = SentinelCloud Lab, CN = SentinelCloud Lab Root CA
+   Verify return code: 0 (ok)
+PASS  not dev mode (no in-memory storage)                              raft
+PASS  audit device enabled (file -> stdout)                            file stdout
+
+== 2. least privilege (log in exactly as the dev hr-api pod does: SA token with audience 'vault')
+PASS  dev SA logs in to role hr-api-development                        yes
+PASS  dev SA cannot use role hr-api-production                         403
+PASS  dev SA token with the default (API) audience is refused          403
+PASS  app token: read own config kv/hr-api/development                 200
+PASS  app token: read production config                                403
+PASS  app token: production DB credentials                             403
+PASS  app token: list secrets engines (sys/mounts)                     403
+PASS  app token: read Vault policies                                   403
+
+== 3. dynamic PostgreSQL credentials
+PASS  production lease TTL (s)                                         3600
+PASS  development lease TTL (s)                                        120
+   production role: {"default_ttl":3600,"max_ttl":86400}
+   issued: v-token-pl-hr-api-p-z3dgjxF0aTmiDZpyB4jf-1796912655 (password not shown)
+PASS  production creds log in; session acts as role app                ok:v-token-pl-hr-api-p-z3dgjxF0aTmiDZpyB4jf-1796912655/app
+command terminated with exit code 2
+PASS  after lease revoke, PostgreSQL refuses the login                 refused
+   postgres said: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "v-token-pl-hr-api-p-z3dgjxF0aTmiDZpyB4jf-1796912655"
+PASS  development creds log in                                         ok:v-token-pl-hr-api-d-NaqELy8NAmQK04CAb60S-1796912655/app
+   waiting for the 120 s development TTL to run out (no renewal)...
+command terminated with exit code 2
+PASS  after TTL expiry, PostgreSQL refuses the login                   refused
+   postgres said: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "v-token-pl-hr-api-d-NaqELy8NAmQK04CAb60S-1796912655"
+PASS  the expired role was dropped from PostgreSQL                     0
+PASS  production: hr-api pods reference no CNPG Secret (hr-db-app)     0
+PASS  development: hr-api pods reference no CNPG Secret (hr-db-app)    0
+
+== 4. app across a credential rotation (development: revoke every hr-api lease under the running app)
+   app DB login before: v-kubernet-hr-api-d-0o9egwPC4jauequTBT3H-1796912655   readyz=200 api=200
+   revoke-prefix -> HTTP 204
+   first failed readyz at +0s, recovered with new login at +46s
+   app DB login after:  v-kubernet-hr-api-d-MonTVGUvs1vwa7RiShQL-1796912831
+PASS  app recovered on new credentials (different login)               yes
+PASS  API through ingress after rotation                               200
+   agent: 2026-12-10T14:24:15.330Z [WARN]  agent: vault.read(database/creds/hr-api-development): renewer done (maybe the lease expired)
+   agent: 2026-12-10T14:24:15.354Z [INFO]  agent: (runner) rendered "(dynamic)" => "/vault/secrets/db"
+   agent: 2026-12-10T14:27:11.719Z [WARN]  agent: vault.read(database/creds/hr-api-development): renewer done (maybe the lease expired)
+   agent: 2026-12-10T14:27:11.742Z [INFO]  agent: (runner) rendered "(dynamic)" => "/vault/secrets/db"
+   pod restarts: api=0 vault-agent=0 
+
+== 5. audit device: the reads are recorded (values HMAC-ed, never in clear)
+   {"time":"2026-12-10T14:24:15.353579623Z","path":"database/creds/hr-api-development","who":"kubernetes-development-hr-api","ns":"development"}
+   {"time":"2026-12-10T14:24:15.519101252Z","path":"database/creds/hr-api-production","who":"token-platform-admin","ns":null}
+   {"time":"2026-12-10T14:24:15.554391767Z","path":"database/creds/hr-api-development","who":"token-platform-admin","ns":null}
+   {"time":"2026-12-10T14:27:11.740418243Z","path":"database/creds/hr-api-development","who":"kubernetes-development-hr-api","ns":"development"}
+PASS  audit: the app (dev SA) re-read database/creds after rotation    yes
+PASS  audit: the app identity read its KV config (section 2)           yes
+PASS  audit: the denied production read is recorded too                yes
+PASS  audit: platform-admin issuing production credentials             yes
+PASS  the issued password is not in the audit log in clear             0
+
+== 6. sealed after restart until unsealed
+PASS  after pod restart: sealed                                        true
+PASS  while sealed: health endpoint answers 503                        503
+PASS  while sealed: even the admin token gets nothing                  503
+PASS  while sealed: the app still serves (existing DB login)           200
+   Initialized             true
+   Sealed                  false
+   Storage Type            raft
+PASS  after make vault-unseal: sealed                                  false
+
+SUMMARY: 33 passed, 0 failed

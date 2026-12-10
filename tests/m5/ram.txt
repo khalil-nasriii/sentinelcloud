@@ -1,0 +1,45 @@
+== kubectl top nodes
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k3d-sentinel-agent-0    289m         2%       1163Mi          27%         
+k3d-sentinel-agent-1    78m          0%       1431Mi          34%         
+k3d-sentinel-server-0   300m         2%       2619Mi          83%         
+
+== M5 workloads
+NAME                        CPU(cores)   MEMORY(bytes)   
+keycloak-7bc5c64796-pjhk9   3m           564Mi           
+keycloak-db-1               6m           71Mi            
+NAME                                    CPU(cores)   MEMORY(bytes)   
+vault-0                                 27m          41Mi            
+vault-agent-injector-6b6868d474-j5k5z   2m           11Mi            
+NAME                      CPU(cores)   MEMORY(bytes)   
+hr-api-7476b6b54b-9w9nq   3m           105Mi           
+hr-db-1                   6m           61Mi            
+NAME                     CPU(cores)   MEMORY(bytes)   
+hr-api-f58659cdf-bc6ns   3m           107Mi           
+hr-api-f58659cdf-rdz6j   4m           106Mi           
+hr-db-1                  105m         47Mi            
+
+== docker stats (node containers)
+NAME                    MEM USAGE / LIMIT     CPU %
+k3d-sentinel-serverlb   12.81MiB / 19.53GiB   0.00%
+k3d-sentinel-agent-1    1.404GiB / 4GiB       4.59%
+k3d-sentinel-agent-0    1.142GiB / 4GiB       10.26%
+k3d-sentinel-server-0   2.548GiB / 3GiB       12.80%
+
+== pod placement
+NAME                        READY   STATUS    RESTARTS      AGE   IP           NODE                   NOMINATED NODE   READINESS GATES
+keycloak-7bc5c64796-pjhk9   1/1     Running   3 (59m ago)   60m   10.42.1.31   k3d-sentinel-agent-1   <none>           <none>
+keycloak-db-1               1/1     Running   0             59m   10.42.0.16   k3d-sentinel-agent-0   <none>           <none>
+NAME                                    READY   STATUS    RESTARTS   AGE     IP           NODE                   NOMINATED NODE   READINESS GATES
+vault-0                                 1/1     Running   0          9m56s   10.42.0.24   k3d-sentinel-agent-0   <none>           <none>
+vault-agent-injector-6b6868d474-j5k5z   1/1     Running   0          58m     10.42.0.17   k3d-sentinel-agent-0   <none>           <none>
+
+== pods on the server node (memory)
+production/hr-api-f58659cdf-bc6ns 107Mi
+development/hr-api-7476b6b54b-9w9nq 106Mi
+kyverno/kyverno-admission-controller-5f59f9c8c5-k7n7h 86Mi
+kyverno/kyverno-background-controller-5cf9889848-r44f2 77Mi
+kyverno/kyverno-reports-controller-774bd6b8d7-ml9z6 76Mi
+kyverno/kyverno-cleanup-controller-84b987f66f-z29g2 49Mi
+kube-system/coredns-967bdb7cf-rhd2b 33Mi
+kube-system/svclb-traefik-b9d59e98-4lpxr 0Mi

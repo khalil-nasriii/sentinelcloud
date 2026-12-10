@@ -1,0 +1,19 @@
+vault_policy.hr_api["development"]: Refreshing state... [id=hr-api-development]
+vault_audit.stdout: Refreshing state... [id=stdout]
+vault_policy.hr_api["production"]: Refreshing state... [id=hr-api-production]
+vault_policy.platform_admin: Refreshing state... [id=platform-admin]
+vault_mount.database: Refreshing state... [id=database]
+vault_auth_backend.kubernetes: Refreshing state... [id=kubernetes]
+vault_mount.kv: Refreshing state... [id=kv]
+vault_kv_secret_v2.hr_api_config["development"]: Refreshing state... [id=kv/data/hr-api/development/config]
+vault_kv_secret_v2.hr_api_config["production"]: Refreshing state... [id=kv/data/hr-api/production/config]
+vault_database_secret_backend_connection.hr["development"]: Refreshing state... [id=database/config/hr-development]
+vault_database_secret_backend_connection.hr["production"]: Refreshing state... [id=database/config/hr-production]
+vault_kubernetes_auth_backend_role.hr_api["development"]: Refreshing state... [id=auth/kubernetes/role/hr-api-development]
+vault_kubernetes_auth_backend_config.in_cluster: Refreshing state... [id=auth/kubernetes/config]
+vault_kubernetes_auth_backend_role.hr_api["production"]: Refreshing state... [id=auth/kubernetes/role/hr-api-production]
+vault_database_secret_backend_role.hr_api["development"]: Refreshing state... [id=database/roles/hr-api-development]
+vault_database_secret_backend_role.hr_api["production"]: Refreshing state... [id=database/roles/hr-api-production]
+
+No changes. Your infrastructure matches the configuration.
+plan exit=0 (0 = no changes)

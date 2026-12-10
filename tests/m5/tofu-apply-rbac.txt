@@ -1,0 +1,237 @@
+kubernetes_namespace_v1.ns["development"]: Refreshing state... [id=development]
+kubernetes_namespace_v1.ns["monitoring"]: Refreshing state... [id=monitoring]
+kubernetes_namespace_v1.ns["production"]: Refreshing state... [id=production]
+kubernetes_namespace_v1.ns["identity"]: Refreshing state... [id=identity]
+kubernetes_namespace_v1.ns["security"]: Refreshing state... [id=security]
+kubernetes_cluster_role_binding_v1.platform_admins: Refreshing state... [id=sentinel-platform-admins-breakglass]
+kubernetes_cluster_role_v1.security_analyst: Refreshing state... [id=sentinel-security-analyst]
+kubernetes_cluster_role_binding_v1.security_analysts: Refreshing state... [id=sentinel-security-analysts]
+kubernetes_role_binding_v1.developers_view_production: Refreshing state... [id=production/developers-view]
+kubernetes_resource_quota_v1.quota["monitoring"]: Refreshing state... [id=monitoring/monitoring-quota]
+kubernetes_resource_quota_v1.quota["identity"]: Refreshing state... [id=identity/identity-quota]
+kubernetes_resource_quota_v1.quota["production"]: Refreshing state... [id=production/production-quota]
+kubernetes_resource_quota_v1.quota["security"]: Refreshing state... [id=security/security-quota]
+kubernetes_role_binding_v1.developers_edit_development: Refreshing state... [id=development/developers-edit]
+kubernetes_resource_quota_v1.quota["development"]: Refreshing state... [id=development/development-quota]
+kubernetes_network_policy_v1.default_deny["identity"]: Refreshing state... [id=identity/default-deny-all]
+kubernetes_network_policy_v1.default_deny["monitoring"]: Refreshing state... [id=monitoring/default-deny-all]
+kubernetes_network_policy_v1.default_deny["production"]: Refreshing state... [id=production/default-deny-all]
+kubernetes_network_policy_v1.default_deny["security"]: Refreshing state... [id=security/default-deny-all]
+kubernetes_network_policy_v1.allow_dns["monitoring"]: Refreshing state... [id=monitoring/allow-dns-egress]
+kubernetes_network_policy_v1.default_deny["development"]: Refreshing state... [id=development/default-deny-all]
+kubernetes_network_policy_v1.allow_dns["development"]: Refreshing state... [id=development/allow-dns-egress]
+kubernetes_network_policy_v1.allow_dns["security"]: Refreshing state... [id=security/allow-dns-egress]
+kubernetes_limit_range_v1.limits["development"]: Refreshing state... [id=development/development-limits]
+kubernetes_limit_range_v1.limits["identity"]: Refreshing state... [id=identity/identity-limits]
+kubernetes_network_policy_v1.allow_dns["production"]: Refreshing state... [id=production/allow-dns-egress]
+kubernetes_network_policy_v1.allow_dns["identity"]: Refreshing state... [id=identity/allow-dns-egress]
+kubernetes_limit_range_v1.limits["security"]: Refreshing state... [id=security/security-limits]
+kubernetes_limit_range_v1.limits["production"]: Refreshing state... [id=production/production-limits]
+kubernetes_limit_range_v1.limits["monitoring"]: Refreshing state... [id=monitoring/monitoring-limits]
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+-/+ destroy and then create replacement
+
+OpenTofu will perform the following actions:
+
+  # kubernetes_cluster_role_v1.developer will be created
+  + resource "kubernetes_cluster_role_v1" "developer" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + labels           = {
+              + "app.kubernetes.io/part-of" = "sentinelcloud"
+            }
+          + name             = "sentinel-developer"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + rule {
+          + api_groups = [
+              + "",
+            ]
+          + resources  = [
+              + "pods",
+              + "services",
+              + "configmaps",
+              + "persistentvolumeclaims",
+            ]
+          + verbs      = [
+              + "get",
+              + "list",
+              + "watch",
+              + "create",
+              + "update",
+              + "patch",
+              + "delete",
+              + "deletecollection",
+            ]
+        }
+      + rule {
+          + api_groups = [
+              + "",
+            ]
+          + resources  = [
+              + "pods/log",
+              + "events",
+              + "endpoints",
+              + "serviceaccounts",
+              + "resourcequotas",
+              + "limitranges",
+            ]
+          + verbs      = [
+              + "get",
+              + "list",
+              + "watch",
+            ]
+        }
+      + rule {
+          + api_groups = [
+              + "apps",
+            ]
+          + resources  = [
+              + "deployments",
+              + "deployments/scale",
+              + "statefulsets",
+              + "statefulsets/scale",
+              + "replicasets",
+              + "daemonsets",
+            ]
+          + verbs      = [
+              + "get",
+              + "list",
+              + "watch",
+              + "create",
+              + "update",
+              + "patch",
+              + "delete",
+              + "deletecollection",
+            ]
+        }
+      + rule {
+          + api_groups = [
+              + "batch",
+            ]
+          + resources  = [
+              + "jobs",
+              + "cronjobs",
+            ]
+          + verbs      = [
+              + "get",
+              + "list",
+              + "watch",
+              + "create",
+              + "update",
+              + "patch",
+              + "delete",
+              + "deletecollection",
+            ]
+        }
+      + rule {
+          + api_groups = [
+              + "networking.k8s.io",
+            ]
+          + resources  = [
+              + "ingresses",
+            ]
+          + verbs      = [
+              + "get",
+              + "list",
+              + "watch",
+              + "create",
+              + "update",
+              + "patch",
+              + "delete",
+            ]
+        }
+      + rule {
+          + api_groups = [
+              + "networking.k8s.io",
+            ]
+          + resources  = [
+              + "networkpolicies",
+            ]
+          + verbs      = [
+              + "get",
+              + "list",
+              + "watch",
+            ]
+        }
+      + rule {
+          + api_groups = [
+              + "autoscaling",
+              + "policy",
+            ]
+          + resources  = [
+              + "horizontalpodautoscalers",
+              + "poddisruptionbudgets",
+            ]
+          + verbs      = [
+              + "get",
+              + "list",
+              + "watch",
+              + "create",
+              + "update",
+              + "patch",
+              + "delete",
+            ]
+        }
+      + rule {
+          + api_groups = [
+              + "postgresql.cnpg.io",
+            ]
+          + resources  = [
+              + "clusters",
+              + "backups",
+            ]
+          + verbs      = [
+              + "get",
+              + "list",
+              + "watch",
+            ]
+        }
+    }
+
+  # kubernetes_role_binding_v1.developers_edit_development must be replaced
+-/+ resource "kubernetes_role_binding_v1" "developers_edit_development" {
+      ~ id = "development/developers-edit" -> (known after apply)
+
+      ~ metadata {
+          ~ generation       = 0 -> (known after apply)
+            name             = "developers-edit"
+          ~ resource_version = "8821" -> (known after apply)
+          ~ uid              = "2dcd229c-01bc-43cb-862a-ad88102f67e6" -> (known after apply)
+            # (1 unchanged attribute hidden)
+        }
+
+      ~ role_ref { # forces replacement
+          ~ name      = "edit" -> "sentinel-developer"
+            # (2 unchanged attributes hidden)
+        }
+
+        # (1 unchanged block hidden)
+    }
+
+Plan: 2 to add, 0 to change, 1 to destroy.
+kubernetes_role_binding_v1.developers_edit_development: Destroying... [id=development/developers-edit]
+kubernetes_role_binding_v1.developers_edit_development: Destruction complete after 0s
+kubernetes_cluster_role_v1.developer: Creating...
+kubernetes_cluster_role_v1.developer: Creation complete after 0s [id=sentinel-developer]
+kubernetes_role_binding_v1.developers_edit_development: Creating...
+kubernetes_role_binding_v1.developers_edit_development: Creation complete after 0s [id=development/developers-edit]
+
+Apply complete! Resources: 2 added, 0 changed, 1 destroyed.
+
+Outputs:
+
+namespaces = [
+  "development",
+  "identity",
+  "monitoring",
+  "production",
+  "security",
+]

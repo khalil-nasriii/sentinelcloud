@@ -1,0 +1,11 @@
+kubernetes_secret_v1.vault_ca["development"]: Refreshing state... [id=development/vault-ca]
+kubernetes_secret_v1.vault_ca["production"]: Refreshing state... [id=production/vault-ca]
+kubernetes_network_policy_v1.vault_injector: Refreshing state... [id=security/vault-agent-injector]
+kubernetes_network_policy_v1.vault_server: Refreshing state... [id=security/vault-server]
+helm_release.keycloak: Refreshing state... [id=keycloak]
+kubernetes_manifest.vault_tls: Refreshing state...
+helm_release.vault: Refreshing state... [id=vault]
+kubernetes_manifest.vault_route: Refreshing state...
+
+No changes. Your infrastructure matches the configuration.
+30-identity plan exit=0

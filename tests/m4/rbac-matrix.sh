@@ -8,24 +8,27 @@ for f in "$DEV" "$ANA" "$ADM"; do [ -f "$f" ] || { echo "missing $f: run make pe
 pass=0; fail=0
 printf '%-10s %-8s %-36s %-12s %-8s %-8s %s\n' PERSONA VERB RESOURCE NAMESPACE EXPECTED ACTUAL RESULT
 row() { # label kubeconfig|sa:<ns>:<name> verb resource ns expected
-  local label=$1 who=$2 verb=$3 res=$4 ns=$5 want=$6 args
+  local label=$1 who=$2 verb=$3 res=$4 ns=$5 want=$6 args shown=$4
   if [[ $who == sa:* ]]; then IFS=: read -r _ sns sname <<<"$who"; args=(--as="system:serviceaccount:$sns:$sname")
   else args=(--kubeconfig "$who"); fi
   if [ "$ns" = "*" ]; then args+=(--all-namespaces); elif [ "$ns" != "-" ]; then args+=(-n "$ns"); fi
   # flags go AFTER the subcommand (--all-namespaces is not a global flag); errors are shown, not hidden
+  # "pods/exec" must be passed as resource + --subresource: kubectl reads "pods/exec" as the pod NAMED exec
+  # (found in M5: "create pods/exec" said yes while a real exec was Forbidden)
+  if [[ $res == */* ]]; then args+=(--subresource="${res#*/}"); res=${res%%/*}; fi
   local got err; got=$(kubectl auth can-i "$verb" "$res" "${args[@]}" 2>"${TMPDIR:-/tmp}/canierr"); got=${got:-no}
   err=$(grep -v '^Warning' "${TMPDIR:-/tmp}/canierr" | head -1); [ -n "$err" ] && got="ERROR:$err"
   local r=PASS; [ "$got" = "$want" ] || r=FAIL
   [ $r = PASS ] && pass=$((pass+1)) || fail=$((fail+1))
-  printf '%-10s %-8s %-36s %-12s %-8s %-8s %s\n' "$label" "$verb" "$res" "$ns" "$want" "$got" "$r"
+  printf '%-10s %-8s %-36s %-12s %-8s %-8s %s\n' "$label" "$verb" "$shown" "$ns" "$want" "$got" "$r"
 }
 echo "== identities"
 for f in "$DEV" "$ANA" "$ADM"; do kubectl --kubeconfig "$f" auth whoami -o jsonpath='{.status.userInfo.username} groups={.status.userInfo.groups}{"\n"}'; done
 echo
 row developer "$DEV" create deployments            development yes
 row developer "$DEV" delete pods                   development yes
-row developer "$DEV" get    secrets                development yes
-row developer "$DEV" create pods/exec              development yes
+row developer "$DEV" get    secrets                development no   # M5: was yes (built-in edit)
+row developer "$DEV" create pods/exec              development no   # M5: was yes
 row developer "$DEV" get    pods                   production  yes
 row developer "$DEV" get    pods/log               production  yes
 row developer "$DEV" get    secrets                production  no
@@ -38,7 +41,7 @@ row developer "$DEV" get    secrets                security    no
 row developer "$DEV" list   nodes                  -           no
 row developer "$DEV" delete validatingpolicies.policies.kyverno.io - no
 row developer "$DEV" create clusterrolebindings    -           no
-row developer "$DEV" delete networkpolicies        development yes
+row developer "$DEV" delete networkpolicies        development no   # M5: was yes
 row analyst   "$ANA" list   pods                   "*"         yes
 row analyst   "$ANA" get    pods/log               kube-system yes
 row analyst   "$ANA" list   events                 production  yes

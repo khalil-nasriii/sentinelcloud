@@ -1,0 +1,440 @@
+################ tests/m5/netpol-m5.sh
+== setup
+== Keycloak (identity)
+PASS  prod hr-api -> keycloak:8080 (JWKS) (OPEN)
+PASS  dev hr-api -> keycloak:8080 (JWKS) (OPEN)
+PASS  prod other pod -> keycloak:8080 (BLOCKED)
+PASS  prod hr-api -> keycloak pod :9000 (management) (BLOCKED)
+PASS  prod hr-api -> keycloak-db:5432 (BLOCKED)
+== Vault (security)
+PASS  prod hr-api pod (agent) -> vault:8200 (OPEN)
+PASS  dev hr-api pod (agent) -> vault:8200 (OPEN)
+PASS  dev other pod -> vault:8200 (BLOCKED)
+PASS  prod other pod -> vault:8200 (BLOCKED)
+PASS  prod hr-api -> vault cluster port 8201 (BLOCKED)
+== still blocked: internet and the other environment
+PASS  prod hr-api -> 1.1.1.1:443 (BLOCKED)
+PASS  dev hr-api -> PROD database :5432 (BLOCKED)
+SUMMARY: 12 passed, 0 failed
+exit=0
+################ tests/m4/netpol.sh
+== setup: probe pods in development and production
+== DNS still works everywhere
+PASS  dev probe resolves kubernetes.default (RESOLVES)
+PASS  prod probe resolves hr-db-rw.production (RESOLVES)
+== lateral movement is blocked
+PASS  dev pod -> PROD database :5432 (BLOCKED)
+PASS  dev pod -> dev database :5432 (not hr-api) (BLOCKED)
+PASS  prod pod -> prod hr-api :8000 (not Traefik) (BLOCKED)
+PASS  dev hr-api -> PROD database :5432 (BLOCKED)
+== egress to the internet is blocked
+PASS  prod pod -> 1.1.1.1:443 (BLOCKED)
+PASS  prod hr-api -> 1.1.1.1:443 (BLOCKED)
+PASS  dev pod -> k3d registry container :5000 (BLOCKED)
+== required paths still work (positive controls)
+PASS  prod hr-api -> own database :5432 (OPEN)
+PASS  dev hr-api -> own database :5432 (OPEN)
+PASS  Traefik -> prod hr-api /readyz (DB reachable) (200)
+PASS  Traefik -> dev hr-api /readyz (DB reachable) (200)
+PASS  CNPG operator still manages prod DB (Cluster in healthy state)
+== X-Forwarded-For is only trusted from the pod network (Traefik)
+PASS  spoofed X-Forwarded-For from an untrusted peer is ignored (0)
+      client recorded for a request through Traefik: 10.42.1.0 (Traefik appends the real peer; uvicorn takes the right-most)
+SUMMARY: 15 passed, 0 failed
+exit=0
+################ tests/m4/admission.sh
+== Kyverno alone (namespace without PSA enforcement)
+PASS  privileged pod -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-privileged-and-host" denied the request: Policy disallow-privileged-and-host failed: Privileged containers are not allowed (securityContext.privileged must be false or unset).
+PASS  hostNetwork pod -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-privileged-and-host" denied the request: Policy disallow-privileged-and-host failed: hostNetwork, hostPID and hostIPC are not allowed.
+PASS  hostPath volume -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-privileged-and-host" denied the request: Policy disallow-privileged-and-host failed: hostPath volumes are not allowed.
+PASS  pod without requests/limits -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-require-requests-limits" denied the request: Policy require-requests-limits failed: Every container needs resources.requests.cpu, requests.memory and limits.memory. Missing in: c
+PASS  docker.io/nginx:latest -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-latest-tag" denied the request: Policy disallow-latest-tag failed: Image uses the mutable :latest tag: docker.io/library/nginx:latest
+== production / development (PSA restricted + Kyverno)
+PASS  sentinel-registry ...:latest in development -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-latest-tag" denied the request: Policy disallow-latest-tag failed: Image uses the mutable :latest tag: sentinel-registry:5000/hr-api:latest
+PASS  docker.io/nginx:1.29 in production -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-restrict-image-registries" denied the request: Policy restrict-image-registries failed: Image registry not allowed in production: docker.io/library/nginx:1.29. Allowed prefixes: sentinel-registry:5000/, 127.0.0.1:5001/, ghcr.io/sentinelcloud-owner/, ghcr.io/cloudnative-pg/
+PASS  writable root filesystem in production -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-require-pod-hardening" denied the request: Policy require-pod-hardening failed: Every container must set securityContext.readOnlyRootFilesystem true (mount an emptyDir for scratch space).
+PASS  no ownership labels in production -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-require-labels" denied the request: Policy require-labels failed: Labels app.kubernetes.io/name and app.kubernetes.io/part-of are required.
+PASS  Deployment with :latest (autogen rule) -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-latest-tag" denied the request: Policy disallow-latest-tag failed: Image uses the mutable :latest tag: sentinel-registry:5000/hr-api:latest
+PASS  no resources in development (LimitRange fills defaults first) -> admitted
+      pod/defaults created (server dry run)
+PASS  compliant pod in production -> admitted
+      pod/compliant created (server dry run)
+== a real compliant pod is created and becomes Ready
+pod/compliant-real condition met
+SUMMARY: 12 passed, 0 failed
+exit=0
+################ tests/m4/rbac-matrix.sh
+PERSONA    VERB     RESOURCE                             NAMESPACE    EXPECTED ACTUAL   RESULT
+== identities
+dev.dana groups=["sentinel:developers","system:authenticated"]
+analyst.sam groups=["sentinel:security-analysts","system:authenticated"]
+admin.pat groups=["sentinel:platform-admins","system:authenticated"]
+
+developer  create   deployments                          development  yes      yes      PASS
+developer  delete   pods                                 development  yes      yes      PASS
+developer  get      secrets                              development  no       no       PASS
+developer  create   pods/exec                            development  no       no       PASS
+developer  get      pods                                 production   yes      yes      PASS
+developer  get      pods/log                             production   yes      yes      PASS
+developer  get      secrets                              production   no       no       PASS
+developer  create   deployments                          production   no       no       PASS
+developer  delete   pods                                 production   no       no       PASS
+developer  create   pods/exec                            production   no       no       PASS
+developer  create   pods/portforward                     production   no       no       PASS
+developer  get      pods                                 kube-system  no       no       PASS
+developer  get      secrets                              security     no       no       PASS
+developer  list     nodes                                -            no       no       PASS
+developer  delete   validatingpolicies.policies.kyverno.io -            no       no       PASS
+developer  create   clusterrolebindings                  -            no       no       PASS
+developer  delete   networkpolicies                      development  no       no       PASS
+analyst    list     pods                                 *            yes      yes      PASS
+analyst    get      pods/log                             kube-system  yes      yes      PASS
+analyst    list     events                               production   yes      yes      PASS
+analyst    list     networkpolicies                      *            yes      yes      PASS
+analyst    list     policyreports.wgpolicyk8s.io         production   yes      yes      PASS
+analyst    list     validatingpolicies.policies.kyverno.io -            yes      yes      PASS
+analyst    get      secrets                              production   no       no       PASS
+analyst    get      secrets                              kube-system  no       no       PASS
+analyst    list     secrets                              *            no       no       PASS
+analyst    create   pods/exec                            production   no       no       PASS
+analyst    delete   pods                                 development  no       no       PASS
+analyst    update   validatingpolicies.policies.kyverno.io -            no       no       PASS
+analyst    get      configmaps                           production   no       no       PASS
+admin      *        *                                    *            yes      yes      PASS
+admin      get      secrets                              production   yes      yes      PASS
+hr-api-sa  get      secrets                              production   no       no       PASS
+hr-api-sa  list     pods                                 production   no       no       PASS
+hr-api-sa  get      configmaps                           production   no       no       PASS
+hr-api-sa  create   pods                                 development  no       no       PASS
+hr-api-sa  get      secrets                              development  no       no       PASS
+anon       list     pods                                 production   no       no       PASS
+
+== real requests (not just can-i): the exact denial messages
+Error from server (Forbidden): secrets "hr-db-app" is forbidden: User "dev.dana" cannot get resource "secrets" in API group "" in the namespace "production"
+Error from server (Forbidden): pods "hr-api-f58659cdf-bc6ns" is forbidden: User "dev.dana" cannot delete resource "pods" in API group "" in the namespace "production"
+Error from server (Forbidden): secrets "hr-db-app" is forbidden: User "analyst.sam" cannot get resource "secrets" in API group "" in the namespace "production"
+pod/hr-api-7476b6b54b-8w64j
+pod/hr-db-1
+analyst sees pods cluster-wide: 31
+
+== hr-api ServiceAccount has no bindings at all
+(none above = no bindings)
+SUMMARY: 38 passed, 0 failed
+exit=0
+################ tests/m3/e2e.sh
+== TLS: certificate chain verifies against the lab root CA (no -k)
+tls_verify=0 http=200
+subject=
+issuer=O = SentinelCloud Lab, CN = SentinelCloud Lab Root CA
+Verify return code: 0 (ok)
+    Verify return code: 0 (ok)
+== health
+PASS  GET /healthz (got 200)
+PASS  GET /readyz (DB reachable) (got 200)
+PASS  GET /metrics is NOT exposed via ingress (got 404)
+PASS  plain HTTP has no route (port 8080) (got 404)
+== authentication
+PASS  no token -> 401 (got 401)
+PASS  garbage token -> 401 (got 401)
+== role matrix: admin-only audit log
+PASS  employee -> /admin/audit-log 403 (got 403)
+PASS  manager  -> /admin/audit-log 403 (got 403)
+PASS  hr-admin -> /admin/audit-log 200 (got 200)
+== role matrix: employees and salaries
+PASS  employee -> list employees 403 (got 403)
+PASS  manager  -> list employees 200 (got 200)
+PASS  employee -> own profile 200 (got 200)
+PASS  manager view contains no salaries (got false)
+PASS  employee -> change salary 403 (got 403)
+PASS  hr-admin -> change salary 200 (got 200)
+== audit trail recorded the denial and the salary change
+2026-12-10T14:35:52	hr.admin	salary.update	allowed		73500
+2026-12-10T14:35:52	alice.employee	salary.update	denied	403	
+2026-12-10T14:35:52	alice.employee	employees.list	denied	403	
+2026-12-10T14:35:52	hr.admin	audit.read	allowed		
+2026-12-10T14:35:52	bob.manager	audit.read	denied	403	
+2026-12-10T14:35:52	alice.employee	audit.read	denied	403	
+2026-12-10T14:35:52	anonymous	authenticate	denied	401	
+2026-12-10T14:35:52	anonymous	authenticate	denied	401	
+== append-only: UPDATE/DELETE on audit_log are rejected by PostgreSQL
+ERROR:  audit_log is append-only (DELETE blocked)
+ERROR:  audit_log is append-only (UPDATE blocked)
+== structured JSON log line for the denial
+{"ts": "2026-12-10T14:35:52.360+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "salary.update", "resource": "/api/v1/employees/3/salary", "outcome": "denied", "request_id": "5aa223e28f0e46d4895a66a17271c5dc", "reason": "requires one of ['hr-admin']", "status": 403, "client": "10.42.2.0", "method": "PUT", "path": "/api/v1/employees/3/salary"}
+SUMMARY: 15 passed, 0 failed
+exit=0
+################ tests/m3/e2e.sh
+== TLS: certificate chain verifies against the lab root CA (no -k)
+tls_verify=0 http=200
+subject=
+issuer=O = SentinelCloud Lab, CN = SentinelCloud Lab Root CA
+Verify return code: 0 (ok)
+    Verify return code: 0 (ok)
+== health
+PASS  GET /healthz (got 200)
+PASS  GET /readyz (DB reachable) (got 200)
+PASS  GET /metrics is NOT exposed via ingress (got 404)
+PASS  plain HTTP has no route (port 8080) (got 404)
+== authentication
+PASS  no token -> 401 (got 401)
+PASS  garbage token -> 401 (got 401)
+== role matrix: admin-only audit log
+PASS  employee -> /admin/audit-log 403 (got 403)
+PASS  manager  -> /admin/audit-log 403 (got 403)
+PASS  hr-admin -> /admin/audit-log 200 (got 200)
+== role matrix: employees and salaries
+PASS  employee -> list employees 403 (got 403)
+PASS  manager  -> list employees 200 (got 200)
+PASS  employee -> own profile 200 (got 200)
+PASS  manager view contains no salaries (got false)
+PASS  employee -> change salary 403 (got 403)
+PASS  hr-admin -> change salary 200 (got 200)
+== audit trail recorded the denial and the salary change
+2026-12-10T14:35:53	hr.admin	salary.update	allowed		73500
+2026-12-10T14:35:53	alice.employee	salary.update	denied	403	
+2026-12-10T14:35:53	alice.employee	employees.list	denied	403	
+2026-12-10T14:35:53	hr.admin	audit.read	allowed		
+2026-12-10T14:35:53	bob.manager	audit.read	denied	403	
+2026-12-10T14:35:53	alice.employee	audit.read	denied	403	
+2026-12-10T14:35:53	anonymous	authenticate	denied	401	
+2026-12-10T14:35:53	anonymous	authenticate	denied	401	
+== append-only: UPDATE/DELETE on audit_log are rejected by PostgreSQL
+ERROR:  audit_log is append-only (DELETE blocked)
+ERROR:  audit_log is append-only (UPDATE blocked)
+== structured JSON log line for the denial
+Found 2 pods, using pod/hr-api-f58659cdf-bc6ns
+{"ts": "2026-12-10T14:35:53.145+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "employees.list", "resource": "/api/v1/employees", "outcome": "denied", "request_id": "af75cd567f11458590977291dc406bd5", "reason": "employees may only read their own record", "status": 403, "client": "10.42.0.1", "method": "GET", "path": "/api/v1/employees"}
+SUMMARY: 15 passed, 0 failed
+exit=0
+################ tests/m3/persistence.sh
+== before
+{"count":20,"alice_salary":"73500.00"}
+audit rows: 66
+NAME      STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+hr-db-1   Bound    pvc-8cb03bcc-9479-4b90-b60d-9e591fd3dcfb   2Gi        RWO            local-path     <unset>                 137m
+== 1) delete the API pod
+pod "hr-api-7476b6b54b-8w64j" deleted from development namespace
+Waiting for deployment "hr-api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "hr-api" successfully rolled out
+{"count":20,"alice_salary":"73500.00"}
+== 2) delete the PostgreSQL primary pod (CNPG recreates it on the same PVC)
+pod "hr-db-1" deleted from development namespace
+pod/hr-db-1 condition met
+DB recovery seconds: 32
+{"count":20,"alice_salary":"73500.00"}
+audit rows: 66
+PASS data unchanged after API pod deletion
+PASS data unchanged after PostgreSQL pod deletion
+PASS same PVC reused (8cb03bcc-9479-4b90-b60d-9e591fd3dcfb)
+== quota still respected
+Name:                   development-quota
+Namespace:              development
+Resource                Used   Hard
+--------                ----   ----
+limits.cpu              1700m  3
+limits.memory           960Mi  2Gi
+persistentvolumeclaims  1      5
+pods                    2      15
+requests.cpu            160m   1
+requests.memory         408Mi  1Gi
+requests.storage        2Gi    5Gi
+exit=0
+################ tests/m4/persistence-prod.sh
+before: employees:salary_sum:audit_rows = 20:1516500.00:35
+pod "hr-db-1" deleted from production namespace
+pod/hr-db-1 condition met
+recovery seconds (pod deleted -> API ready): 31
+after:  employees:salary_sum:audit_rows = 20:1516500.00:35
+PASS data unchanged after PostgreSQL primary deletion
+PASS same PVC reused
+PASS prod /readyz 200 after restart (app -> DB allowed by NetworkPolicy)
+cluster: Cluster in healthy state
+exit=0
+################ kyverno test kubernetes/policies/tests
+Loading test generate-default-deny ( kubernetes/policies/tests/generate/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 2 resources with 0 exceptions ...
+  Checking results ...
+
+│────│───────────────────────│───────────────────────│───────────────────│────────│────────│
+│ ID │ POLICY                │ RULE                  │ RESOURCE          │ RESULT │ REASON │
+│────│───────────────────────│───────────────────────│───────────────────│────────│────────│
+│ 1  │ generate-default-deny │ generate-default-deny │ /default-deny-all │ Pass   │ Ok     │
+│ 2  │ generate-default-deny │ generate-default-deny │ /allow-dns-egress │ Pass   │ Ok     │
+│────│───────────────────────│───────────────────────│───────────────────│────────│────────│
+
+Loading test require-pod-hardening ( kubernetes/policies/tests/hardening/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 5 resources with 0 exceptions ...
+  Checking results ...
+
+│────│───────────────────────│────────────│───────────────────────────────────────────────│────────│────────│
+│ ID │ POLICY                │ RULE       │ RESOURCE                                      │ RESULT │ REASON │
+│────│───────────────────────│────────────│───────────────────────────────────────────────│────────│────────│
+│ 1  │ require-pod-hardening │ validation │ v1/Pod/production/good                        │ Pass   │ Ok     │
+│ 2  │ require-pod-hardening │ validation │ v1/Pod/production/bad-root                    │ Pass   │ Ok     │
+│ 3  │ require-pod-hardening │ validation │ v1/Pod/development/bad-writable-fs            │ Pass   │ Ok     │
+│ 4  │ require-pod-hardening │ validation │ v1/Pod/development/bad-no-drop                │ Pass   │ Ok     │
+│ 5  │ require-pod-hardening │            │ v1/Pod/monitoring/other-namespace-not-checked │ Pass   │ Ok     │
+│────│───────────────────────│────────────│───────────────────────────────────────────────│────────│────────│
+
+Loading test require-labels ( kubernetes/policies/tests/labels/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 4 resources with 0 exceptions ...
+  Checking results ...
+
+│────│────────────────│────────────│──────────────────────────────────────────────│────────│────────│
+│ ID │ POLICY         │ RULE       │ RESOURCE                                     │ RESULT │ REASON │
+│────│────────────────│────────────│──────────────────────────────────────────────│────────│────────│
+│ 1  │ require-labels │ validation │ v1/Pod/production/good                       │ Pass   │ Ok     │
+│ 2  │ require-labels │ validation │ v1/Pod/production/bad-no-labels              │ Pass   │ Ok     │
+│ 3  │ require-labels │ validation │ v1/Pod/development/bad-missing-part-of       │ Pass   │ Ok     │
+│ 4  │ require-labels │ validation │ apps/v1/Deployment/production/bad-deployment │ Pass   │ Ok     │
+│────│────────────────│────────────│──────────────────────────────────────────────│────────│────────│
+
+Loading test disallow-privileged-and-host ( kubernetes/policies/tests/privileged/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 6 resources with 0 exceptions ...
+  Checking results ...
+
+│────│──────────────────────────────│────────────│───────────────────────────────────│────────│────────│
+│ ID │ POLICY                       │ RULE       │ RESOURCE                          │ RESULT │ REASON │
+│────│──────────────────────────────│────────────│───────────────────────────────────│────────│────────│
+│ 1  │ disallow-privileged-and-host │ validation │ v1/Pod/production/good            │ Pass   │ Ok     │
+│ 2  │ disallow-privileged-and-host │ validation │ v1/Pod/security/bad-privileged    │ Pass   │ Ok     │
+│ 3  │ disallow-privileged-and-host │ validation │ v1/Pod/monitoring/bad-hostnetwork │ Pass   │ Ok     │
+│ 4  │ disallow-privileged-and-host │ validation │ v1/Pod/monitoring/bad-hostpid     │ Pass   │ Ok     │
+│ 5  │ disallow-privileged-and-host │ validation │ v1/Pod/development/bad-hostpath   │ Pass   │ Ok     │
+│ 6  │ disallow-privileged-and-host │ validation │ v1/Pod/development/bad-cap-add    │ Pass   │ Ok     │
+│────│──────────────────────────────│────────────│───────────────────────────────────│────────│────────│
+
+Loading test restrict-image-registries ( kubernetes/policies/tests/registries/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 9 resources with 0 exceptions ...
+  Checking results ...
+
+│────│───────────────────────────│────────────│──────────────────────────────────────│────────│────────│
+│ ID │ POLICY                    │ RULE       │ RESOURCE                             │ RESULT │ REASON │
+│────│───────────────────────────│────────────│──────────────────────────────────────│────────│────────│
+│ 1  │ restrict-image-registries │ validation │ v1/Pod/production/ok-k3d             │ Pass   │ Ok     │
+│ 2  │ restrict-image-registries │ validation │ v1/Pod/development/ok-local          │ Pass   │ Ok     │
+│ 3  │ restrict-image-registries │ validation │ v1/Pod/production/ok-ghcr-own        │ Pass   │ Ok     │
+│ 4  │ restrict-image-registries │ validation │ v1/Pod/production/ok-cnpg            │ Pass   │ Ok     │
+│ 5  │ restrict-image-registries │ validation │ v1/Pod/production/bad-dockerhub      │ Pass   │ Ok     │
+│ 6  │ restrict-image-registries │ validation │ v1/Pod/development/bad-short-name    │ Pass   │ Ok     │
+│ 7  │ restrict-image-registries │ validation │ v1/Pod/production/bad-ghcr-other     │ Pass   │ Ok     │
+│ 8  │ restrict-image-registries │ validation │ v1/Pod/production/bad-lookalike      │ Pass   │ Ok     │
+│ 9  │ restrict-image-registries │ validation │ v1/Pod/production/bad-init-container │ Pass   │ Ok     │
+│────│───────────────────────────│────────────│──────────────────────────────────────│────────│────────│
+
+Loading test require-requests-limits ( kubernetes/policies/tests/resources/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 3 resources with 0 exceptions ...
+  Checking results ...
+
+│────│─────────────────────────│────────────│─────────────────────────────────────│────────│────────│
+│ ID │ POLICY                  │ RULE       │ RESOURCE                            │ RESULT │ REASON │
+│────│─────────────────────────│────────────│─────────────────────────────────────│────────│────────│
+│ 1  │ require-requests-limits │ validation │ v1/Pod/production/good              │ Pass   │ Ok     │
+│ 2  │ require-requests-limits │ validation │ v1/Pod/security/bad-no-resources    │ Pass   │ Ok     │
+│ 3  │ require-requests-limits │ validation │ v1/Pod/security/bad-no-memory-limit │ Pass   │ Ok     │
+│────│─────────────────────────│────────────│─────────────────────────────────────│────────│────────│
+
+Loading test disallow-latest-tag ( kubernetes/policies/tests/tags/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 7 resources with 0 exceptions ...
+  Checking results ...
+
+│────│─────────────────────│────────────│────────────────────────────────────────│────────│────────│
+│ ID │ POLICY              │ RULE       │ RESOURCE                               │ RESULT │ REASON │
+│────│─────────────────────│────────────│────────────────────────────────────────│────────│────────│
+│ 1  │ disallow-latest-tag │ validation │ v1/Pod/development/ok-tag              │ Pass   │ Ok     │
+│ 2  │ disallow-latest-tag │ validation │ v1/Pod/development/ok-digest           │ Pass   │ Ok     │
+│ 3  │ disallow-latest-tag │ validation │ v1/Pod/development/ok-tag-and-digest   │ Pass   │ Ok     │
+│ 4  │ disallow-latest-tag │ validation │ v1/Pod/development/bad-untagged        │ Pass   │ Ok     │
+│ 5  │ disallow-latest-tag │ validation │ v1/Pod/development/bad-port-no-tag     │ Pass   │ Ok     │
+│ 6  │ disallow-latest-tag │ validation │ v1/Pod/development/bad-latest          │ Pass   │ Ok     │
+│ 7  │ disallow-latest-tag │ validation │ v1/Pod/development/bad-latest-registry │ Pass   │ Ok     │
+│────│─────────────────────│────────────│────────────────────────────────────────│────────│────────│
+
+
+Test Summary: 36 tests passed and 0 tests failed
+
+exit=0
+################ scripts/keycloak-realm.sh plan
+keycloak_realm.sentinel: Refreshing state... [id=sentinel]
+keycloak_required_action.configure_totp: Refreshing state... [id=sentinel/CONFIGURE_TOTP]
+keycloak_role.mfa_required: Refreshing state... [id=27ff4724-0095-4e33-8ff5-7bad6ad1d3c3]
+keycloak_group.developers: Refreshing state... [id=e4eb07d6-2b76-4bd9-9cb7-469ce89adbe1]
+keycloak_role.employee: Refreshing state... [id=71e9be30-8769-49f6-b333-b6479d1b86e4]
+keycloak_group.platform_admins: Refreshing state... [id=c5f8d7e9-4b46-430c-bcca-f9c60ff20e3c]
+keycloak_openid_client.kubernetes: Refreshing state... [id=f6666ef5-c997-4fa3-9b59-f5d471f86802]
+keycloak_authentication_flow.browser: Refreshing state... [id=c215d7bc-6a92-48d1-a7e8-3526f4eafc47]
+keycloak_openid_client.grafana: Refreshing state... [id=bfc9fb8c-61aa-4176-95eb-af4064eb5dce]
+keycloak_openid_client.hr_web: Refreshing state... [id=755a8646-e29f-4138-ba5b-c34db1006ccc]
+keycloak_openid_client.hr_api: Refreshing state... [id=587e2725-8524-452e-b523-f768dd8f06ec]
+keycloak_group.security_analysts: Refreshing state... [id=8b80a23f-d8a6-48f0-a774-0902c649949b]
+keycloak_authentication_flow.direct_grant: Refreshing state... [id=d8671167-06ac-4b3e-995a-6917b5964c82]
+keycloak_openid_client.hr_test_cli: Refreshing state... [id=8f0c5d1e-24bb-4e03-a133-6b32f1992569]
+keycloak_realm_events.events: Refreshing state... [id=sentinel]
+keycloak_openid_client.argocd: Refreshing state... [id=e5db9ee0-5ab7-4f24-a5da-23a860ef9f03]
+keycloak_role.security_analyst: Refreshing state... [id=3ac10a16-66bb-451f-8388-2b97017d6012]
+keycloak_role.hr_admin: Refreshing state... [id=1a40aa65-f947-449a-aad9-dc1d4154e1b5]
+keycloak_role.manager: Refreshing state... [id=e3d59664-a429-4911-92f6-97dab0c206d4]
+keycloak_group_roles.developers: Refreshing state... [id=sentinel/e4eb07d6-2b76-4bd9-9cb7-469ce89adbe1]
+keycloak_group_roles.platform_admins: Refreshing state... [id=sentinel/c5f8d7e9-4b46-430c-bcca-f9c60ff20e3c]
+keycloak_authentication_execution.dg_username: Refreshing state... [id=d8d3b032-9672-4c22-86d3-498557d820ac]
+keycloak_authentication_execution.browser_cookie: Refreshing state... [id=7011d237-08d2-4b4b-a1ea-b4ac9eec3fde]
+keycloak_openid_audience_protocol_mapper.kubernetes_audience: Refreshing state... [id=5b944312-5b5e-4ffb-ad14-f0acc57ff8aa]
+keycloak_openid_group_membership_protocol_mapper.kubernetes_groups: Refreshing state... [id=7bc4f7f7-3b87-4fef-becd-80fc75f825ff]
+keycloak_group_roles.security_analysts: Refreshing state... [id=sentinel/8b80a23f-d8a6-48f0-a774-0902c649949b]
+keycloak_openid_group_membership_protocol_mapper.sso_groups["argocd"]: Refreshing state... [id=8d6a8956-448f-42da-ae3e-b7ef0289038f]
+keycloak_openid_group_membership_protocol_mapper.sso_groups["grafana"]: Refreshing state... [id=49b6948c-9d8e-4b0a-8177-decb4bf6d0e3]
+keycloak_authentication_execution.dg_password: Refreshing state... [id=abc9cfd8-0134-43b8-b38c-71af322b9a44]
+keycloak_openid_audience_protocol_mapper.hr_api_audience["cli"]: Refreshing state... [id=8e7a801b-7973-43e9-a1d5-08a6abe559a0]
+keycloak_openid_audience_protocol_mapper.hr_api_audience["web"]: Refreshing state... [id=85a84538-aa7c-4eda-9ba8-55b8b6427e96]
+keycloak_authentication_subflow.browser_forms: Refreshing state... [id=0f1dfef3-3f47-4dd1-a3a9-7ca7f4755120]
+keycloak_authentication_subflow.dg_otp: Refreshing state... [id=86add8ef-06ac-49b1-a478-0351112ac947]
+keycloak_authentication_execution.dg_otp_condition: Refreshing state... [id=66ced9a1-c9cd-4bed-9ae4-98dd4cd82626]
+keycloak_authentication_execution.browser_password: Refreshing state... [id=0251324a-da93-4e1d-8fa5-64ec75abdbe7]
+keycloak_authentication_execution.dg_otp: Refreshing state... [id=bdf4bbb2-af21-4028-a86f-31de9bd11e65]
+keycloak_authentication_execution_config.dg_otp_condition: Refreshing state... [id=f4849571-7de9-4b3d-bfa4-0d030373dcdb]
+keycloak_authentication_subflow.browser_otp: Refreshing state... [id=b905596c-4379-49f6-9629-4f5c25b4d94f]
+keycloak_authentication_execution.browser_otp_condition: Refreshing state... [id=eeec955e-8541-47ae-bbba-264bf7d5f879]
+keycloak_authentication_execution_config.browser_otp_condition: Refreshing state... [id=231abeff-6483-4f81-9f23-cffdd74e0f4f]
+keycloak_authentication_execution.browser_otp_form: Refreshing state... [id=cd03c68f-6323-486b-a8dd-095cdaeb071e]
+keycloak_authentication_bindings.sentinel: Refreshing state... [id=sentinel]
+
+No changes. Your infrastructure matches the configuration.
+exit=0

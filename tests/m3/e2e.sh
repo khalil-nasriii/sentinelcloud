@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # M3 end-to-end checks through the real ingress (Traefik + cert-manager TLS), as a user would call the API.
-# Usage: tests/m3/e2e.sh   (needs: make ca, make dev-issuer, the app deployed to development)
+# Usage: tests/m3/e2e.sh   (needs: make ca, make realm, the app deployed to development)
+#        HOST=hr.localhost NS=production tests/m3/e2e.sh   for production
+# Since M5 the tokens are real Keycloak tokens (roles come from the realm, MFA users use their TOTP seed).
 set -u
-HOST=hr-dev.localhost
+HOST=${HOST:-hr-dev.localhost}
+NS=${NS:-development}
 BASE="https://$HOST:8443"
 CA="$HOME/.sentinelcloud/sentinel-root-ca.crt"
-CURL=(curl -sS --cacert "$CA" --resolve "$HOST:8443:127.0.0.1")
+CURL=(curl -sS --cacert "$CA" --resolve "$HOST:8443:127.0.0.1")  # (lib.sh defines its own CURL for Keycloak)
 pass=0; fail=0
-tok() { make -s token USER="$1" ROLES="$2"; }
+. "$(dirname "$0")/../m5/lib.sh"
+tok() { token "$1"; }
 check() { # name expected actual
   if [ "$2" = "$3" ]; then echo "PASS  $1 (got $3)"; pass=$((pass+1)); else echo "FAIL  $1 (expected $2, got $3)"; fail=$((fail+1)); fi; }
 code() { "${CURL[@]}" -o /dev/null -w '%{http_code}' "$@"; }
@@ -49,11 +53,11 @@ echo "== audit trail recorded the denial and the salary change"
 "${CURL[@]}" -H "Authorization: Bearer $HRA" "$BASE/api/v1/admin/audit-log?limit=20" \
   | jq -r '.[] | [.ts[0:19], .actor, .action, .outcome, (.details.status // ""), (.details.new // "")] | @tsv' | head -8
 echo "== append-only: UPDATE/DELETE on audit_log are rejected by PostgreSQL"
-kubectl -n development exec hr-db-1 -c postgres -- psql -U postgres -d app -tAc "DELETE FROM audit_log" 2>&1 | grep -E "ERROR|DELETE|UPDATE" | head -1
-kubectl -n development exec hr-db-1 -c postgres -- psql -U postgres -d app -tAc "UPDATE audit_log SET actor='x'" 2>&1 | grep -E "ERROR|DELETE|UPDATE" | head -1
+kubectl -n "$NS" exec hr-db-1 -c postgres -- psql -U postgres -d app -tAc "DELETE FROM audit_log" 2>&1 | grep -E "ERROR|DELETE|UPDATE" | head -1
+kubectl -n "$NS" exec hr-db-1 -c postgres -- psql -U postgres -d app -tAc "UPDATE audit_log SET actor='x'" 2>&1 | grep -E "ERROR|DELETE|UPDATE" | head -1
 
 echo "== structured JSON log line for the denial"
-kubectl -n development logs deploy/hr-api -c api --since=2m | grep '"outcome": "denied"' | tail -1
+kubectl -n "$NS" logs deploy/hr-api -c api --since=2m | grep '"outcome": "denied"' | tail -1
 
 echo "SUMMARY: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -1,0 +1,62 @@
+vault_policy.hr_api["development"]: Refreshing state... [id=hr-api-development]
+vault_policy.hr_api["production"]: Refreshing state... [id=hr-api-production]
+vault_auth_backend.kubernetes: Refreshing state... [id=kubernetes]
+vault_mount.kv: Refreshing state... [id=kv]
+vault_audit.stdout: Refreshing state... [id=stdout]
+vault_mount.database: Refreshing state... [id=database]
+vault_policy.platform_admin: Refreshing state... [id=platform-admin]
+vault_kv_secret_v2.hr_api_config["production"]: Refreshing state... [id=kv/data/hr-api/production/config]
+vault_kv_secret_v2.hr_api_config["development"]: Refreshing state... [id=kv/data/hr-api/development/config]
+vault_database_secret_backend_connection.hr["production"]: Refreshing state... [id=database/config/hr-production]
+vault_database_secret_backend_connection.hr["development"]: Refreshing state... [id=database/config/hr-development]
+vault_database_secret_backend_role.hr_api["production"]: Refreshing state... [id=database/roles/hr-api-production]
+vault_database_secret_backend_role.hr_api["development"]: Refreshing state... [id=database/roles/hr-api-development]
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place (current -> planned)
+
+OpenTofu planned the following actions, but then encountered a problem:
+
+  # vault_database_secret_backend_role.hr_api["development"] will be updated in-place
+  ~ resource "vault_database_secret_backend_role" "hr_api" {
+        id                    = "database/roles/hr-api-development"
+        name                  = "hr-api-development"
+      ~ revocation_statements = [
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = '{{name}}';",
+          - "REASSIGN OWNED BY \"{{name}}\" TO app;",
+          - "DROP OWNED BY \"{{name}}\";",
+            "DROP ROLE IF EXISTS \"{{name}}\";",
+        ]
+        # (8 unchanged attributes hidden)
+    }
+
+  # vault_database_secret_backend_role.hr_api["production"] will be updated in-place
+  ~ resource "vault_database_secret_backend_role" "hr_api" {
+        id                    = "database/roles/hr-api-production"
+        name                  = "hr-api-production"
+      ~ revocation_statements = [
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = '{{name}}';",
+          - "REASSIGN OWNED BY \"{{name}}\" TO app;",
+          - "DROP OWNED BY \"{{name}}\";",
+            "DROP ROLE IF EXISTS \"{{name}}\";",
+        ]
+        # (8 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 2 to change, 0 to destroy.
+
+Error: error reading tune information from Vault: Error making API request.
+
+URL: GET https://127.0.0.1:8200/v1/sys/mounts/auth/kubernetes/tune
+Code: 403. Errors:
+
+* 1 error occurred:
+	* permission denied
+
+
+
+  with vault_auth_backend.kubernetes,
+  on main.tf line 40, in resource "vault_auth_backend" "kubernetes":
+  40: resource "vault_auth_backend" "kubernetes" {
+

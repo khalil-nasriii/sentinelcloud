@@ -5,7 +5,8 @@ NS=${NS:-development}
 HOST=hr-dev.localhost
 CA="$HOME/.sentinelcloud/sentinel-root-ca.crt"
 CURL=(curl -sS --cacert "$CA" --resolve "$HOST:8443:127.0.0.1")
-HRA=$(make -s token USER=hr.admin ROLES="hr-admin employee")
+. "$(dirname "$0")/../m5/lib.sh"   # since M5: a real Keycloak token (TOTP from the stored seed)
+HRA=$(token hr.admin)
 snapshot() { "${CURL[@]}" -H "Authorization: Bearer $HRA" "https://$HOST:8443/api/v1/employees" \
   | jq -c '{count: length, alice_salary: (.[] | select(.username=="alice.employee") | .salary)}'; }
 audit_count() { kubectl -n $NS exec hr-db-1 -c postgres -- psql -U postgres -d app -tAc "select count(*) from audit_log"; }
