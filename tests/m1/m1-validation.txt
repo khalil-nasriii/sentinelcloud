@@ -1,0 +1,120 @@
+﻿===== $ cat /etc/os-release
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+[exit 0]
+===== $ uname -r
+6.18.58.1-microsoft-standard-WSL2
+[exit 0]
+===== $ nproc
+12
+[exit 0]
+===== $ free -h
+               total        used        free      shared  buff/cache   available
+Mem:            19Gi       939Mi        18Gi        49Mi       248Mi        18Gi
+Swap:          8.0Gi          0B       8.0Gi
+[exit 0]
+===== $ df -h /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdf       1007G  1.6G  955G   1% /
+[exit 0]
+===== $ which docker; docker version --format "client {{.Client.Version}} / server {{.Server.Version}}"
+/usr/bin/docker
+client 29.6.2 / server 29.6.2
+[exit 0]
+===== $ docker context ls
+NAME            DESCRIPTION                               DOCKER ENDPOINT                             ERROR
+default *       Current DOCKER_HOST based configuration   unix:///var/run/docker.sock                 
+desktop-linux   Docker Desktop                            npipe:////./pipe/dockerDesktopLinuxEngine   
+[exit 0]
+===== $ pgrep -a dockerd || echo no-local-dockerd
+no-local-dockerd
+[exit 0]
+===== $ systemctl is-active docker || true
+inactive
+[exit 0]
+===== $ docker run --rm hello-world
+Unable to find image 'hello-world:latest' locally
+latest: Pulling from library/hello-world
+4f55086f7dd0: Pulling fs layer
+4f55086f7dd0: Download complete
+4f55086f7dd0: Pull complete
+d5e71e642bf5: Download complete
+Digest: sha256:d773b3043ff195081ca084bcc8fa6864d64eb87ae53025ef26286eb397ef89f9
+Status: Downloaded newer image for hello-world:latest
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+
+To generate this message, Docker took the following steps:
+ 1. The Docker client contacted the Docker daemon.
+ 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+    (amd64)
+ 3. The Docker daemon created a new container from that image which runs the
+    executable that produces the output you are currently reading.
+ 4. The Docker daemon streamed that output to the Docker client, which sent it
+    to your terminal.
+
+To try something more ambitious, you can run an Ubuntu container with:
+ $ docker run -it ubuntu bash
+
+Share images, automate workflows, and more with a free Docker ID:
+ https://hub.docker.com/
+
+For more examples and ideas, visit:
+ https://docs.docker.com/get-started/
+
+[exit 0]
+######## eBPF static checks
+===== $ ls -l /sys/kernel/btf/vmlinux
+-r--r--r-- 1 root root 6037569 Dec 10 12:23 /sys/kernel/btf/vmlinux
+[exit 0]
+===== $ cat /sys/kernel/security/lsm
+cat: /sys/kernel/security/lsm: No such file or directory
+[exit 1]
+===== $ mount | grep -E 'bpf|cgroup2'
+cgroup2 on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime,nsdelegate)
+[exit 0]
+===== $ zcat /proc/config.gz 2>/dev/null | grep -E 'CONFIG_BPF=|CONFIG_BPF_SYSCALL|CONFIG_BPF_JIT=|CONFIG_CGROUP_BPF|CONFIG_DEBUG_INFO_BTF=|CONFIG_NET_CLS_BPF|CONFIG_NET_CLS_ACT|CONFIG_NET_SCH_INGRESS|CONFIG_CRYPTO_USER_API_HASH|CONFIG_VXLAN|CONFIG_GENEVE|CONFIG_KPROBES=|CONFIG_BPF_KPROBE_OVERRIDE|CONFIG_BPF_LSM|CONFIG_FTRACE_SYSCALLS'
+CONFIG_BPF=y
+CONFIG_BPF_SYSCALL=y
+CONFIG_BPF_JIT=y
+CONFIG_BPF_LSM=y
+CONFIG_CGROUP_BPF=y
+CONFIG_KPROBES=y
+CONFIG_NET_SCH_INGRESS=m
+CONFIG_NET_CLS_BPF=m
+CONFIG_NET_CLS_ACT=y
+CONFIG_VXLAN=y
+CONFIG_GENEVE=m
+CONFIG_CRYPTO_USER_API_HASH=m
+CONFIG_DEBUG_INFO_BTF=y
+CONFIG_FTRACE_SYSCALLS=y
+[exit 0]
+######## same checks inside a privileged container (= what k3d nodes see)
+===== $ docker run --rm --privileged --pid=host alpine sh -c 'uname -r; ls -l /sys/kernel/btf/vmlinux; cat /sys/kernel/security/lsm; echo; mount | grep -E "bpf|cgroup2"'
+Unable to find image 'alpine:latest' locally
+latest: Pulling from library/alpine
+916b0eb93fde: Pulling fs layer
+916b0eb93fde: Download complete
+916b0eb93fde: Pull complete
+468952b8c753: Download complete
+06dcde07a92d: Download complete
+Digest: sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+Status: Downloaded newer image for alpine:latest
+6.18.58.1-microsoft-standard-WSL2
+-r--r--r--    1 root     root       6037569 Dec 10 11:23 /sys/kernel/btf/vmlinux
+cat: can't open '/sys/kernel/security/lsm': No such file or directory
+
+cgroup on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime,nsdelegate)
+[exit 0]

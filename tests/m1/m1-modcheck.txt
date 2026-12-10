@@ -1,0 +1,11 @@
+﻿cls_bpf=loaded
+sch_ingress=loaded
+geneve=loaded
+algif_hash=loaded
+--- /proc/modules
+algif_hash 16384 0 - Live 0xffffffffc077a000
+geneve 40960 0 - Live 0xffffffffc0770000
+sch_ingress 16384 0 - Live 0xffffffffc076d000
+cls_bpf 20480 0 - Live 0xffffffffc076b000
+--- bpffs mounts in VM
+bpffs on /sys/fs/bpf type bpf (rw,nodev,relatime)

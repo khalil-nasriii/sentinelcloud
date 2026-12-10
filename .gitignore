@@ -1,0 +1,37 @@
+# Secrets and local config: never commit
+.env
+*.env
+!*.env.example
+*.pem
+*.key
+*.crt
+*kubeconfig*
+vault-init*.json
+unseal*.txt
+secrets/
+
+# OpenTofu / Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl.bak
+crash.log
+
+# Ansible
+*.retry
+
+# Python / app
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.coverage
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
