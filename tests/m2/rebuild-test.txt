@@ -1,0 +1,31 @@
+===== node memory limits (k3d runtime options)
+/k3d-sentinel-server-0 Memory=3221225472
+/k3d-sentinel-agent-0 Memory=4294967296
+/k3d-sentinel-agent-1 Memory=4294967296
+===== make destroy (typed confirmation piped)
+Destroy complete! Resources: 15 destroyed.
+terraform_data.k3d_cluster (local-exec): INFO[0003] Removing cluster details from default kubeconfig...
+terraform_data.k3d_cluster (local-exec): INFO[0003] Removing standalone kubeconfig file (if there is one)...
+Destroy complete! Resources: 1 destroyed.
+DESTROY_SECONDS=38
+===== after destroy
+NAME   SERVERS   AGENTS   LOADBALANCER
+===== make destroy with WRONG confirmation must abort
+Aborted.
+make: *** [Makefile:46: destroy] Error 1
+[exit 2]
+===== make up (rebuild from nothing)
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+Apply complete! Resources: 15 added, 0 changed, 0 destroyed.
+k3d-sentinel-agent-0    Ready    <none>          12s   v1.36.7+k3s1   172.18.0.4    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-agent-1    Ready    <none>          12s   v1.36.7+k3s1   172.18.0.3    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-server-0   Ready    control-plane   15s   v1.36.7+k3s1   172.18.0.2    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+UP_SECONDS=31
+===== idempotency: second make up must change nothing
+No changes. Your infrastructure matches the configuration.
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+No changes. Your infrastructure matches the configuration.
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+===== make plan after up
+No changes. Your infrastructure matches the configuration.
+No changes. Your infrastructure matches the configuration.

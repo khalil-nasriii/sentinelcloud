@@ -1,0 +1,84 @@
+
+PLAY [Configure the SentinelCloud workstation] *********************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [workstation]
+
+TASK [toolchain : Refuse to install user tools for root] ***********************
+ok: [workstation] => 
+    changed: false
+    msg: All assertions passed
+
+TASK [toolchain : Install base apt packages] ***********************************
+changed: [workstation]
+
+TASK [toolchain : Create versioned cache directories] **************************
+changed: [workstation] => (item=kubectl v1.36.8)
+changed: [workstation] => (item=helm v4.3.3)
+changed: [workstation] => (item=vault 2.2.2)
+changed: [workstation] => (item=k3d v5.9.0)
+changed: [workstation] => (item=tofu v1.13.11)
+changed: [workstation] => (item=trivy v0.77.0)
+changed: [workstation] => (item=cosign v3.1.6)
+changed: [workstation] => (item=kyverno v1.20.0)
+changed: [workstation] => (item=argocd v3.6.6)
+changed: [workstation] => (item=gh v2.106.1)
+changed: [workstation] => (item=yq v4.54.3)
+changed: [workstation] => (item=k9s v0.60.0)
+changed: [workstation] => (item=gitleaks v8.30.1)
+
+TASK [toolchain : Download pinned release (sha256 verified)] *******************
+changed: [workstation] => (item=kubectl v1.36.8)
+changed: [workstation] => (item=helm v4.3.3)
+changed: [workstation] => (item=vault 2.2.2)
+changed: [workstation] => (item=k3d v5.9.0)
+changed: [workstation] => (item=tofu v1.13.11)
+changed: [workstation] => (item=trivy v0.77.0)
+changed: [workstation] => (item=cosign v3.1.6)
+changed: [workstation] => (item=kyverno v1.20.0)
+changed: [workstation] => (item=argocd v3.6.6)
+changed: [workstation] => (item=gh v2.106.1)
+changed: [workstation] => (item=yq v4.54.3)
+changed: [workstation] => (item=k9s v0.60.0)
+changed: [workstation] => (item=gitleaks v8.30.1)
+
+TASK [toolchain : Extract archives] ********************************************
+changed: [workstation] => (item=helm v4.3.3)
+changed: [workstation] => (item=vault 2.2.2)
+changed: [workstation] => (item=tofu v1.13.11)
+changed: [workstation] => (item=trivy v0.77.0)
+changed: [workstation] => (item=kyverno v1.20.0)
+changed: [workstation] => (item=gh v2.106.1)
+changed: [workstation] => (item=k9s v0.60.0)
+changed: [workstation] => (item=gitleaks v8.30.1)
+
+TASK [toolchain : Install binaries into /usr/local/bin] ************************
+changed: [workstation] => (item=kubectl v1.36.8)
+changed: [workstation] => (item=helm v4.3.3)
+changed: [workstation] => (item=vault 2.2.2)
+changed: [workstation] => (item=k3d v5.9.0)
+changed: [workstation] => (item=tofu v1.13.11)
+changed: [workstation] => (item=trivy v0.77.0)
+changed: [workstation] => (item=cosign v3.1.6)
+changed: [workstation] => (item=kyverno v1.20.0)
+changed: [workstation] => (item=argocd v3.6.6)
+changed: [workstation] => (item=gh v2.106.1)
+changed: [workstation] => (item=yq v4.54.3)
+changed: [workstation] => (item=k9s v0.60.0)
+changed: [workstation] => (item=gitleaks v8.30.1)
+
+TASK [toolchain : Check installed pipx tools] **********************************
+ok: [workstation]
+
+TASK [toolchain : Install pinned pipx tools] ***********************************
+changed: [workstation] => (item={'name': 'pre-commit', 'version': '4.7.0'})
+
+TASK [toolchain : Ensure ~/.local/bin is on the user's PATH] *******************
+changed: [workstation]
+
+TASK [toolchain : Enable kubectl bash completion and alias] ********************
+changed: [workstation]
+
+PLAY RECAP *********************************************************************
+workstation                : ok=11   changed=8    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

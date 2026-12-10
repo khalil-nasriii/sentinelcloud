@@ -1,0 +1,48 @@
+===== make down (stop, keep data)
+configmap/persist-check created
+INFO[0000] Stopping cluster 'sentinel'                  
+INFO[0016] Stopped cluster 'sentinel'                   
+DOWN_SECONDS=17
+k3d-sentinel-serverlb Exited (137) 6 seconds ago
+k3d-sentinel-agent-1 Exited (143) 5 seconds ago
+k3d-sentinel-agent-0 Exited (143) 5 seconds ago
+k3d-sentinel-server-0 Exited (143) Less than a second ago
+===== make start
+INFO[0018] Injecting records for hostAliases (incl. host.k3d.internal) and for 5 network members into CoreDNS configmap... 
+INFO[0020] Started cluster 'sentinel'                   
+START_SECONDS=21
+node/k3d-sentinel-agent-0 condition met
+node/k3d-sentinel-agent-1 condition met
+node/k3d-sentinel-server-0 condition met
+===== data survived stop/start?
+m2-1796903862
+configmap "persist-check" deleted from development namespace
+===== wait for system pods to settle
+pod/coredns-967bdb7cf-8hpbh condition met
+pod/helm-install-traefik-t7z26 condition met
+pod/local-path-provisioner-5598c9cb4c-mnnt9 condition met
+pod/metrics-server-5cf8b8b795-fzvkr condition met
+NAMESPACE     NAME                                      READY   STATUS              RESTARTS      AGE
+kube-system   coredns-967bdb7cf-8hpbh                   1/1     Running             1 (21s ago)   74s
+kube-system   helm-install-traefik-t7z26                0/1     Completed           0             35s
+kube-system   local-path-provisioner-5598c9cb4c-mnnt9   1/1     Running             1 (21s ago)   74s
+kube-system   metrics-server-5cf8b8b795-fzvkr           1/1     Running             1 (21s ago)   74s
+kube-system   svclb-traefik-3281bab3-6bhkz              2/2     Running             0             6s
+kube-system   svclb-traefik-3281bab3-kr52q              2/2     Running             0             6s
+kube-system   svclb-traefik-3281bab3-tp57s              2/2     Running             0             6s
+kube-system   traefik-56c89576bd-vg864                  0/1     ContainerCreating   0             6s
+===== idle resource usage
+NAME                    CPU %     MEM USAGE / LIMIT
+k3d-sentinel-serverlb   0.00%     12.92MiB / 19.53GiB
+k3d-sentinel-agent-1    3.72%     119.8MiB / 4GiB
+k3d-sentinel-agent-0    4.81%     210MiB / 4GiB
+k3d-sentinel-server-0   5.71%     825.1MiB / 3GiB
+sentinel-registry       0.02%     4.738MiB / 19.53GiB
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k3d-sentinel-agent-0    29m          0%       207Mi           4%          
+k3d-sentinel-agent-1    19m          0%       116Mi           2%          
+k3d-sentinel-server-0   57m          0%       825Mi           26%         
+--- WSL Ubuntu free -h (Docker Desktop runs in a separate WSL distro sharing the same 20 GB VM)
+               total        used        free      shared  buff/cache   available
+Mem:            19Gi       2.6Gi       9.5Gi        51Mi       7.7Gi        16Gi
+Swap:          8.0Gi          0B       8.0Gi

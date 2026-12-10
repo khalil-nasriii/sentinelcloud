@@ -1,0 +1,93 @@
+===== $ kubectl get nodes -o wide
+NAME                    STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                              CONTAINER-RUNTIME
+k3d-sentinel-agent-0    Ready    <none>          27s   v1.36.7+k3s1   172.18.0.3    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-agent-1    Ready    <none>          27s   v1.36.7+k3s1   172.18.0.4    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-server-0   Ready    control-plane   31s   v1.36.7+k3s1   172.18.0.2    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+[exit 0]
+
+===== $ kubectl get ns --show-labels -l app.kubernetes.io/part-of=sentinelcloud
+NAME          STATUS   AGE   LABELS
+development   Active   16s   app.kubernetes.io/part-of=sentinelcloud,kubernetes.io/metadata.name=development,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce-version=latest,pod-security.kubernetes.io/enforce=restricted,pod-security.kubernetes.io/warn=restricted,sentinelcloud.io/purpose=hr-app-development
+identity      Active   16s   app.kubernetes.io/part-of=sentinelcloud,kubernetes.io/metadata.name=identity,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce-version=latest,pod-security.kubernetes.io/enforce=baseline,pod-security.kubernetes.io/warn=restricted,sentinelcloud.io/purpose=keycloak
+monitoring    Active   16s   app.kubernetes.io/part-of=sentinelcloud,kubernetes.io/metadata.name=monitoring,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce-version=latest,pod-security.kubernetes.io/enforce=baseline,pod-security.kubernetes.io/warn=restricted,sentinelcloud.io/purpose=prometheus-grafana-loki
+production    Active   16s   app.kubernetes.io/part-of=sentinelcloud,kubernetes.io/metadata.name=production,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce-version=latest,pod-security.kubernetes.io/enforce=restricted,pod-security.kubernetes.io/warn=restricted,sentinelcloud.io/purpose=hr-app-production
+security      Active   16s   app.kubernetes.io/part-of=sentinelcloud,kubernetes.io/metadata.name=security,pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce-version=latest,pod-security.kubernetes.io/enforce=baseline,pod-security.kubernetes.io/warn=restricted,sentinelcloud.io/purpose=vault-kyverno-falco
+[exit 0]
+
+===== $ kubectl get resourcequota,limitrange -A
+NAMESPACE     NAME                              REQUEST                                                                                                               LIMIT                                   AGE
+development   resourcequota/development-quota   persistentvolumeclaims: 0/5, pods: 0/15, requests.cpu: 0/1, requests.memory: 0/1Gi, requests.storage: 0/5Gi           limits.cpu: 0/2, limits.memory: 0/2Gi   17s
+identity      resourcequota/identity-quota      persistentvolumeclaims: 0/3, pods: 0/10, requests.cpu: 0/1, requests.memory: 0/2Gi, requests.storage: 0/5Gi           limits.cpu: 0/2, limits.memory: 0/3Gi   17s
+monitoring    resourcequota/monitoring-quota    persistentvolumeclaims: 0/5, pods: 0/20, requests.cpu: 0/1500m, requests.memory: 0/2560Mi, requests.storage: 0/20Gi   limits.cpu: 0/4, limits.memory: 0/4Gi   17s
+production    resourcequota/production-quota    persistentvolumeclaims: 0/5, pods: 0/20, requests.cpu: 0/2, requests.memory: 0/2Gi, requests.storage: 0/10Gi          limits.cpu: 0/4, limits.memory: 0/4Gi   17s
+security      resourcequota/security-quota      persistentvolumeclaims: 0/3, pods: 0/20, requests.cpu: 0/1, requests.memory: 0/1536Mi, requests.storage: 0/5Gi        limits.cpu: 0/3, limits.memory: 0/3Gi   17s
+
+NAMESPACE     NAME                            CREATED AT
+development   limitrange/development-limits   2026-12-10T11:55:47Z
+identity      limitrange/identity-limits      2026-12-10T11:55:47Z
+monitoring    limitrange/monitoring-limits    2026-12-10T11:55:47Z
+production    limitrange/production-limits    2026-12-10T11:55:47Z
+security      limitrange/security-limits      2026-12-10T11:55:47Z
+[exit 0]
+
+===== $ kubectl get pods -A
+NAMESPACE     NAME                                      READY   STATUS    RESTARTS     AGE
+kube-system   coredns-967bdb7cf-qfg42                   1/1     Running   0            25s
+kube-system   helm-install-traefik-crd-xbmjp            1/1     Running   0            25s
+kube-system   helm-install-traefik-tngjw                1/1     Running   1 (2s ago)   25s
+kube-system   local-path-provisioner-5598c9cb4c-nv69l   1/1     Running   0            25s
+kube-system   metrics-server-5cf8b8b795-k62v6           0/1     Running   0            25s
+[exit 0]
+
+######## NEGATIVE TEST 1: pod exceeding the development quota (limits.memory 2Gi) must be rejected
+===== $ kubectl -n development run quota-buster --image=busybox:1.37 --restart=Never --overrides='{"spec":{"containers":[{"name":"quota-buster","image":"busybox:1.37","command":["sleep","60"],"resources":{"requests":{"memory":"1500Mi"},"limits":{"memory":"1900Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"runAsNonRoot":true,"runAsUser":1000,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}]}}'; kubectl -n development run quota-buster-2 --image=busybox:1.37 --restart=Never --overrides='{"spec":{"containers":[{"name":"quota-buster-2","image":"busybox:1.37","command":["sleep","60"],"resources":{"requests":{"memory":"500Mi"},"limits":{"memory":"500Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"runAsNonRoot":true,"runAsUser":1000,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}]}}'
+Error from server (Forbidden): pods "quota-buster" is forbidden: exceeded quota: development-quota, requested: requests.memory=1500Mi, used: requests.memory=0, limited: requests.memory=1Gi
+pod/quota-buster-2 created
+[exit 0]
+
+===== $ kubectl -n development describe resourcequota development-quota
+Name:                   development-quota
+Namespace:              development
+Resource                Used   Hard
+--------                ----   ----
+limits.cpu              500m   2
+limits.memory           500Mi  2Gi
+persistentvolumeclaims  0      5
+pods                    1      15
+requests.cpu            50m    1
+requests.memory         500Mi  1Gi
+requests.storage        0      5Gi
+[exit 0]
+
+######## NEGATIVE TEST 2: a single container above the LimitRange max (2Gi) must be rejected
+===== $ kubectl -n production run too-big --image=busybox:1.37 --restart=Never --overrides='{"spec":{"containers":[{"name":"too-big","image":"busybox:1.37","command":["sleep","60"],"resources":{"requests":{"memory":"64Mi"},"limits":{"memory":"3Gi"}},"securityContext":{"allowPrivilegeEscalation":false,"runAsNonRoot":true,"runAsUser":1000,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}]}}'
+Error from server (Forbidden): pods "too-big" is forbidden: maximum memory usage per Container is 2Gi, but limit is 3Gi
+[exit 1]
+
+######## NEGATIVE TEST 3: a privileged pod in production must be rejected by Pod Security Admission (restricted)
+===== $ kubectl -n production run priv --image=busybox:1.37 --restart=Never --privileged -- sleep 60
+Error from server (Forbidden): pods "priv" is forbidden: violates PodSecurity "restricted:latest": privileged (container "priv" must not set securityContext.privileged=true), allowPrivilegeEscalation != false (container "priv" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "priv" must set securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "priv" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container "priv" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")
+[exit 1]
+
+######## cleanup of test pods
+===== $ kubectl -n development delete pod quota-buster quota-buster-2 --ignore-not-found --wait=false
+pod "quota-buster-2" deleted from development namespace
+[exit 0]
+
+######## Port bindings (WSL side)
+===== $ docker ps --format "table {{.Names}}\t{{.Ports}}"
+NAMES                   PORTS
+k3d-sentinel-serverlb   127.0.0.1:8080->80/tcp, 127.0.0.1:8443->443/tcp, 127.0.0.1:6550->6443/tcp
+k3d-sentinel-agent-1    
+k3d-sentinel-agent-0    
+k3d-sentinel-server-0   
+sentinel-registry       127.0.0.1:5001->5000/tcp
+[exit 0]
+
+===== $ ss -ltn | grep -E ":(6550|8080|8443|5001)\b" || echo "(no listeners inside the Ubuntu netns - Docker Desktop publishes them on the Windows host)"
+LISTEN 0      4096        127.0.0.1:8443      0.0.0.0:*          
+LISTEN 0      4096        127.0.0.1:6550      0.0.0.0:*          
+LISTEN 0      4096        127.0.0.1:8080      0.0.0.0:*          
+LISTEN 0      4096        127.0.0.1:5001      0.0.0.0:*          
+[exit 0]
+

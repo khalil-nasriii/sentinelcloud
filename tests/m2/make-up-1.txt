@@ -1,0 +1,535 @@
+tofu -chdir=infrastructure/opentofu/00-cluster init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/00-cluster apply -input=false -auto-approve
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+OpenTofu will perform the following actions:
+
+  # terraform_data.k3d_cluster will be created
+  + resource "terraform_data" "k3d_cluster" {
+      + id               = (known after apply)
+      + input            = {
+          + config = "/home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml"
+          + name   = "sentinel"
+        }
+      + output           = (known after apply)
+      + triggers_replace = [
+          + "09e544de04ec41fc3251e447d66f492eea0fcd26035d7377e5c8e9d5f2866b9e",
+        ]
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + cluster_name = (known after apply)
+  + kube_context = (known after apply)
+terraform_data.k3d_cluster: Creating...
+terraform_data.k3d_cluster: Provisioning with 'local-exec'...
+terraform_data.k3d_cluster (local-exec): Executing: ["/bin/sh" "-c" "k3d cluster create --config '/home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml'"]
+terraform_data.k3d_cluster (local-exec): INFO[0000] Using config file /home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml (k3d.io/v1alpha5#simple)
+terraform_data.k3d_cluster (local-exec): INFO[0000] portmapping '127.0.0.1:8080:80' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy]
+terraform_data.k3d_cluster (local-exec): INFO[0000] portmapping '127.0.0.1:8443:443' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy]
+terraform_data.k3d_cluster (local-exec): INFO[0000] Prep: Network
+terraform_data.k3d_cluster (local-exec): INFO[0000] Created network 'k3d-sentinel'
+terraform_data.k3d_cluster (local-exec): INFO[0000] Created image volume k3d-sentinel-images
+terraform_data.k3d_cluster (local-exec): INFO[0000] Creating node 'sentinel-registry'
+terraform_data.k3d_cluster (local-exec): INFO[0001] Pulling image 'docker.io/library/registry:2'
+terraform_data.k3d_cluster (local-exec): INFO[0003] Successfully created registry 'sentinel-registry'
+terraform_data.k3d_cluster (local-exec): INFO[0003] Starting new tools node...
+terraform_data.k3d_cluster (local-exec): INFO[0004] Creating node 'k3d-sentinel-server-0'
+terraform_data.k3d_cluster (local-exec): INFO[0005] Pulling image 'ghcr.io/k3d-io/k3d-tools:5.9.0'
+terraform_data.k3d_cluster (local-exec): INFO[0006] Pulling image 'rancher/k3s:v1.36.7-k3s1'
+terraform_data.k3d_cluster (local-exec): INFO[0008] Starting node 'k3d-sentinel-tools'
+terraform_data.k3d_cluster: Still creating... [10s elapsed]
+terraform_data.k3d_cluster (local-exec): INFO[0019] Creating node 'k3d-sentinel-agent-0'
+terraform_data.k3d_cluster: Still creating... [21s elapsed]
+terraform_data.k3d_cluster (local-exec): INFO[0021] Creating node 'k3d-sentinel-agent-1'
+terraform_data.k3d_cluster (local-exec): INFO[0024] Creating LoadBalancer 'k3d-sentinel-serverlb'
+terraform_data.k3d_cluster (local-exec): INFO[0026] Pulling image 'ghcr.io/k3d-io/k3d-proxy:5.9.0'
+terraform_data.k3d_cluster: Still creating... [31s elapsed]
+terraform_data.k3d_cluster (local-exec): INFO[0035] Using the k3d-tools node to gather environment information
+terraform_data.k3d_cluster (local-exec): INFO[0036] HostIP: using network gateway 172.18.0.1 address
+terraform_data.k3d_cluster (local-exec): INFO[0036] Starting cluster 'sentinel'
+terraform_data.k3d_cluster (local-exec): INFO[0036] Starting servers...
+terraform_data.k3d_cluster (local-exec): INFO[0036] Starting node 'k3d-sentinel-server-0'
+terraform_data.k3d_cluster: Still creating... [41s elapsed]
+terraform_data.k3d_cluster (local-exec): INFO[0040] Starting agents...
+terraform_data.k3d_cluster (local-exec): INFO[0040] Starting node 'k3d-sentinel-agent-0'
+terraform_data.k3d_cluster (local-exec): INFO[0040] Starting node 'k3d-sentinel-agent-1'
+terraform_data.k3d_cluster (local-exec): INFO[0043] Starting helpers...
+terraform_data.k3d_cluster (local-exec): INFO[0043] Starting node 'sentinel-registry'
+terraform_data.k3d_cluster (local-exec): INFO[0043] Starting node 'k3d-sentinel-serverlb'
+terraform_data.k3d_cluster: Still creating... [52s elapsed]
+terraform_data.k3d_cluster (local-exec): INFO[0050] Injecting records for hostAliases (incl. host.k3d.internal) and for 5 network members into CoreDNS configmap...
+terraform_data.k3d_cluster (local-exec): INFO[0053] Cluster 'sentinel' created successfully!
+terraform_data.k3d_cluster (local-exec): INFO[0053] You can now use it like this:
+terraform_data.k3d_cluster (local-exec): kubectl cluster-info
+terraform_data.k3d_cluster: Creation complete after 56s [id=9bb705e8-226a-a3be-c5ea-d57ebc0c3930]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+cluster_name = "sentinel"
+kube_context = "k3d-sentinel"
+tofu -chdir=infrastructure/opentofu/10-baseline init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/10-baseline apply -input=false -auto-approve
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+OpenTofu will perform the following actions:
+
+  # kubernetes_limit_range_v1.limits["development"] will be created
+  + resource "kubernetes_limit_range_v1" "limits" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "development-limits"
+          + namespace        = "development"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + limit {
+              + default         = {
+                  + "cpu"    = "500m"
+                  + "memory" = "256Mi"
+                }
+              + default_request = {
+                  + "cpu"    = "50m"
+                  + "memory" = "64Mi"
+                }
+              + max             = {
+                  + "cpu"    = "2"
+                  + "memory" = "2Gi"
+                }
+              + type            = "Container"
+            }
+        }
+    }
+
+  # kubernetes_limit_range_v1.limits["identity"] will be created
+  + resource "kubernetes_limit_range_v1" "limits" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "identity-limits"
+          + namespace        = "identity"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + limit {
+              + default         = {
+                  + "cpu"    = "500m"
+                  + "memory" = "256Mi"
+                }
+              + default_request = {
+                  + "cpu"    = "50m"
+                  + "memory" = "64Mi"
+                }
+              + max             = {
+                  + "cpu"    = "2"
+                  + "memory" = "2Gi"
+                }
+              + type            = "Container"
+            }
+        }
+    }
+
+  # kubernetes_limit_range_v1.limits["monitoring"] will be created
+  + resource "kubernetes_limit_range_v1" "limits" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "monitoring-limits"
+          + namespace        = "monitoring"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + limit {
+              + default         = {
+                  + "cpu"    = "500m"
+                  + "memory" = "256Mi"
+                }
+              + default_request = {
+                  + "cpu"    = "50m"
+                  + "memory" = "64Mi"
+                }
+              + max             = {
+                  + "cpu"    = "2"
+                  + "memory" = "2Gi"
+                }
+              + type            = "Container"
+            }
+        }
+    }
+
+  # kubernetes_limit_range_v1.limits["production"] will be created
+  + resource "kubernetes_limit_range_v1" "limits" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "production-limits"
+          + namespace        = "production"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + limit {
+              + default         = {
+                  + "cpu"    = "500m"
+                  + "memory" = "256Mi"
+                }
+              + default_request = {
+                  + "cpu"    = "50m"
+                  + "memory" = "64Mi"
+                }
+              + max             = {
+                  + "cpu"    = "2"
+                  + "memory" = "2Gi"
+                }
+              + type            = "Container"
+            }
+        }
+    }
+
+  # kubernetes_limit_range_v1.limits["security"] will be created
+  + resource "kubernetes_limit_range_v1" "limits" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "security-limits"
+          + namespace        = "security"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + limit {
+              + default         = {
+                  + "cpu"    = "500m"
+                  + "memory" = "256Mi"
+                }
+              + default_request = {
+                  + "cpu"    = "50m"
+                  + "memory" = "64Mi"
+                }
+              + max             = {
+                  + "cpu"    = "2"
+                  + "memory" = "2Gi"
+                }
+              + type            = "Container"
+            }
+        }
+    }
+
+  # kubernetes_namespace_v1.ns["development"] will be created
+  + resource "kubernetes_namespace_v1" "ns" {
+      + id                               = (known after apply)
+      + wait_for_default_service_account = false
+
+      + metadata {
+          + generation       = (known after apply)
+          + labels           = {
+              + "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              + "pod-security.kubernetes.io/audit"           = "restricted"
+              + "pod-security.kubernetes.io/enforce"         = "restricted"
+              + "pod-security.kubernetes.io/enforce-version" = "latest"
+              + "pod-security.kubernetes.io/warn"            = "restricted"
+              + "sentinelcloud.io/purpose"                   = "hr-app-development"
+            }
+          + name             = "development"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+    }
+
+  # kubernetes_namespace_v1.ns["identity"] will be created
+  + resource "kubernetes_namespace_v1" "ns" {
+      + id                               = (known after apply)
+      + wait_for_default_service_account = false
+
+      + metadata {
+          + generation       = (known after apply)
+          + labels           = {
+              + "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              + "pod-security.kubernetes.io/audit"           = "restricted"
+              + "pod-security.kubernetes.io/enforce"         = "baseline"
+              + "pod-security.kubernetes.io/enforce-version" = "latest"
+              + "pod-security.kubernetes.io/warn"            = "restricted"
+              + "sentinelcloud.io/purpose"                   = "keycloak"
+            }
+          + name             = "identity"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+    }
+
+  # kubernetes_namespace_v1.ns["monitoring"] will be created
+  + resource "kubernetes_namespace_v1" "ns" {
+      + id                               = (known after apply)
+      + wait_for_default_service_account = false
+
+      + metadata {
+          + generation       = (known after apply)
+          + labels           = {
+              + "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              + "pod-security.kubernetes.io/audit"           = "restricted"
+              + "pod-security.kubernetes.io/enforce"         = "baseline"
+              + "pod-security.kubernetes.io/enforce-version" = "latest"
+              + "pod-security.kubernetes.io/warn"            = "restricted"
+              + "sentinelcloud.io/purpose"                   = "prometheus-grafana-loki"
+            }
+          + name             = "monitoring"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+    }
+
+  # kubernetes_namespace_v1.ns["production"] will be created
+  + resource "kubernetes_namespace_v1" "ns" {
+      + id                               = (known after apply)
+      + wait_for_default_service_account = false
+
+      + metadata {
+          + generation       = (known after apply)
+          + labels           = {
+              + "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              + "pod-security.kubernetes.io/audit"           = "restricted"
+              + "pod-security.kubernetes.io/enforce"         = "restricted"
+              + "pod-security.kubernetes.io/enforce-version" = "latest"
+              + "pod-security.kubernetes.io/warn"            = "restricted"
+              + "sentinelcloud.io/purpose"                   = "hr-app-production"
+            }
+          + name             = "production"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+    }
+
+  # kubernetes_namespace_v1.ns["security"] will be created
+  + resource "kubernetes_namespace_v1" "ns" {
+      + id                               = (known after apply)
+      + wait_for_default_service_account = false
+
+      + metadata {
+          + generation       = (known after apply)
+          + labels           = {
+              + "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              + "pod-security.kubernetes.io/audit"           = "restricted"
+              + "pod-security.kubernetes.io/enforce"         = "baseline"
+              + "pod-security.kubernetes.io/enforce-version" = "latest"
+              + "pod-security.kubernetes.io/warn"            = "restricted"
+              + "sentinelcloud.io/purpose"                   = "vault-kyverno-falco"
+            }
+          + name             = "security"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+    }
+
+  # kubernetes_resource_quota_v1.quota["development"] will be created
+  + resource "kubernetes_resource_quota_v1" "quota" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "development-quota"
+          + namespace        = "development"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + hard = {
+              + "limits.cpu"             = "2"
+              + "limits.memory"          = "2Gi"
+              + "persistentvolumeclaims" = "5"
+              + "pods"                   = "15"
+              + "requests.cpu"           = "1"
+              + "requests.memory"        = "1Gi"
+              + "requests.storage"       = "5Gi"
+            }
+        }
+    }
+
+  # kubernetes_resource_quota_v1.quota["identity"] will be created
+  + resource "kubernetes_resource_quota_v1" "quota" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "identity-quota"
+          + namespace        = "identity"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + hard = {
+              + "limits.cpu"             = "2"
+              + "limits.memory"          = "3Gi"
+              + "persistentvolumeclaims" = "3"
+              + "pods"                   = "10"
+              + "requests.cpu"           = "1"
+              + "requests.memory"        = "2Gi"
+              + "requests.storage"       = "5Gi"
+            }
+        }
+    }
+
+  # kubernetes_resource_quota_v1.quota["monitoring"] will be created
+  + resource "kubernetes_resource_quota_v1" "quota" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "monitoring-quota"
+          + namespace        = "monitoring"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + hard = {
+              + "limits.cpu"             = "4"
+              + "limits.memory"          = "4Gi"
+              + "persistentvolumeclaims" = "5"
+              + "pods"                   = "20"
+              + "requests.cpu"           = "1500m"
+              + "requests.memory"        = "2560Mi"
+              + "requests.storage"       = "20Gi"
+            }
+        }
+    }
+
+  # kubernetes_resource_quota_v1.quota["production"] will be created
+  + resource "kubernetes_resource_quota_v1" "quota" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "production-quota"
+          + namespace        = "production"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + hard = {
+              + "limits.cpu"             = "4"
+              + "limits.memory"          = "4Gi"
+              + "persistentvolumeclaims" = "5"
+              + "pods"                   = "20"
+              + "requests.cpu"           = "2"
+              + "requests.memory"        = "2Gi"
+              + "requests.storage"       = "10Gi"
+            }
+        }
+    }
+
+  # kubernetes_resource_quota_v1.quota["security"] will be created
+  + resource "kubernetes_resource_quota_v1" "quota" {
+      + id = (known after apply)
+
+      + metadata {
+          + generation       = (known after apply)
+          + name             = "security-quota"
+          + namespace        = "security"
+          + resource_version = (known after apply)
+          + uid              = (known after apply)
+        }
+
+      + spec {
+          + hard = {
+              + "limits.cpu"             = "3"
+              + "limits.memory"          = "3Gi"
+              + "persistentvolumeclaims" = "3"
+              + "pods"                   = "20"
+              + "requests.cpu"           = "1"
+              + "requests.memory"        = "1536Mi"
+              + "requests.storage"       = "5Gi"
+            }
+        }
+    }
+
+Plan: 15 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + namespaces = [
+      + "development",
+      + "identity",
+      + "monitoring",
+      + "production",
+      + "security",
+    ]
+kubernetes_namespace_v1.ns["identity"]: Creating...
+kubernetes_namespace_v1.ns["monitoring"]: Creating...
+kubernetes_namespace_v1.ns["security"]: Creating...
+kubernetes_namespace_v1.ns["production"]: Creating...
+kubernetes_namespace_v1.ns["development"]: Creating...
+kubernetes_namespace_v1.ns["production"]: Creation complete after 0s [id=production]
+kubernetes_namespace_v1.ns["identity"]: Creation complete after 0s [id=identity]
+kubernetes_namespace_v1.ns["security"]: Creation complete after 0s [id=security]
+kubernetes_namespace_v1.ns["development"]: Creation complete after 0s [id=development]
+kubernetes_namespace_v1.ns["monitoring"]: Creation complete after 0s [id=monitoring]
+kubernetes_resource_quota_v1.quota["development"]: Creating...
+kubernetes_resource_quota_v1.quota["production"]: Creating...
+kubernetes_resource_quota_v1.quota["monitoring"]: Creating...
+kubernetes_limit_range_v1.limits["monitoring"]: Creating...
+kubernetes_limit_range_v1.limits["development"]: Creating...
+kubernetes_limit_range_v1.limits["security"]: Creating...
+kubernetes_limit_range_v1.limits["production"]: Creating...
+kubernetes_resource_quota_v1.quota["security"]: Creating...
+kubernetes_resource_quota_v1.quota["identity"]: Creating...
+kubernetes_limit_range_v1.limits["identity"]: Creating...
+kubernetes_limit_range_v1.limits["security"]: Creation complete after 0s [id=security/security-limits]
+kubernetes_limit_range_v1.limits["monitoring"]: Creation complete after 0s [id=monitoring/monitoring-limits]
+kubernetes_limit_range_v1.limits["production"]: Creation complete after 0s [id=production/production-limits]
+kubernetes_limit_range_v1.limits["identity"]: Creation complete after 0s [id=identity/identity-limits]
+kubernetes_limit_range_v1.limits["development"]: Creation complete after 0s [id=development/development-limits]
+kubernetes_resource_quota_v1.quota["security"]: Creation complete after 0s [id=security/security-quota]
+kubernetes_resource_quota_v1.quota["development"]: Creation complete after 1s [id=development/development-quota]
+kubernetes_resource_quota_v1.quota["production"]: Creation complete after 1s [id=production/production-quota]
+kubernetes_resource_quota_v1.quota["monitoring"]: Creation complete after 1s [id=monitoring/monitoring-quota]
+kubernetes_resource_quota_v1.quota["identity"]: Creation complete after 1s [id=identity/identity-quota]
+
+Apply complete! Resources: 15 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+namespaces = [
+  "development",
+  "identity",
+  "monitoring",
+  "production",
+  "security",
+]
+NAME       SERVERS   AGENTS   LOADBALANCER
+sentinel   1/1       2/2      true
+NAME                    STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                              CONTAINER-RUNTIME
+k3d-sentinel-agent-0    Ready    <none>          12s   v1.36.7+k3s1   172.18.0.3    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-agent-1    Ready    <none>          12s   v1.36.7+k3s1   172.18.0.4    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-server-0   Ready    control-plane   16s   v1.36.7+k3s1   172.18.0.2    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+NAME          STATUS   AGE
+development   Active   1s
+identity      Active   1s
+monitoring    Active   1s
+production    Active   1s
+security      Active   1s
+ELAPSED=1796903690s
