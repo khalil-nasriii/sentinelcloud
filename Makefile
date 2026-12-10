@@ -7,6 +7,7 @@ TOFU         := tofu
 STAGE00      := infrastructure/opentofu/00-cluster
 STAGE10      := infrastructure/opentofu/10-baseline
 STAGE20      := infrastructure/opentofu/20-platform
+STAGE30      := infrastructure/opentofu/30-identity
 
 .PHONY: help bootstrap doctor up down start destroy status fmt validate plan
 
@@ -23,7 +24,7 @@ fmt: ## Check OpenTofu formatting
 	$(TOFU) fmt -check -recursive infrastructure/opentofu
 
 validate: ## tofu validate both stages
-	@for s in $(STAGE00) $(STAGE10) $(STAGE20); do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
+	@for s in $(STAGE00) $(STAGE10) $(STAGE20) $(STAGE30) infrastructure/opentofu/40-realm infrastructure/opentofu/50-vault; do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
 
 up: ## Create the cluster, namespace baseline and platform operators (idempotent)
 	@mkdir -p $(TOFU_STATE)
@@ -92,9 +93,9 @@ dev-issuer: ## DEV ONLY: create the dev JWT key pair outside the repo (~/.sentin
 token: ## DEV ONLY: mint a token: make token USER=alice.employee ROLES="employee"
 	@$(DEVTOOL) -v $(DEV_ISSUER):/keys:ro hr-api:test /venv/bin/python -m tools.dev_token mint $(USER) $(ROLES)
 
-deploy-dev: ## Deploy to the development namespace (dev-jwt auth, seeded)
+deploy-dev: ## Deploy to the development namespace (Keycloak OIDC, Vault DB credentials, seeded)
 	helm upgrade --install hr-api $(CHART) -n $(NS_dev) -f $(CHART)/values-dev.yaml \
-	  --set image.tag=$(TAG) --set-file auth.devPublicKey=$(DEV_ISSUER)/public.pem --wait --timeout 10m
+	  --set image.tag=$(TAG) --wait --timeout 10m
 
 deploy-prod: ## Deploy to the production namespace (OIDC only)
 	helm upgrade --install hr-api $(CHART) -n $(NS_prod) -f $(CHART)/values-prod.yaml \
@@ -134,3 +135,39 @@ personas: ## Issue lab client certificates and kubeconfigs (~/.sentinelcloud/per
 
 test-rbac: ## kubectl auth can-i matrix for every persona and the app ServiceAccounts
 	tests/m4/rbac-matrix.sh
+
+# ---------------------------------------------------------------- Identity and secrets (M5)
+KC_TAG       ?= 26.8.2-s1
+
+.PHONY: keycloak-image identity realm realm-plan vault-init vault-unseal vault-db-bootstrap vault-config vault-plan test-m5
+
+keycloak-image: ## Build the optimized Keycloak image (official base, pinned) and push it to the lab registry
+	docker build -t $(REGISTRY)/keycloak:$(KC_TAG) infrastructure/platform/keycloak
+	docker push $(REGISTRY)/keycloak:$(KC_TAG)
+
+identity: ## Deploy Keycloak and Vault (stage 30). First run: also make vault-init vault-unseal vault-db-bootstrap vault-config realm
+	scripts/identity-bootstrap.sh
+	$(TOFU) -chdir=$(STAGE30) init -input=false >/dev/null
+	$(TOFU) -chdir=$(STAGE30) apply -input=false -auto-approve -var keycloak_image_tag=$(KC_TAG)
+
+realm: ## Apply realm "sentinel" as code (stage 40) and provision the synthetic users
+	scripts/keycloak-realm.sh apply
+
+realm-plan: ## Drift check of the realm (exit code 0 = no changes)
+	scripts/keycloak-realm.sh plan
+
+vault-init: ## ONE TIME: initialise Vault (5 key shares, threshold 3) into ~/.sentinelcloud/vault/init.json
+	scripts/vault-init.sh
+
+vault-unseal: ## Unseal Vault with 3 key shares (needed after every Vault pod restart)
+	scripts/vault-unseal.sh
+
+vault-db-bootstrap: ## Create the "vault" PostgreSQL role in each HR database (before the first vault-config)
+	scripts/vault-db-bootstrap.sh
+
+vault-config: ## Apply Vault configuration as code (stage 50); first run also revokes the root token
+	scripts/vault-config.sh
+
+test-m5: ## Live M5 tests: MFA, role matrix with real tokens, Vault credentials and rotation
+	tests/m5/iam.sh
+	tests/m5/vault.sh

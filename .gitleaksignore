@@ -1,2 +1,5 @@
 # Deliberately invalid token (abc.def.ghi) in the 401 test, committed before the inline gitleaks:allow was added.
 08da243a22533d62f99f186749fad65b68f7f7b2:tests/m3/e2e.sh:curl-auth-header:27
+# M5: a JWKS key ID (kid, public) printed in the refused-token test output.
+tests/m5/iam.txt:generic-api-key:61
+tests/m5/iam-first-run.txt:generic-api-key:61
