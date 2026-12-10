@@ -3,3 +3,5 @@
 # M5: a JWKS key ID (kid, public) printed in the refused-token test output.
 tests/m5/iam.txt:generic-api-key:61
 tests/m5/iam-first-run.txt:generic-api-key:61
+tests/m5-rebuild/m5-iam.txt:generic-api-key:62
+e7cf6441d97cd85fa4f4bcbeec2abd18c587ae95:tests/m5-rebuild/m5-iam.txt:generic-api-key:62
