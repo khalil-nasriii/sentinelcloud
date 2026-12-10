@@ -1,0 +1,1753 @@
+scripts/rebuild.sh
+### cluster+baseline+platform: make up
+make[1]: Entering directory '/home/nasri/src/sentinelcloud'
+tofu -chdir=infrastructure/opentofu/00-cluster init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/00-cluster apply -input=false -auto-approve
+[0m[1mterraform_data.k3d_cluster: Refreshing state... [id=d25b6f1b-103b-c0d6-16ae-8ca58548ff2f][0m
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+[31m-[0m/[32m+[0m destroy and then create replacement[0m
+
+OpenTofu will perform the following actions:
+
+[1m  # terraform_data.k3d_cluster[0m is tainted, so it must be [1m[31mreplaced[0m
+[0m[31m-[0m/[32m+[0m[0m resource "terraform_data" "k3d_cluster" {
+      [33m~[0m[0m id               = "d25b6f1b-103b-c0d6-16ae-8ca58548ff2f" -> (known after apply)
+      [33m~[0m[0m output           = {
+          [31m-[0m[0m config = "/home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml"
+          [31m-[0m[0m name   = "sentinel"
+        } -> (known after apply)
+      [33m~[0m[0m triggers_replace = [
+            "9929cd94ebaafabf1455c0273de364a3cec5018ccfa41fe4c764dd5f93615753",
+          [32m+[0m[0m "$HOME/.sentinelcloud/apiserver:/etc/sentinel/apiserver@server:*",
+        ]
+        [90m# (1 unchanged attribute hidden)[0m[0m
+    }
+
+[1mPlan:[0m 1 to add, 0 to change, 1 to destroy.
+[0m
+Changes to Outputs:
+  [32m+[0m[0m cluster_name = (known after apply)
+  [32m+[0m[0m kube_context = (known after apply)
+[0m[1mterraform_data.k3d_cluster: Destroying... [id=d25b6f1b-103b-c0d6-16ae-8ca58548ff2f][0m[0m
+[0m[1mterraform_data.k3d_cluster: Destruction complete after 0s[0m
+[0m[1mterraform_data.k3d_cluster: Creating...[0m[0m
+[0m[1mterraform_data.k3d_cluster: Provisioning with 'local-exec'...[0m[0m
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0mExecuting: ["/bin/sh" "-c" "'/home/nasri/src/sentinelcloud/scripts/apiserver-config.sh' init && k3d cluster create --config '/home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml' --volume \"$HOME/.sentinelcloud/apiserver:/etc/sentinel/apiserver@server:*\""]
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0mapiserver files (init) in /home/nasri/.sentinelcloud/apiserver
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Using config file /home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml (k3d.io/v1alpha5#simple)
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] portmapping '127.0.0.1:8080:80' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy]
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] portmapping '127.0.0.1:8443:443' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy]
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Prep: Network
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Created network 'k3d-sentinel'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Created image volume k3d-sentinel-images
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Creating node 'sentinel-registry'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Successfully created registry 'sentinel-registry'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Starting new tools node...
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Starting node 'k3d-sentinel-tools'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0001] Creating node 'k3d-sentinel-server-0'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0001] Creating node 'k3d-sentinel-agent-0'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0002] Creating node 'k3d-sentinel-agent-1'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0002] Creating LoadBalancer 'k3d-sentinel-serverlb'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0002] Using the k3d-tools node to gather environment information
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] HostIP: using network gateway 172.18.0.1 address
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] Starting cluster 'sentinel'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] Starting servers...
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] Starting node 'k3d-sentinel-server-0'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0006] Starting agents...
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0007] Starting node 'k3d-sentinel-agent-1'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0007] Starting node 'k3d-sentinel-agent-0'
+[0m[1mterraform_data.k3d_cluster: Still creating... [10s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0010] Starting helpers...
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0010] Starting node 'sentinel-registry'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0010] Starting node 'k3d-sentinel-serverlb'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0017] Injecting records for hostAliases (incl. host.k3d.internal) and for 5 network members into CoreDNS configmap...
+[0m[1mterraform_data.k3d_cluster: Still creating... [20s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0021] Cluster 'sentinel' created successfully!
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0021] You can now use it like this:
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0mkubectl cluster-info
+[0m[1mterraform_data.k3d_cluster: Creation complete after 22s [id=c6b967e2-58ab-4d7a-7cfc-35e0ab9d6895][0m
+[0m[1m[32m
+Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+[0m[0m[1m[32m
+Outputs:
+
+[0mcluster_name = "sentinel"
+kube_context = "k3d-sentinel"
+tofu -chdir=infrastructure/opentofu/10-baseline init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/10-baseline apply -input=false -auto-approve
+[0m[1mkubernetes_namespace_v1.ns["production"]: Refreshing state... [id=production][0m
+[0m[1mkubernetes_namespace_v1.ns["development"]: Refreshing state... [id=development][0m
+
+[1m[36mNote:[0m[1m Objects have changed outside of OpenTofu
+[0m
+OpenTofu detected the following changes made outside of OpenTofu since the
+last "tofu apply" which may have affected this plan:
+
+[1m  # kubernetes_namespace_v1.ns["development"][0m has been deleted
+[0m  [31m-[0m[0m resource "kubernetes_namespace_v1" "ns" {
+        id                               = "development"
+        [90m# (1 unchanged attribute hidden)[0m[0m
+
+      [31m-[0m[0m metadata {
+          [31m-[0m[0m name             = "development" [90m-> null[0m[0m
+            [90m# (4 unchanged attributes hidden)[0m[0m
+        }
+    }
+
+[1m  # kubernetes_namespace_v1.ns["production"][0m has been deleted
+[0m  [31m-[0m[0m resource "kubernetes_namespace_v1" "ns" {
+        id                               = "production"
+        [90m# (1 unchanged attribute hidden)[0m[0m
+
+      [31m-[0m[0m metadata {
+          [31m-[0m[0m name             = "production" [90m-> null[0m[0m
+            [90m# (4 unchanged attributes hidden)[0m[0m
+        }
+    }
+
+
+Unless you have made equivalent changes to your configuration, or ignored the
+relevant attributes using ignore_changes, the following plan may include
+actions to undo or respond to these changes.
+[90m
+─────────────────────────────────────────────────────────────────────────────[0m
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [32m+[0m create[0m
+
+OpenTofu will perform the following actions:
+
+[1m  # kubernetes_cluster_role_binding_v1.platform_admins[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_cluster_role_binding_v1" "platform_admins" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m annotations      = {
+              [32m+[0m[0m "sentinelcloud.io/break-glass" = "true. Use only when the normal path is broken; every use is reviewed."
+            }
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "sentinel-platform-admins-breakglass"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m role_ref {
+          [32m+[0m[0m api_group = "rbac.authorization.k8s.io"
+          [32m+[0m[0m kind      = "ClusterRole"
+          [32m+[0m[0m name      = "cluster-admin"
+        }
+
+      [32m+[0m[0m subject {
+          [32m+[0m[0m api_group = "rbac.authorization.k8s.io"
+          [32m+[0m[0m kind      = "Group"
+          [32m+[0m[0m name      = "sentinel:platform-admins"
+          [32m+[0m[0m namespace = "default"
+        }
+    }
+
+[1m  # kubernetes_cluster_role_binding_v1.security_analysts[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_cluster_role_binding_v1" "security_analysts" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "sentinel-security-analysts"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m role_ref {
+          [32m+[0m[0m api_group = "rbac.authorization.k8s.io"
+          [32m+[0m[0m kind      = "ClusterRole"
+          [32m+[0m[0m name      = "sentinel-security-analyst"
+        }
+
+      [32m+[0m[0m subject {
+          [32m+[0m[0m api_group = "rbac.authorization.k8s.io"
+          [32m+[0m[0m kind      = "Group"
+          [32m+[0m[0m name      = "sentinel:security-analysts"
+          [32m+[0m[0m namespace = "default"
+        }
+    }
+
+[1m  # kubernetes_cluster_role_v1.developer[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_cluster_role_v1" "developer" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app.kubernetes.io/part-of" = "sentinelcloud"
+            }
+          [32m+[0m[0m name             = "sentinel-developer"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "pods",
+              [32m+[0m[0m "services",
+              [32m+[0m[0m "configmaps",
+              [32m+[0m[0m "persistentvolumeclaims",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+              [32m+[0m[0m "create",
+              [32m+[0m[0m "update",
+              [32m+[0m[0m "patch",
+              [32m+[0m[0m "delete",
+              [32m+[0m[0m "deletecollection",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "pods/log",
+              [32m+[0m[0m "events",
+              [32m+[0m[0m "endpoints",
+              [32m+[0m[0m "serviceaccounts",
+              [32m+[0m[0m "resourcequotas",
+              [32m+[0m[0m "limitranges",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "apps",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "deployments",
+              [32m+[0m[0m "deployments/scale",
+              [32m+[0m[0m "statefulsets",
+              [32m+[0m[0m "statefulsets/scale",
+              [32m+[0m[0m "replicasets",
+              [32m+[0m[0m "daemonsets",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+              [32m+[0m[0m "create",
+              [32m+[0m[0m "update",
+              [32m+[0m[0m "patch",
+              [32m+[0m[0m "delete",
+              [32m+[0m[0m "deletecollection",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "batch",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "jobs",
+              [32m+[0m[0m "cronjobs",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+              [32m+[0m[0m "create",
+              [32m+[0m[0m "update",
+              [32m+[0m[0m "patch",
+              [32m+[0m[0m "delete",
+              [32m+[0m[0m "deletecollection",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "networking.k8s.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "ingresses",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+              [32m+[0m[0m "create",
+              [32m+[0m[0m "update",
+              [32m+[0m[0m "patch",
+              [32m+[0m[0m "delete",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "networking.k8s.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "networkpolicies",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "autoscaling",
+              [32m+[0m[0m "policy",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "horizontalpodautoscalers",
+              [32m+[0m[0m "poddisruptionbudgets",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+              [32m+[0m[0m "create",
+              [32m+[0m[0m "update",
+              [32m+[0m[0m "patch",
+              [32m+[0m[0m "delete",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "postgresql.cnpg.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "clusters",
+              [32m+[0m[0m "backups",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+    }
+
+[1m  # kubernetes_cluster_role_v1.security_analyst[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_cluster_role_v1" "security_analyst" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app.kubernetes.io/part-of" = "sentinelcloud"
+            }
+          [32m+[0m[0m name             = "sentinel-security-analyst"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "pods",
+              [32m+[0m[0m "pods/log",
+              [32m+[0m[0m "events",
+              [32m+[0m[0m "namespaces",
+              [32m+[0m[0m "services",
+              [32m+[0m[0m "endpoints",
+              [32m+[0m[0m "serviceaccounts",
+              [32m+[0m[0m "nodes",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "events.k8s.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "events",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "apps",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "deployments",
+              [32m+[0m[0m "daemonsets",
+              [32m+[0m[0m "statefulsets",
+              [32m+[0m[0m "replicasets",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "networking.k8s.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "networkpolicies",
+              [32m+[0m[0m "ingresses",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "rbac.authorization.k8s.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "roles",
+              [32m+[0m[0m "rolebindings",
+              [32m+[0m[0m "clusterroles",
+              [32m+[0m[0m "clusterrolebindings",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "kyverno.io",
+              [32m+[0m[0m "policies.kyverno.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "clusterpolicies",
+              [32m+[0m[0m "policies",
+              [32m+[0m[0m "policyexceptions",
+              [32m+[0m[0m "validatingpolicies",
+              [32m+[0m[0m "namespacedvalidatingpolicies",
+              [32m+[0m[0m "generatingpolicies",
+              [32m+[0m[0m "namespacedgeneratingpolicies",
+              [32m+[0m[0m "mutatingpolicies",
+              [32m+[0m[0m "namespacedmutatingpolicies",
+              [32m+[0m[0m "imagevalidatingpolicies",
+              [32m+[0m[0m "namespacedimagevalidatingpolicies",
+              [32m+[0m[0m "deletingpolicies",
+              [32m+[0m[0m "namespaceddeletingpolicies",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "wgpolicyk8s.io",
+              [32m+[0m[0m "openreports.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "policyreports",
+              [32m+[0m[0m "clusterpolicyreports",
+              [32m+[0m[0m "reports",
+              [32m+[0m[0m "clusterreports",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+            ]
+        }
+    }
+
+[1m  # kubernetes_limit_range_v1.limits["development"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_limit_range_v1" "limits" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "development-limits"
+          [32m+[0m[0m namespace        = "development"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m limit {
+              [32m+[0m[0m default         = {
+                  [32m+[0m[0m "cpu"    = "500m"
+                  [32m+[0m[0m "memory" = "256Mi"
+                }
+              [32m+[0m[0m default_request = {
+                  [32m+[0m[0m "cpu"    = "50m"
+                  [32m+[0m[0m "memory" = "64Mi"
+                }
+              [32m+[0m[0m max             = {
+                  [32m+[0m[0m "cpu"    = "2"
+                  [32m+[0m[0m "memory" = "2Gi"
+                }
+              [32m+[0m[0m type            = "Container"
+            }
+        }
+    }
+
+[1m  # kubernetes_limit_range_v1.limits["identity"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_limit_range_v1" "limits" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "identity-limits"
+          [32m+[0m[0m namespace        = "identity"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m limit {
+              [32m+[0m[0m default         = {
+                  [32m+[0m[0m "cpu"    = "500m"
+                  [32m+[0m[0m "memory" = "256Mi"
+                }
+              [32m+[0m[0m default_request = {
+                  [32m+[0m[0m "cpu"    = "50m"
+                  [32m+[0m[0m "memory" = "64Mi"
+                }
+              [32m+[0m[0m max             = {
+                  [32m+[0m[0m "cpu"    = "2"
+                  [32m+[0m[0m "memory" = "2Gi"
+                }
+              [32m+[0m[0m type            = "Container"
+            }
+        }
+    }
+
+[1m  # kubernetes_limit_range_v1.limits["monitoring"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_limit_range_v1" "limits" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "monitoring-limits"
+          [32m+[0m[0m namespace        = "monitoring"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m limit {
+              [32m+[0m[0m default         = {
+                  [32m+[0m[0m "cpu"    = "500m"
+                  [32m+[0m[0m "memory" = "256Mi"
+                }
+              [32m+[0m[0m default_request = {
+                  [32m+[0m[0m "cpu"    = "50m"
+                  [32m+[0m[0m "memory" = "64Mi"
+                }
+              [32m+[0m[0m max             = {
+                  [32m+[0m[0m "cpu"    = "2"
+                  [32m+[0m[0m "memory" = "2Gi"
+                }
+              [32m+[0m[0m type            = "Container"
+            }
+        }
+    }
+
+[1m  # kubernetes_limit_range_v1.limits["production"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_limit_range_v1" "limits" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "production-limits"
+          [32m+[0m[0m namespace        = "production"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m limit {
+              [32m+[0m[0m default         = {
+                  [32m+[0m[0m "cpu"    = "500m"
+                  [32m+[0m[0m "memory" = "256Mi"
+                }
+              [32m+[0m[0m default_request = {
+                  [32m+[0m[0m "cpu"    = "50m"
+                  [32m+[0m[0m "memory" = "64Mi"
+                }
+              [32m+[0m[0m max             = {
+                  [32m+[0m[0m "cpu"    = "2"
+                  [32m+[0m[0m "memory" = "2Gi"
+                }
+              [32m+[0m[0m type            = "Container"
+            }
+        }
+    }
+
+[1m  # kubernetes_limit_range_v1.limits["security"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_limit_range_v1" "limits" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "security-limits"
+          [32m+[0m[0m namespace        = "security"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m limit {
+              [32m+[0m[0m default         = {
+                  [32m+[0m[0m "cpu"    = "500m"
+                  [32m+[0m[0m "memory" = "256Mi"
+                }
+              [32m+[0m[0m default_request = {
+                  [32m+[0m[0m "cpu"    = "50m"
+                  [32m+[0m[0m "memory" = "64Mi"
+                }
+              [32m+[0m[0m max             = {
+                  [32m+[0m[0m "cpu"    = "2"
+                  [32m+[0m[0m "memory" = "2Gi"
+                }
+              [32m+[0m[0m type            = "Container"
+            }
+        }
+    }
+
+[1m  # kubernetes_namespace_v1.ns["development"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_namespace_v1" "ns" {
+      [32m+[0m[0m id                               = (known after apply)
+      [32m+[0m[0m wait_for_default_service_account = false
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              [32m+[0m[0m "pod-security.kubernetes.io/audit"           = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce"         = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce-version" = "latest"
+              [32m+[0m[0m "pod-security.kubernetes.io/warn"            = "restricted"
+              [32m+[0m[0m "sentinelcloud.io/purpose"                   = "hr-app-development"
+            }
+          [32m+[0m[0m name             = "development"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+    }
+
+[1m  # kubernetes_namespace_v1.ns["identity"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_namespace_v1" "ns" {
+      [32m+[0m[0m id                               = (known after apply)
+      [32m+[0m[0m wait_for_default_service_account = false
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              [32m+[0m[0m "pod-security.kubernetes.io/audit"           = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce"         = "baseline"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce-version" = "latest"
+              [32m+[0m[0m "pod-security.kubernetes.io/warn"            = "restricted"
+              [32m+[0m[0m "sentinelcloud.io/purpose"                   = "keycloak"
+            }
+          [32m+[0m[0m name             = "identity"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+    }
+
+[1m  # kubernetes_namespace_v1.ns["monitoring"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_namespace_v1" "ns" {
+      [32m+[0m[0m id                               = (known after apply)
+      [32m+[0m[0m wait_for_default_service_account = false
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              [32m+[0m[0m "pod-security.kubernetes.io/audit"           = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce"         = "baseline"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce-version" = "latest"
+              [32m+[0m[0m "pod-security.kubernetes.io/warn"            = "restricted"
+              [32m+[0m[0m "sentinelcloud.io/purpose"                   = "prometheus-grafana-loki"
+            }
+          [32m+[0m[0m name             = "monitoring"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+    }
+
+[1m  # kubernetes_namespace_v1.ns["production"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_namespace_v1" "ns" {
+      [32m+[0m[0m id                               = (known after apply)
+      [32m+[0m[0m wait_for_default_service_account = false
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              [32m+[0m[0m "pod-security.kubernetes.io/audit"           = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce"         = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce-version" = "latest"
+              [32m+[0m[0m "pod-security.kubernetes.io/warn"            = "restricted"
+              [32m+[0m[0m "sentinelcloud.io/purpose"                   = "hr-app-production"
+            }
+          [32m+[0m[0m name             = "production"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+    }
+
+[1m  # kubernetes_namespace_v1.ns["security"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_namespace_v1" "ns" {
+      [32m+[0m[0m id                               = (known after apply)
+      [32m+[0m[0m wait_for_default_service_account = false
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app.kubernetes.io/part-of"                  = "sentinelcloud"
+              [32m+[0m[0m "pod-security.kubernetes.io/audit"           = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce"         = "baseline"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce-version" = "latest"
+              [32m+[0m[0m "pod-security.kubernetes.io/warn"            = "restricted"
+              [32m+[0m[0m "sentinelcloud.io/purpose"                   = "vault-kyverno-falco"
+            }
+          [32m+[0m[0m name             = "security"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.allow_dns["development"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "allow_dns" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "allow-dns-egress"
+          [32m+[0m[0m namespace        = "development"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m egress {
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "UDP"
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+              [32m+[0m[0m to {
+                  [32m+[0m[0m namespace_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "kubernetes.io/metadata.name" = "kube-system"
+                        }
+                    }
+                  [32m+[0m[0m pod_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "k8s-app" = "kube-dns"
+                        }
+                    }
+                }
+            }
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.allow_dns["identity"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "allow_dns" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "allow-dns-egress"
+          [32m+[0m[0m namespace        = "identity"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m egress {
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "UDP"
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+              [32m+[0m[0m to {
+                  [32m+[0m[0m namespace_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "kubernetes.io/metadata.name" = "kube-system"
+                        }
+                    }
+                  [32m+[0m[0m pod_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "k8s-app" = "kube-dns"
+                        }
+                    }
+                }
+            }
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.allow_dns["monitoring"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "allow_dns" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "allow-dns-egress"
+          [32m+[0m[0m namespace        = "monitoring"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m egress {
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "UDP"
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+              [32m+[0m[0m to {
+                  [32m+[0m[0m namespace_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "kubernetes.io/metadata.name" = "kube-system"
+                        }
+                    }
+                  [32m+[0m[0m pod_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "k8s-app" = "kube-dns"
+                        }
+                    }
+                }
+            }
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.allow_dns["production"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "allow_dns" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "allow-dns-egress"
+          [32m+[0m[0m namespace        = "production"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m egress {
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "UDP"
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+              [32m+[0m[0m to {
+                  [32m+[0m[0m namespace_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "kubernetes.io/metadata.name" = "kube-system"
+                        }
+                    }
+                  [32m+[0m[0m pod_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "k8s-app" = "kube-dns"
+                        }
+                    }
+                }
+            }
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.allow_dns["security"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "allow_dns" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "allow-dns-egress"
+          [32m+[0m[0m namespace        = "security"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m egress {
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "UDP"
+                }
+              [32m+[0m[0m ports {
+                  [32m+[0m[0m port     = "53"
+                  [32m+[0m[0m protocol = "TCP"
+                }
+              [32m+[0m[0m to {
+                  [32m+[0m[0m namespace_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "kubernetes.io/metadata.name" = "kube-system"
+                        }
+                    }
+                  [32m+[0m[0m pod_selector {
+                      [32m+[0m[0m match_labels = {
+                          [32m+[0m[0m "k8s-app" = "kube-dns"
+                        }
+                    }
+                }
+            }
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.default_deny["development"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "default_deny" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "default-deny-all"
+          [32m+[0m[0m namespace        = "development"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.default_deny["identity"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "default_deny" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "default-deny-all"
+          [32m+[0m[0m namespace        = "identity"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.default_deny["monitoring"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "default_deny" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "default-deny-all"
+          [32m+[0m[0m namespace        = "monitoring"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.default_deny["production"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "default_deny" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "default-deny-all"
+          [32m+[0m[0m namespace        = "production"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_network_policy_v1.default_deny["security"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_network_policy_v1" "default_deny" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "default-deny-all"
+          [32m+[0m[0m namespace        = "security"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m policy_types = [
+              [32m+[0m[0m "Ingress",
+              [32m+[0m[0m "Egress",
+            ]
+
+          [32m+[0m[0m pod_selector {
+            }
+        }
+    }
+
+[1m  # kubernetes_resource_quota_v1.quota["development"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_resource_quota_v1" "quota" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "development-quota"
+          [32m+[0m[0m namespace        = "development"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m hard = {
+              [32m+[0m[0m "limits.cpu"             = "3"
+              [32m+[0m[0m "limits.memory"          = "2Gi"
+              [32m+[0m[0m "persistentvolumeclaims" = "5"
+              [32m+[0m[0m "pods"                   = "15"
+              [32m+[0m[0m "requests.cpu"           = "1"
+              [32m+[0m[0m "requests.memory"        = "1Gi"
+              [32m+[0m[0m "requests.storage"       = "5Gi"
+            }
+        }
+    }
+
+[1m  # kubernetes_resource_quota_v1.quota["identity"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_resource_quota_v1" "quota" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "identity-quota"
+          [32m+[0m[0m namespace        = "identity"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m hard = {
+              [32m+[0m[0m "limits.cpu"             = "2"
+              [32m+[0m[0m "limits.memory"          = "3Gi"
+              [32m+[0m[0m "persistentvolumeclaims" = "3"
+              [32m+[0m[0m "pods"                   = "10"
+              [32m+[0m[0m "requests.cpu"           = "1"
+              [32m+[0m[0m "requests.memory"        = "2Gi"
+              [32m+[0m[0m "requests.storage"       = "5Gi"
+            }
+        }
+    }
+
+[1m  # kubernetes_resource_quota_v1.quota["monitoring"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_resource_quota_v1" "quota" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "monitoring-quota"
+          [32m+[0m[0m namespace        = "monitoring"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m hard = {
+              [32m+[0m[0m "limits.cpu"             = "4"
+              [32m+[0m[0m "limits.memory"          = "4Gi"
+              [32m+[0m[0m "persistentvolumeclaims" = "5"
+              [32m+[0m[0m "pods"                   = "20"
+              [32m+[0m[0m "requests.cpu"           = "1500m"
+              [32m+[0m[0m "requests.memory"        = "2560Mi"
+              [32m+[0m[0m "requests.storage"       = "20Gi"
+            }
+        }
+    }
+
+[1m  # kubernetes_resource_quota_v1.quota["production"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_resource_quota_v1" "quota" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "production-quota"
+          [32m+[0m[0m namespace        = "production"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m hard = {
+              [32m+[0m[0m "limits.cpu"             = "4"
+              [32m+[0m[0m "limits.memory"          = "4Gi"
+              [32m+[0m[0m "persistentvolumeclaims" = "5"
+              [32m+[0m[0m "pods"                   = "20"
+              [32m+[0m[0m "requests.cpu"           = "2"
+              [32m+[0m[0m "requests.memory"        = "2Gi"
+              [32m+[0m[0m "requests.storage"       = "10Gi"
+            }
+        }
+    }
+
+[1m  # kubernetes_resource_quota_v1.quota["security"][0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_resource_quota_v1" "quota" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "security-quota"
+          [32m+[0m[0m namespace        = "security"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m hard = {
+              [32m+[0m[0m "limits.cpu"             = "3"
+              [32m+[0m[0m "limits.memory"          = "3Gi"
+              [32m+[0m[0m "persistentvolumeclaims" = "3"
+              [32m+[0m[0m "pods"                   = "20"
+              [32m+[0m[0m "requests.cpu"           = "1"
+              [32m+[0m[0m "requests.memory"        = "1536Mi"
+              [32m+[0m[0m "requests.storage"       = "5Gi"
+            }
+        }
+    }
+
+[1m  # kubernetes_role_binding_v1.developers_edit_development[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_role_binding_v1" "developers_edit_development" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "developers-edit"
+          [32m+[0m[0m namespace        = "development"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m role_ref {
+          [32m+[0m[0m api_group = "rbac.authorization.k8s.io"
+          [32m+[0m[0m kind      = "ClusterRole"
+          [32m+[0m[0m name      = "sentinel-developer"
+        }
+
+      [32m+[0m[0m subject {
+          [32m+[0m[0m api_group = "rbac.authorization.k8s.io"
+          [32m+[0m[0m kind      = "Group"
+          [32m+[0m[0m name      = "sentinel:developers"
+          [32m+[0m[0m namespace = "default"
+        }
+    }
+
+[1m  # kubernetes_role_binding_v1.developers_view_production[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_role_binding_v1" "developers_view_production" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "developers-view"
+          [32m+[0m[0m namespace        = "production"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m role_ref {
+          [32m+[0m[0m api_group = "rbac.authorization.k8s.io"
+          [32m+[0m[0m kind      = "ClusterRole"
+          [32m+[0m[0m name      = "view"
+        }
+
+      [32m+[0m[0m subject {
+          [32m+[0m[0m api_group = "rbac.authorization.k8s.io"
+          [32m+[0m[0m kind      = "Group"
+          [32m+[0m[0m name      = "sentinel:developers"
+          [32m+[0m[0m namespace = "default"
+        }
+    }
+
+[1mPlan:[0m 31 to add, 0 to change, 0 to destroy.
+[0m
+Changes to Outputs:
+  [32m+[0m[0m namespaces = [
+      [32m+[0m[0m "development",
+      [32m+[0m[0m "identity",
+      [32m+[0m[0m "monitoring",
+      [32m+[0m[0m "production",
+      [32m+[0m[0m "security",
+    ]
+[0m[1mkubernetes_cluster_role_v1.security_analyst: Creating...[0m[0m
+[0m[1mkubernetes_cluster_role_v1.developer: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.ns["development"]: Creating...[0m[0m
+[0m[1mkubernetes_cluster_role_binding_v1.platform_admins: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.ns["monitoring"]: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.ns["security"]: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.ns["production"]: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.ns["identity"]: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.ns["production"]: Creation complete after 0s [id=production][0m
+[0m[1mkubernetes_namespace_v1.ns["security"]: Creation complete after 0s [id=security][0m
+[0m[1mkubernetes_cluster_role_binding_v1.platform_admins: Creation complete after 0s [id=sentinel-platform-admins-breakglass][0m
+[0m[1mkubernetes_cluster_role_v1.developer: Creation complete after 0s [id=sentinel-developer][0m
+[0m[1mkubernetes_cluster_role_v1.security_analyst: Creation complete after 0s [id=sentinel-security-analyst][0m
+[0m[1mkubernetes_role_binding_v1.developers_view_production: Creating...[0m[0m
+[0m[1mkubernetes_cluster_role_binding_v1.security_analysts: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.ns["monitoring"]: Creation complete after 0s [id=monitoring][0m
+[0m[1mkubernetes_role_binding_v1.developers_view_production: Creation complete after 0s [id=production/developers-view][0m
+[0m[1mkubernetes_cluster_role_binding_v1.security_analysts: Creation complete after 0s [id=sentinel-security-analysts][0m
+[0m[1mkubernetes_namespace_v1.ns["development"]: Creation complete after 0s [id=development][0m
+[0m[1mkubernetes_role_binding_v1.developers_edit_development: Creating...[0m[0m
+[0m[1mkubernetes_role_binding_v1.developers_edit_development: Creation complete after 0s [id=development/developers-edit][0m
+[0m[1mkubernetes_namespace_v1.ns["identity"]: Creation complete after 0s [id=identity][0m
+[0m[1mkubernetes_limit_range_v1.limits["monitoring"]: Creating...[0m[0m
+[0m[1mkubernetes_limit_range_v1.limits["production"]: Creating...[0m[0m
+[0m[1mkubernetes_limit_range_v1.limits["development"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["production"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["security"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["identity"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["development"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.default_deny["monitoring"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.default_deny["identity"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["monitoring"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.default_deny["monitoring"]: Creation complete after 0s [id=monitoring/default-deny-all][0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["production"]: Creation complete after 0s [id=production/allow-dns-egress][0m
+[0m[1mkubernetes_limit_range_v1.limits["production"]: Creation complete after 0s [id=production/production-limits][0m
+[0m[1mkubernetes_limit_range_v1.limits["monitoring"]: Creation complete after 0s [id=monitoring/monitoring-limits][0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["identity"]: Creation complete after 0s [id=identity/allow-dns-egress][0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["monitoring"]: Creation complete after 0s [id=monitoring/allow-dns-egress][0m
+[0m[1mkubernetes_network_policy_v1.default_deny["development"]: Creating...[0m[0m
+[0m[1mkubernetes_limit_range_v1.limits["security"]: Creating...[0m[0m
+[0m[1mkubernetes_limit_range_v1.limits["identity"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.default_deny["production"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["development"]: Creation complete after 0s [id=development/allow-dns-egress][0m
+[0m[1mkubernetes_network_policy_v1.default_deny["security"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.allow_dns["security"]: Creation complete after 0s [id=security/allow-dns-egress][0m
+[0m[1mkubernetes_limit_range_v1.limits["development"]: Creation complete after 0s [id=development/development-limits][0m
+[0m[1mkubernetes_resource_quota_v1.quota["monitoring"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.default_deny["identity"]: Creation complete after 0s [id=identity/default-deny-all][0m
+[0m[1mkubernetes_resource_quota_v1.quota["security"]: Creating...[0m[0m
+[0m[1mkubernetes_resource_quota_v1.quota["development"]: Creating...[0m[0m
+[0m[1mkubernetes_resource_quota_v1.quota["production"]: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.default_deny["production"]: Creation complete after 0s [id=production/default-deny-all][0m
+[0m[1mkubernetes_network_policy_v1.default_deny["development"]: Creation complete after 0s [id=development/default-deny-all][0m
+[0m[1mkubernetes_resource_quota_v1.quota["identity"]: Creating...[0m[0m
+[0m[1mkubernetes_limit_range_v1.limits["identity"]: Creation complete after 0s [id=identity/identity-limits][0m
+[0m[1mkubernetes_network_policy_v1.default_deny["security"]: Creation complete after 0s [id=security/default-deny-all][0m
+[0m[1mkubernetes_limit_range_v1.limits["security"]: Creation complete after 0s [id=security/security-limits][0m
+[0m[1mkubernetes_resource_quota_v1.quota["security"]: Creation complete after 0s [id=security/security-quota][0m
+[0m[1mkubernetes_resource_quota_v1.quota["development"]: Creation complete after 0s [id=development/development-quota][0m
+[0m[1mkubernetes_resource_quota_v1.quota["monitoring"]: Creation complete after 0s [id=monitoring/monitoring-quota][0m
+[0m[1mkubernetes_resource_quota_v1.quota["production"]: Creation complete after 0s [id=production/production-quota][0m
+[0m[1mkubernetes_resource_quota_v1.quota["identity"]: Creation complete after 0s [id=identity/identity-quota][0m
+[0m[1m[32m
+Apply complete! Resources: 31 added, 0 changed, 0 destroyed.
+[0m[0m[1m[32m
+Outputs:
+
+[0mnamespaces = [
+  "development",
+  "identity",
+  "monitoring",
+  "production",
+  "security",
+]
+tofu -chdir=infrastructure/opentofu/20-platform init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/20-platform apply -input=false -auto-approve
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [32m+[0m create[0m
+
+OpenTofu will perform the following actions:
+
+[1m  # helm_release.cert_manager[0m will be created
+[0m  [32m+[0m[0m resource "helm_release" "cert_manager" {
+      [32m+[0m[0m atomic                     = false
+      [32m+[0m[0m chart                      = "cert-manager"
+      [32m+[0m[0m cleanup_on_fail            = false
+      [32m+[0m[0m create_namespace           = true
+      [32m+[0m[0m dependency_update          = false
+      [32m+[0m[0m disable_crd_hooks          = false
+      [32m+[0m[0m disable_openapi_validation = false
+      [32m+[0m[0m disable_webhooks           = false
+      [32m+[0m[0m force_update               = false
+      [32m+[0m[0m id                         = (known after apply)
+      [32m+[0m[0m lint                       = false
+      [32m+[0m[0m max_history                = 0
+      [32m+[0m[0m metadata                   = (known after apply)
+      [32m+[0m[0m name                       = "cert-manager"
+      [32m+[0m[0m namespace                  = "cert-manager"
+      [32m+[0m[0m pass_credentials           = false
+      [32m+[0m[0m recreate_pods              = false
+      [32m+[0m[0m render_subchart_notes      = true
+      [32m+[0m[0m replace                    = false
+      [32m+[0m[0m repository                 = "https://charts.jetstack.io"
+      [32m+[0m[0m reset_values               = false
+      [32m+[0m[0m reuse_values               = false
+      [32m+[0m[0m set_wo                     = (write-only attribute)
+      [32m+[0m[0m skip_crds                  = false
+      [32m+[0m[0m status                     = "deployed"
+      [32m+[0m[0m take_ownership             = false
+      [32m+[0m[0m timeout                    = 600
+      [32m+[0m[0m upgrade_install            = false
+      [32m+[0m[0m values                     = [
+          [32m+[0m[0m <<-EOT
+                "cainjector":
+                  "resources":
+                    "limits":
+                      "memory": "160Mi"
+                    "requests":
+                      "cpu": "10m"
+                      "memory": "48Mi"
+                "crds":
+                  "enabled": true
+                "prometheus":
+                  "enabled": true
+                "resources":
+                  "limits":
+                    "memory": "128Mi"
+                  "requests":
+                    "cpu": "10m"
+                    "memory": "48Mi"
+                "webhook":
+                  "resources":
+                    "limits":
+                      "memory": "64Mi"
+                    "requests":
+                      "cpu": "10m"
+                      "memory": "24Mi"
+            EOT,
+        ]
+      [32m+[0m[0m verify                     = false
+      [32m+[0m[0m version                    = "v1.21.3"
+      [32m+[0m[0m wait                       = true
+      [32m+[0m[0m wait_for_jobs              = false
+    }
+
+[1m  # helm_release.cluster_issuers[0m will be created
+[0m  [32m+[0m[0m resource "helm_release" "cluster_issuers" {
+      [32m+[0m[0m atomic                     = false
+      [32m+[0m[0m chart                      = "./../../platform/cluster-issuers"
+      [32m+[0m[0m cleanup_on_fail            = false
+      [32m+[0m[0m create_namespace           = false
+      [32m+[0m[0m dependency_update          = false
+      [32m+[0m[0m disable_crd_hooks          = false
+      [32m+[0m[0m disable_openapi_validation = false
+      [32m+[0m[0m disable_webhooks           = false
+      [32m+[0m[0m force_update               = false
+      [32m+[0m[0m id                         = (known after apply)
+      [32m+[0m[0m lint                       = false
+      [32m+[0m[0m max_history                = 0
+      [32m+[0m[0m metadata                   = (known after apply)
+      [32m+[0m[0m name                       = "cluster-issuers"
+      [32m+[0m[0m namespace                  = "cert-manager"
+      [32m+[0m[0m pass_credentials           = false
+      [32m+[0m[0m recreate_pods              = false
+      [32m+[0m[0m render_subchart_notes      = true
+      [32m+[0m[0m replace                    = false
+      [32m+[0m[0m reset_values               = false
+      [32m+[0m[0m reuse_values               = false
+      [32m+[0m[0m set_wo                     = (write-only attribute)
+      [32m+[0m[0m skip_crds                  = false
+      [32m+[0m[0m status                     = "deployed"
+      [32m+[0m[0m take_ownership             = false
+      [32m+[0m[0m timeout                    = 300
+      [32m+[0m[0m upgrade_install            = false
+      [32m+[0m[0m verify                     = false
+      [32m+[0m[0m version                    = "0.1.0"
+      [32m+[0m[0m wait                       = true
+      [32m+[0m[0m wait_for_jobs              = false
+    }
+
+[1m  # helm_release.cnpg[0m will be created
+[0m  [32m+[0m[0m resource "helm_release" "cnpg" {
+      [32m+[0m[0m atomic                     = false
+      [32m+[0m[0m chart                      = "cloudnative-pg"
+      [32m+[0m[0m cleanup_on_fail            = false
+      [32m+[0m[0m create_namespace           = true
+      [32m+[0m[0m dependency_update          = false
+      [32m+[0m[0m disable_crd_hooks          = false
+      [32m+[0m[0m disable_openapi_validation = false
+      [32m+[0m[0m disable_webhooks           = false
+      [32m+[0m[0m force_update               = false
+      [32m+[0m[0m id                         = (known after apply)
+      [32m+[0m[0m lint                       = false
+      [32m+[0m[0m max_history                = 0
+      [32m+[0m[0m metadata                   = (known after apply)
+      [32m+[0m[0m name                       = "cnpg"
+      [32m+[0m[0m namespace                  = "cnpg-system"
+      [32m+[0m[0m pass_credentials           = false
+      [32m+[0m[0m recreate_pods              = false
+      [32m+[0m[0m render_subchart_notes      = true
+      [32m+[0m[0m replace                    = false
+      [32m+[0m[0m repository                 = "https://cloudnative-pg.github.io/charts"
+      [32m+[0m[0m reset_values               = false
+      [32m+[0m[0m reuse_values               = false
+      [32m+[0m[0m set_wo                     = (write-only attribute)
+      [32m+[0m[0m skip_crds                  = false
+      [32m+[0m[0m status                     = "deployed"
+      [32m+[0m[0m take_ownership             = false
+      [32m+[0m[0m timeout                    = 600
+      [32m+[0m[0m upgrade_install            = false
+      [32m+[0m[0m values                     = [
+          [32m+[0m[0m <<-EOT
+                "replicaCount": 1
+                "resources":
+                  "limits":
+                    "memory": "256Mi"
+                  "requests":
+                    "cpu": "20m"
+                    "memory": "64Mi"
+            EOT,
+        ]
+      [32m+[0m[0m verify                     = false
+      [32m+[0m[0m version                    = "0.29.2"
+      [32m+[0m[0m wait                       = true
+      [32m+[0m[0m wait_for_jobs              = false
+    }
+
+[1m  # helm_release.kyverno[0m will be created
+[0m  [32m+[0m[0m resource "helm_release" "kyverno" {
+      [32m+[0m[0m atomic                     = false
+      [32m+[0m[0m chart                      = "kyverno"
+      [32m+[0m[0m cleanup_on_fail            = false
+      [32m+[0m[0m create_namespace           = false
+      [32m+[0m[0m dependency_update          = false
+      [32m+[0m[0m disable_crd_hooks          = false
+      [32m+[0m[0m disable_openapi_validation = false
+      [32m+[0m[0m disable_webhooks           = false
+      [32m+[0m[0m force_update               = false
+      [32m+[0m[0m id                         = (known after apply)
+      [32m+[0m[0m lint                       = false
+      [32m+[0m[0m max_history                = 0
+      [32m+[0m[0m metadata                   = (known after apply)
+      [32m+[0m[0m name                       = "kyverno"
+      [32m+[0m[0m namespace                  = "kyverno"
+      [32m+[0m[0m pass_credentials           = false
+      [32m+[0m[0m recreate_pods              = false
+      [32m+[0m[0m render_subchart_notes      = true
+      [32m+[0m[0m replace                    = false
+      [32m+[0m[0m repository                 = "https://kyverno.github.io/kyverno/"
+      [32m+[0m[0m reset_values               = false
+      [32m+[0m[0m reuse_values               = false
+      [32m+[0m[0m set_wo                     = (write-only attribute)
+      [32m+[0m[0m skip_crds                  = false
+      [32m+[0m[0m status                     = "deployed"
+      [32m+[0m[0m take_ownership             = false
+      [32m+[0m[0m timeout                    = 600
+      [32m+[0m[0m upgrade_install            = false
+      [32m+[0m[0m values                     = [
+          [32m+[0m[0m <<-EOT
+                "admissionController":
+                  "container":
+                    "resources":
+                      "limits":
+                        "memory": "384Mi"
+                      "requests":
+                        "cpu": "50m"
+                        "memory": "128Mi"
+                  "replicas": 1
+                "backgroundController":
+                  "replicas": 1
+                  "resources":
+                    "limits":
+                      "memory": "192Mi"
+                    "requests":
+                      "cpu": "20m"
+                      "memory": "64Mi"
+                "cleanupController":
+                  "replicas": 1
+                  "resources":
+                    "limits":
+                      "memory": "128Mi"
+                    "requests":
+                      "cpu": "10m"
+                      "memory": "48Mi"
+                "reportsController":
+                  "replicas": 1
+                  "resources":
+                    "limits":
+                      "memory": "192Mi"
+                    "requests":
+                      "cpu": "20m"
+                      "memory": "64Mi"
+            EOT,
+        ]
+      [32m+[0m[0m verify                     = false
+      [32m+[0m[0m version                    = "3.10.0"
+      [32m+[0m[0m wait                       = true
+      [32m+[0m[0m wait_for_jobs              = false
+    }
+
+[1m  # kubernetes_cluster_role_v1.kyverno_generate_netpol[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_cluster_role_v1" "kyverno_generate_netpol" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "rbac.kyverno.io/aggregate-to-background-controller" = "true"
+            }
+          [32m+[0m[0m name             = "kyverno:background-controller:networkpolicies"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m rule {
+          [32m+[0m[0m api_groups = [
+              [32m+[0m[0m "networking.k8s.io",
+            ]
+          [32m+[0m[0m resources  = [
+              [32m+[0m[0m "networkpolicies",
+            ]
+          [32m+[0m[0m verbs      = [
+              [32m+[0m[0m "get",
+              [32m+[0m[0m "list",
+              [32m+[0m[0m "watch",
+              [32m+[0m[0m "create",
+              [32m+[0m[0m "update",
+              [32m+[0m[0m "patch",
+              [32m+[0m[0m "delete",
+            ]
+        }
+    }
+
+[1m  # kubernetes_limit_range_v1.kyverno[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_limit_range_v1" "kyverno" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "kyverno-limits"
+          [32m+[0m[0m namespace        = "kyverno"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m limit {
+              [32m+[0m[0m default         = {
+                  [32m+[0m[0m "cpu"    = "500m"
+                  [32m+[0m[0m "memory" = "128Mi"
+                }
+              [32m+[0m[0m default_request = {
+                  [32m+[0m[0m "cpu"    = "20m"
+                  [32m+[0m[0m "memory" = "32Mi"
+                }
+              [32m+[0m[0m type            = "Container"
+            }
+        }
+    }
+
+[1m  # kubernetes_namespace_v1.kyverno[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_namespace_v1" "kyverno" {
+      [32m+[0m[0m id                               = (known after apply)
+      [32m+[0m[0m wait_for_default_service_account = false
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m labels           = {
+              [32m+[0m[0m "app.kubernetes.io/part-of"          = "sentinelcloud-platform"
+              [32m+[0m[0m "pod-security.kubernetes.io/audit"   = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/enforce" = "restricted"
+              [32m+[0m[0m "pod-security.kubernetes.io/warn"    = "restricted"
+            }
+          [32m+[0m[0m name             = "kyverno"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+    }
+
+[1m  # kubernetes_resource_quota_v1.kyverno[0m will be created
+[0m  [32m+[0m[0m resource "kubernetes_resource_quota_v1" "kyverno" {
+      [32m+[0m[0m id = (known after apply)
+
+      [32m+[0m[0m metadata {
+          [32m+[0m[0m generation       = (known after apply)
+          [32m+[0m[0m name             = "kyverno-quota"
+          [32m+[0m[0m namespace        = "kyverno"
+          [32m+[0m[0m resource_version = (known after apply)
+          [32m+[0m[0m uid              = (known after apply)
+        }
+
+      [32m+[0m[0m spec {
+          [32m+[0m[0m hard = {
+              [32m+[0m[0m "limits.cpu"      = "4"
+              [32m+[0m[0m "limits.memory"   = "2Gi"
+              [32m+[0m[0m "pods"            = "15"
+              [32m+[0m[0m "requests.cpu"    = "1"
+              [32m+[0m[0m "requests.memory" = "1Gi"
+            }
+        }
+    }
+
+[1mPlan:[0m 8 to add, 0 to change, 0 to destroy.
+[0m
+Changes to Outputs:
+  [32m+[0m[0m cluster_issuer = "sentinel-ca"
+[0m[1mkubernetes_cluster_role_v1.kyverno_generate_netpol: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.kyverno: Creating...[0m[0m
+[0m[1mkubernetes_namespace_v1.kyverno: Creation complete after 0s [id=kyverno][0m
+[0m[1mkubernetes_resource_quota_v1.kyverno: Creating...[0m[0m
+[0m[1mkubernetes_limit_range_v1.kyverno: Creating...[0m[0m
+[0m[1mkubernetes_cluster_role_v1.kyverno_generate_netpol: Creation complete after 0s [id=kyverno:background-controller:networkpolicies][0m
+[0m[1mkubernetes_limit_range_v1.kyverno: Creation complete after 0s [id=kyverno/kyverno-limits][0m
+[0m[1mkubernetes_resource_quota_v1.kyverno: Creation complete after 1s [id=kyverno/kyverno-quota][0m
+[0m[1mhelm_release.cnpg: Creating...[0m[0m
+[0m[1mhelm_release.cert_manager: Creating...[0m[0m
+[0m[1mhelm_release.kyverno: Creating...[0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [10s elapsed][0m[0m
+[0m[1mhelm_release.cert_manager: Still creating... [10s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [10s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [20s elapsed][0m[0m
+[0m[1mhelm_release.cert_manager: Still creating... [20s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [20s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [30s elapsed][0m[0m
+[0m[1mhelm_release.cert_manager: Still creating... [30s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [30s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [40s elapsed][0m[0m
+[0m[1mhelm_release.cert_manager: Still creating... [40s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [40s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [50s elapsed][0m[0m
+[0m[1mhelm_release.cert_manager: Still creating... [50s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [50s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [1m0s elapsed][0m[0m
+[0m[1mhelm_release.cert_manager: Still creating... [1m0s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [1m0s elapsed][0m[0m
+[0m[1mhelm_release.cert_manager: Creation complete after 1m4s [id=cert-manager][0m
+[0m[1mhelm_release.cluster_issuers: Creating...[0m[0m
+[0m[1mhelm_release.cluster_issuers: Creation complete after 0s [id=cluster-issuers][0m
+[0m[1mhelm_release.cnpg: Still creating... [1m10s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [1m10s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [1m20s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [1m20s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [1m30s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [1m30s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [1m40s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [1m40s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [1m50s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [1m50s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [2m0s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [2m0s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [2m10s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [2m10s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [2m20s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [2m20s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [2m30s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [2m30s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [2m40s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [2m40s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [2m50s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [2m50s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [3m0s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [3m0s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Still creating... [3m10s elapsed][0m[0m
+[0m[1mhelm_release.kyverno: Still creating... [3m10s elapsed][0m[0m
+[0m[1mhelm_release.cnpg: Creation complete after 3m18s [id=cnpg][0m
+[33m╷[0m[0m
+[33m│[0m [0m[1m[33mWarning: [0m[0m[1mHelm release created with warnings[0m
+[33m│[0m [0m
+[33m│[0m [0m[0m  with helm_release.kyverno,
+[33m│[0m [0m  on kyverno.tf line 51, in resource "helm_release" "kyverno":
+[33m│[0m [0m  51: resource "helm_release" "kyverno" [4m{[0m[0m
+[33m│[0m [0m
+[33m│[0m [0mHelm release "kyverno" was created but has a failed status. Use the `helm`
+[33m│[0m [0mcommand to investigate the error, correct it, then run Terraform again.
+[33m╵[0m[0m
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mHelm release error[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m  with helm_release.kyverno,
+[31m│[0m [0m  on kyverno.tf line 51, in resource "helm_release" "kyverno":
+[31m│[0m [0m  51: resource "helm_release" "kyverno" [4m{[0m[0m
+[31m│[0m [0m
+[31m│[0m [0mfailed pre-install: 1 error occurred:
+[31m│[0m [0m	* job kyverno-check-legacy-policies failed: DeadlineExceeded
+[31m│[0m [0m
+[31m│[0m [0m
+[31m╵[0m[0m
+make[1]: *** [Makefile:36: up] Error 1
+make[1]: Leaving directory '/home/nasri/src/sentinelcloud'
+make: *** [Makefile:162: lab] Error 2
+rebuild exit=2

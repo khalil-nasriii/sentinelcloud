@@ -1,0 +1,138 @@
+scripts/rebuild.sh
+### cluster+baseline+platform: make up
+make[1]: Entering directory '/home/nasri/src/sentinelcloud'
+tofu -chdir=infrastructure/opentofu/00-cluster init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/00-cluster apply -input=false -auto-approve
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [32m+[0m create[0m
+
+OpenTofu will perform the following actions:
+
+[1m  # terraform_data.k3d_cluster[0m will be created
+[0m  [32m+[0m[0m resource "terraform_data" "k3d_cluster" {
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m input            = {
+          [32m+[0m[0m config = "/home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml"
+          [32m+[0m[0m name   = "sentinel"
+        }
+      [32m+[0m[0m output           = (known after apply)
+      [32m+[0m[0m triggers_replace = [
+          [32m+[0m[0m "9929cd94ebaafabf1455c0273de364a3cec5018ccfa41fe4c764dd5f93615753",
+        ]
+    }
+
+[1mPlan:[0m 1 to add, 0 to change, 0 to destroy.
+[0m
+Changes to Outputs:
+  [32m+[0m[0m cluster_name = (known after apply)
+  [32m+[0m[0m kube_context = (known after apply)
+[0m[1mterraform_data.k3d_cluster: Creating...[0m[0m
+[0m[1mterraform_data.k3d_cluster: Provisioning with 'local-exec'...[0m[0m
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0mExecuting: ["/bin/sh" "-c" "k3d cluster create --config '/home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml'"]
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Using config file /home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml (k3d.io/v1alpha5#simple)
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] portmapping '127.0.0.1:8080:80' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy]
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] portmapping '127.0.0.1:8443:443' targets the loadbalancer: defaulting to [servers:*:proxy agents:*:proxy]
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Prep: Network
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Created network 'k3d-sentinel'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Created image volume k3d-sentinel-images
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Creating node 'sentinel-registry'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Successfully created registry 'sentinel-registry'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Starting new tools node...
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0000] Starting node 'k3d-sentinel-tools'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0001] Creating node 'k3d-sentinel-server-0'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0002] Creating node 'k3d-sentinel-agent-0'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0002] Creating node 'k3d-sentinel-agent-1'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] Creating LoadBalancer 'k3d-sentinel-serverlb'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] Using the k3d-tools node to gather environment information
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] HostIP: using network gateway 172.18.0.1 address
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] Starting cluster 'sentinel'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0003] Starting servers...
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0004] Starting node 'k3d-sentinel-server-0'
+[0m[1mterraform_data.k3d_cluster: Still creating... [10s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [20s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [30s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [41s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [51s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [1m1s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [1m11s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [1m21s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [1m31s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [1m41s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [1m51s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [2m1s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [2m11s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [2m21s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [2m31s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [2m41s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [2m51s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [3m1s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [3m11s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [3m21s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [3m31s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [3m41s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [3m51s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [4m1s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [4m11s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [4m21s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [4m31s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [4m41s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [4m51s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster: Still creating... [5m1s elapsed][0m[0m
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[31mERRO[0m[0303] Failed Cluster Start: Failed to start server k3d-sentinel-server-0: Node k3d-sentinel-server-0 failed to get ready: error waiting for log line `k3s is up and running` from node 'k3d-sentinel-server-0': stopped returning log lines: context deadline exceeded
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[31mERRO[0m[0303] Failed to create cluster >>> Rolling Back
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0303] Deleting cluster 'sentinel'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0304] Deleting cluster network 'k3d-sentinel'
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[36mINFO[0m[0304] Deleting 1 attached volumes...
+[0m[1mterraform_data.k3d_cluster (local-exec):[0m [0m[31mFATA[0m[0304] Cluster creation FAILED, all changes have been rolled back!
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mlocal-exec provisioner error[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m  with terraform_data.k3d_cluster,
+[31m│[0m [0m  on main.tf line 40, in resource "terraform_data" "k3d_cluster":
+[31m│[0m [0m  40:   provisioner "local-exec" [4m{[0m[0m
+[31m│[0m [0m
+[31m│[0m [0mError running command 'k3d cluster create --config
+[31m│[0m [0m'/home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml'': exit
+[31m│[0m [0mstatus 1. Output: ␛[36mINFO␛[0m[0000] Using config file
+[31m│[0m [0m/home/nasri/src/sentinelcloud/infrastructure/k3d/sentinel.yaml
+[31m│[0m [0m(k3d.io/v1alpha5#simple) 
+[31m│[0m [0m␛[36mINFO␛[0m[0000] portmapping '127.0.0.1:8080:80' targets the
+[31m│[0m [0mloadbalancer: defaulting to [servers:*:proxy agents:*:proxy] 
+[31m│[0m [0m␛[36mINFO␛[0m[0000] portmapping '127.0.0.1:8443:443' targets the
+[31m│[0m [0mloadbalancer: defaulting to [servers:*:proxy agents:*:proxy] 
+[31m│[0m [0m␛[36mINFO␛[0m[0000] Prep: Network                                
+[31m│[0m [0m␛[36mINFO␛[0m[0000] Created network 'k3d-sentinel'               
+[31m│[0m [0m␛[36mINFO␛[0m[0000] Created image volume k3d-sentinel-images     
+[31m│[0m [0m␛[36mINFO␛[0m[0000] Creating node 'sentinel-registry'            
+[31m│[0m [0m␛[36mINFO␛[0m[0000] Successfully created registry 'sentinel-registry' 
+[31m│[0m [0m␛[36mINFO␛[0m[0000] Starting new tools node...                   
+[31m│[0m [0m␛[36mINFO␛[0m[0000] Starting node 'k3d-sentinel-tools'           
+[31m│[0m [0m␛[36mINFO␛[0m[0001] Creating node 'k3d-sentinel-server-0'        
+[31m│[0m [0m␛[36mINFO␛[0m[0002] Creating node 'k3d-sentinel-agent-0'         
+[31m│[0m [0m␛[36mINFO␛[0m[0002] Creating node 'k3d-sentinel-agent-1'         
+[31m│[0m [0m␛[36mINFO␛[0m[0003] Creating LoadBalancer 'k3d-sentinel-serverlb' 
+[31m│[0m [0m␛[36mINFO␛[0m[0003] Using the k3d-tools node to gather environment
+[31m│[0m [0minformation 
+[31m│[0m [0m␛[36mINFO␛[0m[0003] HostIP: using network gateway 172.18.0.1 address 
+[31m│[0m [0m␛[36mINFO␛[0m[0003] Starting cluster 'sentinel'                  
+[31m│[0m [0m␛[36mINFO␛[0m[0003] Starting servers...                          
+[31m│[0m [0m␛[36mINFO␛[0m[0004] Starting node 'k3d-sentinel-server-0'        
+[31m│[0m [0m␛[31mERRO␛[0m[0303] Failed Cluster Start: Failed to start server
+[31m│[0m [0mk3d-sentinel-server-0: Node k3d-sentinel-server-0 failed to get ready:
+[31m│[0m [0merror waiting for log line `k3s is up and running` from node
+[31m│[0m [0m'k3d-sentinel-server-0': stopped returning log lines: context deadline
+[31m│[0m [0mexceeded 
+[31m│[0m [0m␛[31mERRO␛[0m[0303] Failed to create cluster >>> Rolling Back    
+[31m│[0m [0m␛[36mINFO␛[0m[0303] Deleting cluster 'sentinel'                  
+[31m│[0m [0m␛[36mINFO␛[0m[0304] Deleting cluster network 'k3d-sentinel'      
+[31m│[0m [0m␛[36mINFO␛[0m[0304] Deleting 1 attached volumes...               
+[31m│[0m [0m␛[31mFATA␛[0m[0304] Cluster creation FAILED, all changes have been rolled
+[31m│[0m [0mback! 
+[31m│[0m [0m
+[31m╵[0m[0m
+make[1]: *** [Makefile:32: up] Error 1
+make[1]: Leaving directory '/home/nasri/src/sentinelcloud'
+make: *** [Makefile:162: lab] Error 2
+rebuild exit=2

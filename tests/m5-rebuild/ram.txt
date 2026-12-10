@@ -1,0 +1,34 @@
+################ ram (2026-12-10T16:27:38+01:00)
+== kubectl top nodes
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k3d-sentinel-agent-0    271m         2%       1393Mi          33%         
+k3d-sentinel-agent-1    90m          0%       1387Mi          33%         
+k3d-sentinel-server-0   313m         2%       1833Mi          43%         
+
+== docker stats
+NAME                    MEM USAGE / LIMIT     CPU %
+k3d-sentinel-serverlb   12.55MiB / 19.53GiB   0.01%
+k3d-sentinel-agent-1    1.359GiB / 4GiB       2.98%
+k3d-sentinel-agent-0    1.361GiB / 4GiB       5.84%
+k3d-sentinel-server-0   1.802GiB / 4GiB       14.89%
+
+== pods by node
+      1 17m
+      1 20m
+     12 k3d-sentinel-agent-0
+      5 k3d-sentinel-agent-1
+      7 k3d-sentinel-server-0
+
+== app/identity pods on the server node (expected: none)
+
+== top pods (identity, security, apps)
+keycloak-557bfc7f66-srb7k   4m    574Mi   
+keycloak-db-1               6m    77Mi    
+vault-0                                 77m   43Mi   
+vault-agent-injector-6b6868d474-kl646   2m    11Mi   
+hr-api-767f88fff5-66qbd   4m    110Mi   
+hr-db-1                   11m   48Mi    
+hr-api-bc6f9986f-8dkc5   4m    102Mi   
+hr-api-bc6f9986f-l6q5v   4m    102Mi   
+hr-db-1                  6m    51Mi    
+exit=0

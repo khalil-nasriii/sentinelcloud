@@ -1,0 +1,8 @@
+################ idem (2026-12-10T16:27:26+01:00)
+00-cluster plan exit=0 (0 = no changes)
+10-baseline plan exit=0 (0 = no changes)
+20-platform plan exit=0 (0 = no changes)
+30-identity plan exit=0 (0 = no changes)
+40-realm plan exit=0
+50-vault plan exit=0
+exit=0

@@ -1,0 +1,11 @@
+################ tests/m4/persistence-prod.sh (2026-12-10T16:23:04+01:00)
+before: employees:salary_sum:audit_rows = 20:1516500.00:11
+pod "hr-db-1" deleted from production namespace
+pod/hr-db-1 condition met
+recovery seconds (pod deleted -> API ready): 29
+after:  employees:salary_sum:audit_rows = 20:1516500.00:11
+PASS data unchanged after PostgreSQL primary deletion
+PASS same PVC reused
+PASS prod /readyz 200 after restart (app -> DB allowed by NetworkPolicy)
+cluster: Cluster in healthy state
+exit=0

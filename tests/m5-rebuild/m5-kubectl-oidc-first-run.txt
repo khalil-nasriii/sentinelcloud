@@ -1,0 +1,40 @@
+################ tests/m5/kubectl-oidc.sh (2026-12-10T16:16:12+01:00)
+== 1. kubelogin end to end (browser flow driven headlessly; port 8000 is kubelogin's)
+PASS  kubelogin: developer dana.dev (password)                           oidc:dana.dev sentinel:developers
+PASS  kubelogin: analyst sam.analyst (password + TOTP)                   oidc:sam.analyst sentinel:security-analysts
+PASS  kubelogin cached the token (second call, no login)                 oidc:dana.dev sentinel:developers
+== 2. permissions by Keycloak group
+PASS  dev: create deployments in development                             yes
+PASS  dev: get secrets in development                                    no
+PASS  dev: exec in development                                           no
+PASS  dev: create deployments in production                              no
+PASS  dev: get secrets in production                                     no
+   Error from server (Forbidden): secrets "hr-db-app" is forbidden: User "oidc:dana.dev" cannot get resource "secrets" in API group "" in the namespace "production"
+PASS  dev: real 'kubectl get secret hr-db-app -n production'             yes
+PASS  analyst: list pods in production                                   yes
+PASS  analyst: read NetworkPolicies in production                        yes
+PASS  analyst: get secrets in production                                 no
+PASS  analyst: delete pods in production                                 no
+PASS  analyst: exec in production                                        no
+== 3. refused
+   stopped at the OTP form: a second factor is required
+PASS  analyst without TOTP gets no token (flow stops at OTP)             3
+   ATTRIBUTE                                           VALUE
+FAIL  token issued to another client (aud hr-api) -> 401                 expected yes, got no
+   ID token lifetime 300 s; waiting until it has expired...
+PASS  ID token lifetime is 5 minutes                                     300
+== 4. API audit log (server node, policy infrastructure/k3d/apiserver/audit-policy.yaml)
+   {"verb":"get","user":"oidc:dana.dev","groups":["sentinel:developers","system:authenticated"],"ns":"production","name":"hr-db-app","level":"Metadata","code":403,"decision":"forbid"}
+PASS  refused Secret read is in the audit log                            yes
+PASS    ... with the Keycloak group                                      yes
+PASS    ... decision forbid, HTTP 403                                    forbid 403
+PASS  an allowed Secret read is logged at Metadata level                 Metadata
+PASS    ... and the Secret content is not in the log                     no
+PASS  health probes are not logged (/readyz)                             0
+== 5. break-glass certificate
+PASS  BREAKGLASS-admin.pat (client certificate) still works              admin.pat sentinel:platform-admins
+== 3b. expired token
+   error: You must be logged in to the server (Unauthorized)
+PASS  the same ID token after expiry -> 401                              yes
+SUMMARY: 24 passed, 1 failed
+exit=1

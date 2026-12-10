@@ -1,0 +1,33 @@
+################ m2 (2026-12-10T16:15:55+01:00)
+NAME       SERVERS   AGENTS   LOADBALANCER
+sentinel   1/1       2/2      true
+NAME                    STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                              CONTAINER-RUNTIME
+k3d-sentinel-agent-0    Ready    <none>          8m26s   v1.36.7+k3s1   172.18.0.3    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-agent-1    Ready    <none>          8m26s   v1.36.7+k3s1   172.18.0.4    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-server-0   Ready    control-plane   8m29s   v1.36.7+k3s1   172.18.0.2    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+NAME          STATUS   AGE
+development   Active   8m16s
+identity      Active   8m16s
+monitoring    Active   8m16s
+production    Active   8m16s
+security      Active   8m16s
+== all nodes Ready
+k3d-sentinel-agent-0 Ready
+k3d-sentinel-agent-1 Ready
+k3d-sentinel-server-0 Ready
+== host ports bound to 127.0.0.1 only
+k3d-sentinel-serverlb 127.0.0.1:8080->80/tcp, 127.0.0.1:8443->443/tcp, 127.0.0.1:6550->6443/tcp
+k3d-sentinel-agent-1 
+k3d-sentinel-agent-0 
+k3d-sentinel-server-0 
+sentinel-registry 127.0.0.1:5001->5000/tcp
+== server node memory limit
+4294967296
+== API server flags
+total 8
+-rw-r--r-- 1 1001 1001 1901 Dec 10 15:09 audit-policy.yaml
+-rw-r--r-- 1 1001 1001 2747 Dec 10 15:09 authentication-config.yaml
+1
+== pods not Running/Completed
+none
+exit=0

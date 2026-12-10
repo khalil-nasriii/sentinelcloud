@@ -1,0 +1,91 @@
+# state before the rebuild, 2026-12-10T15:51:11+01:00
+git HEAD 88dc190
+k3d version v5.9.0
+k3s version v1.35.5-k3s1 (default)
+Server Version: v1.36.7+k3s1
+
+== nodes
+NAME                    STATUS   ROLES           AGE    VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                              CONTAINER-RUNTIME
+k3d-sentinel-agent-0    Ready    <none>          170m   v1.36.7+k3s1   172.18.0.3    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-agent-1    Ready    <none>          170m   v1.36.7+k3s1   172.18.0.4    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-server-0   Ready    control-plane   170m   v1.36.7+k3s1   172.18.0.2    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+
+== helm releases
+NAME           	NAMESPACE   	REVISION	UPDATED                                	STATUS  	CHART                      	APP VERSION
+cert-manager   	cert-manager	1       	2026-12-10 13:14:18.787707258 +0100 CET	deployed	cert-manager-v1.21.3       	v1.21.3    
+cluster-issuers	cert-manager	1       	2026-12-10 13:14:45.844732249 +0100 CET	deployed	cluster-issuers-0.1.0      	           
+cnpg           	cnpg-system 	1       	2026-12-10 13:14:19.241079524 +0100 CET	deployed	cloudnative-pg-0.29.2      	1.30.2     
+hr-api         	development 	9       	2026-12-10 14:56:25.9795124 +0100 CET  	deployed	hr-api-0.5.0               	0.5.0      
+hr-api         	production  	5       	2026-12-10 14:56:26.92849465 +0100 CET 	deployed	hr-api-0.5.0               	0.5.0      
+keycloak       	identity    	1       	2026-12-10 14:26:24.368921605 +0100 CET	deployed	keycloak-0.1.0             	26.8.2     
+kyverno        	kyverno     	1       	2026-12-10 14:04:01.194054427 +0100 CET	deployed	kyverno-3.10.0             	v1.20.0    
+traefik        	kube-system 	1       	2026-12-10 12:00:56.826349133 +0000 UTC	deployed	traefik-40.1.8+up40.1.0    	v3.7.1     
+traefik-crd    	kube-system 	1       	2026-12-10 12:00:44.110973076 +0000 UTC	deployed	traefik-crd-40.1.8+up40.1.0	v3.7.1     
+vault          	security    	1       	2026-12-10 14:39:07.392404968 +0100 CET	deployed	vault-0.35.0               	2.2.2      
+
+== workloads (all namespaces)
+NAMESPACE      NAME                                            READY   UP-TO-DATE   AVAILABLE   AGE
+cert-manager   deployment.apps/cert-manager                    1/1     1            1           156m
+cert-manager   deployment.apps/cert-manager-cainjector         1/1     1            1           156m
+cert-manager   deployment.apps/cert-manager-webhook            1/1     1            1           156m
+cnpg-system    deployment.apps/cnpg-cloudnative-pg             1/1     1            1           156m
+development    deployment.apps/hr-api                          1/1     1            1           152m
+identity       deployment.apps/keycloak                        1/1     1            1           84m
+kube-system    deployment.apps/coredns                         1/1     1            1           170m
+kube-system    deployment.apps/local-path-provisioner          1/1     1            1           170m
+kube-system    deployment.apps/metrics-server                  1/1     1            1           170m
+kube-system    deployment.apps/traefik                         1/1     1            1           170m
+kyverno        deployment.apps/kyverno-admission-controller    1/1     1            1           106m
+kyverno        deployment.apps/kyverno-background-controller   1/1     1            1           106m
+kyverno        deployment.apps/kyverno-cleanup-controller      1/1     1            1           106m
+kyverno        deployment.apps/kyverno-reports-controller      1/1     1            1           106m
+production     deployment.apps/hr-api                          2/2     2            2           142m
+security       deployment.apps/vault-agent-injector            1/1     1            1           72m
+
+NAMESPACE   NAME                     READY   AGE
+security    statefulset.apps/vault   1/1     72m
+
+NAMESPACE     NAME                                    DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE
+kube-system   daemonset.apps/svclb-traefik-b9d59e98   3         3         3       3            3           <none>          170m
+
+NAMESPACE     NAME                                     AGE    INSTANCES   READY   STATUS                     PRIMARY
+development   cluster.postgresql.cnpg.io/hr-db         152m   1           1       Cluster in healthy state   hr-db-1
+identity      cluster.postgresql.cnpg.io/keycloak-db   84m    1           1       Cluster in healthy state   keycloak-db-1
+production    cluster.postgresql.cnpg.io/hr-db         142m   1           1       Cluster in healthy state   hr-db-1
+
+== pods per namespace
+      3 cert-manager
+      1 cnpg-system
+      2 development
+      2 identity
+      9 kube-system
+      4 kyverno
+      3 production
+      2 security
+
+== services
+30
+
+== kyverno policies
+NAME                                                                AGE    READY
+validatingpolicy.policies.kyverno.io/disallow-latest-tag            106m   true
+validatingpolicy.policies.kyverno.io/disallow-privileged-and-host   106m   true
+validatingpolicy.policies.kyverno.io/require-labels                 106m   true
+validatingpolicy.policies.kyverno.io/require-pod-hardening          106m   true
+validatingpolicy.policies.kyverno.io/require-requests-limits        106m   true
+validatingpolicy.policies.kyverno.io/restrict-image-registries      106m   true
+validatingpolicy.policies.kyverno.io/restrict-secret-references     51m    true
+
+NAME                                                         AGE
+generatingpolicy.policies.kyverno.io/generate-default-deny   106m
+
+== memory
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k3d-sentinel-agent-0    94m          0%       1199Mi          28%         
+k3d-sentinel-agent-1    66m          0%       1471Mi          35%         
+k3d-sentinel-server-0   140m         1%       2550Mi          81%         
+NAME                    MEM USAGE / LIMIT
+k3d-sentinel-serverlb   12.81MiB / 19.53GiB
+k3d-sentinel-agent-1    1.435GiB / 4GiB
+k3d-sentinel-agent-0    1.176GiB / 4GiB
+k3d-sentinel-server-0   2.511GiB / 3GiB
