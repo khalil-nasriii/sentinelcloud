@@ -10,6 +10,10 @@ RUN python -m venv /venv
 COPY requirements.txt /tmp/requirements.txt
 RUN /venv/bin/pip install -r /tmp/requirements.txt
 
+# Same dependencies minus the installer: pip/setuptools are not needed at runtime (Trivy flagged setuptools).
+FROM builder AS venv-clean
+RUN /venv/bin/pip uninstall -y pip setuptools
+
 FROM builder AS test
 COPY requirements-dev.txt /tmp/requirements-dev.txt
 RUN /venv/bin/pip install -r /tmp/requirements-dev.txt
@@ -24,8 +28,9 @@ LABEL org.opencontainers.image.title="sentinelcloud-hr-api" \
 ENV PATH=/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
-COPY --from=builder /venv /venv
+RUN python -m pip uninstall -y pip setuptools \
+ && groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
+COPY --from=venv-clean /venv /venv
 WORKDIR /srv
 COPY --chown=root:root app ./app
 COPY --chown=root:root migrations ./migrations
