@@ -28,7 +28,7 @@ check "plain HTTP has no route (port 8080)"   404 "$(curl -s -o /dev/null -w '%{
 
 echo "== authentication"
 check "no token -> 401"                       401 "$(code "$BASE/api/v1/me")"
-check "garbage token -> 401"                  401 "$(code -H 'Authorization: Bearer abc.def.ghi' "$BASE/api/v1/me")"
+check "garbage token -> 401"                  401 "$(code -H 'Authorization: Bearer abc.def.ghi' "$BASE/api/v1/me")"  # gitleaks:allow (deliberately invalid token)
 
 echo "== role matrix: admin-only audit log"
 check "employee -> /admin/audit-log 403"      403 "$(code -H "Authorization: Bearer $ALICE" "$BASE/api/v1/admin/audit-log")"
