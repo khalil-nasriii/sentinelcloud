@@ -1,0 +1,46 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Restrict image registries for application namespaces
+    policies.kyverno.io/category: Supply Chain
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Application namespaces may only run images from our own registries (the k3d registry, and from M6
+      GHCR under our own account) plus the pinned CloudNativePG PostgreSQL images. This blocks a
+      typosquatted or attacker-controlled public image. The GHCR owner is a parameter:
+      `make policies GHCR_OWNER=<github-user>` replaces "sentinelcloud-owner".
+spec:
+  validationActions: [Deny]   # `make policies MODE=Audit` renders [Audit]
+  evaluation:
+    background: { enabled: true }
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: app-namespaces-only
+      expression: object.metadata.namespace in ["production", "development"]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+    - name: runContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+    - name: allowedPrefixes
+      expression: >-
+        ["sentinel-registry:5000/", "127.0.0.1:5001/", "ghcr.io/sentinelcloud-owner/", "ghcr.io/cloudnative-pg/"]
+    - name: disallowed
+      expression: >-
+        variables.allContainers.filter(c, !variables.allowedPrefixes.exists(p, c.image.startsWith(p))).map(c, c.image)
+  validations:
+    - expression: size(variables.disallowed) == 0
+      messageExpression: >-
+        "Image registry not allowed in " + object.metadata.namespace + ": " + variables.disallowed.join(", ") +
+        ". Allowed prefixes: " + variables.allowedPrefixes.join(", ")

@@ -1,0 +1,18 @@
+kubectl kustomize kubernetes/policies \
+  | ACTION=Audit yq '(select(.kind == "ValidatingPolicy") | .spec.validationActions) = [strenv(ACTION)]' \
+  | sed -e 's#ghcr.io/sentinelcloud-owner/#ghcr.io/sentinelcloud-owner/#g' \
+  | kubectl apply -f -
+generatingpolicy.policies.kyverno.io/generate-default-deny unchanged
+validatingpolicy.policies.kyverno.io/disallow-latest-tag configured
+validatingpolicy.policies.kyverno.io/disallow-privileged-and-host configured
+validatingpolicy.policies.kyverno.io/require-labels configured
+validatingpolicy.policies.kyverno.io/require-pod-hardening configured
+validatingpolicy.policies.kyverno.io/require-requests-limits configured
+validatingpolicy.policies.kyverno.io/restrict-image-registries configured
+POLICY                         ACTIONS   READY
+disallow-latest-tag            [Audit]   true
+disallow-privileged-and-host   [Audit]   true
+require-labels                 [Audit]   true
+require-pod-hardening          [Audit]   true
+require-requests-limits        [Audit]   true
+restrict-image-registries      [Audit]   true

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: good
+  namespace: production
+  labels: { app.kubernetes.io/name: hr-api, app.kubernetes.io/part-of: sentinelcloud }
+spec:
+  securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+  containers:
+    - name: app
+      image: sentinel-registry:5000/hr-api:f1cc756c86ec
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-no-resources, namespace: security }
+spec:
+  containers: [{ name: c, image: alpine:3.22 }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-no-memory-limit, namespace: security }
+spec:
+  containers: [{ name: c, image: alpine:3.22, resources: { requests: { cpu: 10m, memory: 16Mi } } }]

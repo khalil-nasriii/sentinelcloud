@@ -1,0 +1,61 @@
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: generate-default-deny
+  annotations:
+    policies.kyverno.io/title: Default-deny networking for every new namespace
+    policies.kyverno.io/category: Multi-Tenancy
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/description: >-
+      A namespace created by hand (or by a tool) starts closed: no traffic in or out except DNS. The five
+      SentinelCloud namespaces get the same policies from OpenTofu, so they, the system namespaces and the
+      platform operator namespaces are excluded here. With synchronize, a generated policy that is deleted
+      or edited is put back.
+spec:
+  evaluation:
+    synchronize: { enabled: true }
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: not-platform-namespaces
+      expression: >-
+        !(object.metadata.name in ["kube-system", "kube-public", "kube-node-lease", "default", "kyverno",
+          "cert-manager", "cnpg-system"]) &&
+        object.metadata.?labels["app.kubernetes.io/part-of"].orValue("") != "sentinelcloud"
+  variables:
+    - name: nsName
+      expression: object.metadata.name
+    - name: downstream
+      expression: >-
+        [
+          {
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "kind": dyn("NetworkPolicy"),
+            "metadata": dyn({"name": "default-deny-all", "namespace": string(variables.nsName),
+                             "labels": {"app.kubernetes.io/managed-by": "kyverno"}}),
+            "spec": dyn({"podSelector": dyn({}), "policyTypes": dyn(["Ingress", "Egress"])})
+          },
+          {
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "kind": dyn("NetworkPolicy"),
+            "metadata": dyn({"name": "allow-dns-egress", "namespace": string(variables.nsName),
+                             "labels": {"app.kubernetes.io/managed-by": "kyverno"}}),
+            "spec": dyn({
+              "podSelector": dyn({}),
+              "policyTypes": dyn(["Egress"]),
+              "egress": dyn([{
+                "to": [{
+                  "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
+                  "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}
+                }],
+                "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]
+              }])
+            })
+          }
+        ]
+  generate:
+    - expression: generator.Apply(variables.nsName, variables.downstream)

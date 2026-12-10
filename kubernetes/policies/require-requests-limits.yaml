@@ -1,0 +1,46 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-requests-limits
+  annotations:
+    policies.kyverno.io/title: Require CPU/memory requests and a memory limit
+    policies.kyverno.io/category: Resource Management
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/description: >-
+      Requests let the scheduler place pods safely. A memory limit stops one pod from exhausting the node
+      (the whole lab shares 20 GB). CPU limits are deliberately not required: they cause throttling, and CPU
+      requests plus the namespace quota already bound usage. In namespaces with a LimitRange, defaults are
+      filled in before admission webhooks run, so this policy mainly protects namespaces without one, and runs in CI.
+spec:
+  validationActions: [Deny]   # `make policies MODE=Audit` renders [Audit]
+  evaluation:
+    background: { enabled: true }
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:   # kube-system/kyverno are also excluded at the webhook; repeated here for background scans
+    - name: not-system-namespaces
+      expression: >-
+        !(object.metadata.namespace in ["kube-system", "kube-public", "kube-node-lease", "kyverno"])
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+    - name: runContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.runContainers.all(c,
+          c.?resources.?requests.?cpu.hasValue() &&
+          c.?resources.?requests.?memory.hasValue() &&
+          c.?resources.?limits.?memory.hasValue())
+      messageExpression: >-
+        "Every container needs resources.requests.cpu, requests.memory and limits.memory. Missing in: " +
+        variables.runContainers.filter(c, !(c.?resources.?requests.?cpu.hasValue() &&
+          c.?resources.?requests.?memory.hasValue() && c.?resources.?limits.?memory.hasValue())).map(c, c.name).join(", ")

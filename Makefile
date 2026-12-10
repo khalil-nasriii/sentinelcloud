@@ -11,7 +11,7 @@ STAGE20      := infrastructure/opentofu/20-platform
 .PHONY: help bootstrap doctor up down start destroy status fmt validate plan
 
 help: ## List targets
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 bootstrap: ## Install the pinned toolchain with Ansible (asks for your sudo password)
 	cd infrastructure/ansible && ansible-playbook site.yml -K -e workstation_user=$$USER
@@ -107,3 +107,30 @@ ca: ## Export the lab root CA certificate to ~/.sentinelcloud/sentinel-root-ca.c
 	@mkdir -p $(HOME)/.sentinelcloud
 	kubectl -n cert-manager get secret sentinel-root-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > $(HOME)/.sentinelcloud/sentinel-root-ca.crt
 	@openssl x509 -in $(HOME)/.sentinelcloud/sentinel-root-ca.crt -noout -subject -enddate
+
+# ---------------------------------------------------------------- Security baseline (M4)
+POLICY_DIR   := kubernetes/policies
+MODE         ?= Enforce          # Audit | Enforce
+GHCR_OWNER   ?= sentinelcloud-owner
+
+.PHONY: policies test-policies test-netpol test-rbac personas
+
+policies: ## Apply Kyverno policies: make policies MODE=Audit|Enforce [GHCR_OWNER=<github-user>]
+	@case "$(strip $(MODE))" in Audit|Enforce) ;; *) echo "MODE must be Audit or Enforce"; exit 1;; esac
+	kubectl kustomize $(POLICY_DIR) \
+	  | ACTION=$(if $(filter Audit,$(strip $(MODE))),Audit,Deny) yq '(select(.kind == "ValidatingPolicy") | .spec.validationActions) = [strenv(ACTION)]' \
+	  | sed -e 's#ghcr.io/sentinelcloud-owner/#ghcr.io/$(strip $(GHCR_OWNER))/#g' \
+	  | kubectl apply -f -
+	@kubectl get validatingpolicies -o custom-columns=POLICY:.metadata.name,ACTIONS:.spec.validationActions,READY:.status.conditionStatus.ready
+
+test-policies: ## Offline policy unit tests (kyverno test), the same command CI runs
+	kyverno test $(POLICY_DIR)/tests
+
+test-netpol: ## Live NetworkPolicy tests (lateral movement, egress, DNS, positive controls)
+	tests/m4/netpol.sh
+
+personas: ## Issue lab client certificates and kubeconfigs (~/.sentinelcloud/personas, 7-day validity)
+	scripts/personas.sh
+
+test-rbac: ## kubectl auth can-i matrix for every persona and the app ServiceAccounts
+	tests/m4/rbac-matrix.sh

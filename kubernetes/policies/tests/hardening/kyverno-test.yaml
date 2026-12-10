@@ -1,0 +1,9 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata: { name: require-pod-hardening }
+policies: [../../require-pod-hardening.yaml]
+resources: [resources.yaml]
+results:
+  - { isValidatingPolicy: true, policy: require-pod-hardening, kind: Pod, resources: [good], result: pass }
+  - { isValidatingPolicy: true, policy: require-pod-hardening, kind: Pod, resources: [bad-root, bad-writable-fs, bad-no-drop], result: fail }
+  - { isValidatingPolicy: true, policy: require-pod-hardening, kind: Pod, resources: [other-namespace-not-checked], result: skip }

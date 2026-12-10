@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: good
+  namespace: production
+  labels: { app.kubernetes.io/name: hr-api, app.kubernetes.io/part-of: sentinelcloud }
+spec:
+  securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+  containers:
+    - name: app
+      image: sentinel-registry:5000/hr-api:f1cc756c86ec
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-root, namespace: production }
+spec:
+  containers:
+    - name: c
+      image: sentinel-registry:5000/hr-api:abc
+      securityContext: { readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-writable-fs, namespace: development }
+spec:
+  securityContext: { runAsNonRoot: true }
+  containers:
+    - name: c
+      image: sentinel-registry:5000/hr-api:abc
+      securityContext: { capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-no-drop, namespace: development }
+spec:
+  securityContext: { runAsNonRoot: true }
+  containers:
+    - name: c
+      image: sentinel-registry:5000/hr-api:abc
+      securityContext: { readOnlyRootFilesystem: true }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: other-namespace-not-checked, namespace: monitoring }
+spec:
+  containers: [{ name: c, image: alpine:3.22 }]

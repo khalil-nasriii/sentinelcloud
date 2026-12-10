@@ -1,0 +1,30 @@
+== Kyverno alone (namespace without PSA enforcement)
+PASS  privileged pod -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-privileged-and-host" denied the request: Policy disallow-privileged-and-host failed: Privileged containers are not allowed (securityContext.privileged must be false or unset).
+PASS  hostNetwork pod -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-privileged-and-host" denied the request: Policy disallow-privileged-and-host failed: hostNetwork, hostPID and hostIPC are not allowed.
+PASS  hostPath volume -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-privileged-and-host" denied the request: Policy disallow-privileged-and-host failed: hostPath volumes are not allowed.
+PASS  pod without requests/limits -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-require-requests-limits" denied the request: Policy require-requests-limits failed: Every container needs resources.requests.cpu, requests.memory and limits.memory. Missing in: c
+PASS  docker.io/nginx:latest -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-latest-tag" denied the request: Policy disallow-latest-tag failed: Image uses the mutable :latest tag: docker.io/library/nginx:latest
+== production / development (PSA restricted + Kyverno)
+PASS  sentinel-registry ...:latest in development -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-latest-tag" denied the request: Policy disallow-latest-tag failed: Image uses the mutable :latest tag: sentinel-registry:5000/hr-api:latest
+PASS  docker.io/nginx:1.29 in production -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-restrict-image-registries" denied the request: Policy restrict-image-registries failed: Image registry not allowed in production: docker.io/library/nginx:1.29. Allowed prefixes: sentinel-registry:5000/, 127.0.0.1:5001/, ghcr.io/sentinelcloud-owner/, ghcr.io/cloudnative-pg/
+PASS  writable root filesystem in production -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-require-pod-hardening" denied the request: Policy require-pod-hardening failed: Every container must set securityContext.readOnlyRootFilesystem true (mount an emptyDir for scratch space).
+PASS  no ownership labels in production -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-require-labels" denied the request: Policy require-labels failed: Labels app.kubernetes.io/name and app.kubernetes.io/part-of are required.
+PASS  Deployment with :latest (autogen rule) -> denied
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-latest-tag" denied the request: Policy disallow-latest-tag failed: Image uses the mutable :latest tag: sentinel-registry:5000/hr-api:latest
+PASS  no resources in development (LimitRange fills defaults first) -> admitted
+      pod/defaults created (server dry run)
+PASS  compliant pod in production -> admitted
+      pod/compliant created (server dry run)
+== a real compliant pod is created and becomes Ready
+Warning: Detected changes to resource compliant-real which is currently being deleted.
+pod/compliant-real condition met
+SUMMARY: 12 passed, 0 failed

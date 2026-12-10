@@ -1,0 +1,8 @@
+validatingpolicy.policies.kyverno.io/restrict-image-registries configured
+POLICY                         ACTIONS   READY
+disallow-latest-tag            [Deny]    true
+disallow-privileged-and-host   [Deny]    true
+require-labels                 [Deny]    true
+require-pod-hardening          [Deny]    true
+require-requests-limits        [Deny]    true
+restrict-image-registries      [Deny]    true

@@ -1,0 +1,35 @@
+prod hr-db-1 part-of=sentinelcloud
+namespace/policy-audit-check created
+== generated NetworkPolicies in a brand-new namespace
+NAME               MANAGED
+allow-dns-egress   kyverno
+default-deny-all   kyverno
+== synchronize: delete the generated default-deny and see it come back
+networkpolicy.networking.k8s.io "default-deny-all" deleted from policy-audit-check namespace
+default-deny-all   <none>   8s
+== Audit mode: a non-compliant pod is admitted but reported
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail-finegrained-require-requests-limits" denied the request: Policy require-requests-limits failed: Every container needs resources.requests.cpu, requests.memory and limits.memory. Missing in: audit-bad
+
+namespace "policy-audit-check" deleted
+kubectl kustomize kubernetes/policies \
+  | ACTION=Audit yq '(select(.kind == "ValidatingPolicy") | .spec.validationActions) = [strenv(ACTION)]' \
+  | sed -e 's#ghcr.io/sentinelcloud-owner/#ghcr.io/sentinelcloud-owner/#g' \
+  | kubectl apply -f -
+generatingpolicy.policies.kyverno.io/generate-default-deny unchanged
+validatingpolicy.policies.kyverno.io/disallow-latest-tag configured
+validatingpolicy.policies.kyverno.io/disallow-privileged-and-host configured
+validatingpolicy.policies.kyverno.io/require-labels configured
+validatingpolicy.policies.kyverno.io/require-pod-hardening configured
+validatingpolicy.policies.kyverno.io/require-requests-limits configured
+validatingpolicy.policies.kyverno.io/restrict-image-registries configured
+POLICY                         ACTIONS   READY
+disallow-latest-tag            [Audit]   true
+disallow-privileged-and-host   [Audit]   true
+require-labels                 [Audit]   true
+require-pod-hardening          [Audit]   true
+require-requests-limits        [Audit]   true
+restrict-image-registries      [Audit]   true
+pod/audit-bad created
+FAIL disallow-latest-tag: Image uses the mutable :latest tag: nginx:latest
+FAIL require-requests-limits: Every container needs resources.requests.cpu, requests.memory and limits.memory. Missing in: audit-bad
+namespace "policy-audit-check" deleted

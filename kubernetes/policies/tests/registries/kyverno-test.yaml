@@ -1,0 +1,8 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata: { name: restrict-image-registries }
+policies: [../../restrict-image-registries.yaml]
+resources: [resources.yaml]
+results:
+  - { isValidatingPolicy: true, policy: restrict-image-registries, kind: Pod, resources: [ok-k3d, ok-local, ok-ghcr-own, ok-cnpg], result: pass }
+  - { isValidatingPolicy: true, policy: restrict-image-registries, kind: Pod, resources: [bad-dockerhub, bad-short-name, bad-ghcr-other, bad-lookalike, bad-init-container], result: fail }

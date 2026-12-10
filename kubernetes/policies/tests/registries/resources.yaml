@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: Pod
+metadata: { name: ok-k3d, namespace: production }
+spec:
+  containers: [{ name: c, image: "sentinel-registry:5000/hr-api:abc" }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: ok-local, namespace: development }
+spec:
+  containers: [{ name: c, image: "127.0.0.1:5001/hr-api:abc" }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: ok-ghcr-own, namespace: production }
+spec:
+  containers: [{ name: c, image: "ghcr.io/sentinelcloud-owner/hr-api:abc" }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: ok-cnpg, namespace: production }
+spec:
+  containers: [{ name: c, image: "ghcr.io/cloudnative-pg/postgresql:18.7" }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-dockerhub, namespace: production }
+spec:
+  containers: [{ name: c, image: "docker.io/library/nginx:1.29" }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-short-name, namespace: development }
+spec:
+  containers: [{ name: c, image: "nginx:1.29" }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-ghcr-other, namespace: production }
+spec:
+  containers: [{ name: c, image: "ghcr.io/someone-else/tool:1.0" }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-lookalike, namespace: production }
+spec:
+  containers: [{ name: c, image: "sentinel-registry.evil.io/hr-api:abc" }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-init-container, namespace: production }
+spec:
+  initContainers: [{ name: i, image: "docker.io/library/busybox:1.37" }]
+  containers: [{ name: c, image: "sentinel-registry:5000/hr-api:abc" }]

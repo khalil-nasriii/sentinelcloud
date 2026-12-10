@@ -1,0 +1,8 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata: { name: disallow-latest-tag }
+policies: [../../disallow-latest-tag.yaml]
+resources: [resources.yaml]
+results:
+  - { isValidatingPolicy: true, policy: disallow-latest-tag, kind: Pod, resources: [ok-tag, ok-digest, ok-tag-and-digest], result: pass }
+  - { isValidatingPolicy: true, policy: disallow-latest-tag, kind: Pod, resources: [bad-untagged, bad-port-no-tag, bad-latest, bad-latest-registry], result: fail }

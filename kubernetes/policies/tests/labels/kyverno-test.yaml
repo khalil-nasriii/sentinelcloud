@@ -1,0 +1,9 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata: { name: require-labels }
+policies: [../../require-labels.yaml]
+resources: [resources.yaml]
+results:
+  - { isValidatingPolicy: true, policy: require-labels, kind: Pod, resources: [good], result: pass }
+  - { isValidatingPolicy: true, policy: require-labels, kind: Pod, resources: [bad-no-labels, bad-missing-part-of], result: fail }
+  - { isValidatingPolicy: true, policy: require-labels, kind: Deployment, resources: [bad-deployment], result: fail }

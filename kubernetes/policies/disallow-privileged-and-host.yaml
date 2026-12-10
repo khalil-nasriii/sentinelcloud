@@ -1,0 +1,45 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-privileged-and-host
+  annotations:
+    policies.kyverno.io/title: Disallow privileged containers and host access
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      A privileged container, a host namespace, a hostPath volume or an added Linux capability can be used
+      to escape to the node. Applies to every namespace (including platform namespaces where PSA only enforces
+      "baseline"). Future node agents (Falco, Tetragon) get a named PolicyException, never a blanket exclusion.
+spec:
+  validationActions: [Deny]   # `make policies MODE=Audit` renders [Audit]
+  evaluation:
+    background: { enabled: true }
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:   # kube-system/kyverno are also excluded at the webhook; repeated here for background scans
+    - name: not-system-namespaces
+      expression: >-
+        !(object.metadata.namespace in ["kube-system", "kube-public", "kube-node-lease", "kyverno"])
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+    - name: runContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: variables.allContainers.all(c, !c.?securityContext.?privileged.orValue(false))
+      message: Privileged containers are not allowed (securityContext.privileged must be false or unset).
+    - expression: >-
+        !object.spec.?hostNetwork.orValue(false) && !object.spec.?hostPID.orValue(false) && !object.spec.?hostIPC.orValue(false)
+      message: hostNetwork, hostPID and hostIPC are not allowed.
+    - expression: object.spec.?volumes.orValue([]).all(v, !has(v.hostPath))
+      message: hostPath volumes are not allowed.
+    - expression: variables.allContainers.all(c, size(c.?securityContext.?capabilities.?add.orValue([])) == 0)
+      message: Adding Linux capabilities is not allowed (securityContext.capabilities.add must be empty).

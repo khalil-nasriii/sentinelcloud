@@ -1,0 +1,8 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata: { name: disallow-privileged-and-host }
+policies: [../../disallow-privileged-and-host.yaml]
+resources: [resources.yaml]
+results:
+  - { isValidatingPolicy: true, policy: disallow-privileged-and-host, kind: Pod, resources: [good], result: pass }
+  - { isValidatingPolicy: true, policy: disallow-privileged-and-host, kind: Pod, resources: [bad-privileged, bad-hostnetwork, bad-hostpid, bad-hostpath, bad-cap-add], result: fail }

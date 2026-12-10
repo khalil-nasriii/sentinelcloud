@@ -1,0 +1,49 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-latest-tag
+  annotations:
+    policies.kyverno.io/title: Disallow untagged and :latest images
+    policies.kyverno.io/category: Supply Chain
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/description: >-
+      ":latest" and untagged images are mutable: what runs can change without any change in Git, and a rollback
+      may not restore the old code. A pinned tag or a digest is required. A registry port such as
+      "registry:5000/app" is not mistaken for a tag.
+spec:
+  validationActions: [Deny]   # `make policies MODE=Audit` renders [Audit]
+  evaluation:
+    background: { enabled: true }
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:   # kube-system/kyverno are also excluded at the webhook; repeated here for background scans
+    - name: not-system-namespaces
+      expression: >-
+        !(object.metadata.namespace in ["kube-system", "kube-public", "kube-node-lease", "kyverno"])
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+    - name: runContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+    - name: unpinned
+      expression: >-
+        variables.allContainers.filter(c, !c.image.matches('@sha256:[a-f0-9]{64}$') &&
+          !c.image.matches('^(.+/)?[^/:]+:[^/:@]+$')).map(c, c.image)
+    - name: latest
+      expression: >-
+        variables.allContainers.filter(c, c.image.matches(':latest(@sha256:[a-f0-9]{64})?$')).map(c, c.image)
+  validations:
+    - expression: size(variables.unpinned) == 0
+      messageExpression: >-
+        "Image has no tag or digest, pin a version (:1.2.3 or @sha256:...): " + variables.unpinned.join(", ")
+    - expression: size(variables.latest) == 0
+      messageExpression: >-
+        "Image uses the mutable :latest tag: " + variables.latest.join(", ")

@@ -1,0 +1,12 @@
+# Applied by `make policies` (MODE=Audit or MODE=Enforce, default Enforce).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - disallow-privileged-and-host.yaml
+  - require-pod-hardening.yaml
+  - require-requests-limits.yaml
+  - disallow-latest-tag.yaml
+  - restrict-image-registries.yaml
+  - require-labels.yaml
+  - generate-default-deny.yaml
+# stubs/verify-image-signatures.yaml is deliberately NOT applied: image signing arrives with CI (M6/M7).

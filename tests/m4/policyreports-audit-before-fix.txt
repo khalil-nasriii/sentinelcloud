@@ -1,0 +1,13 @@
+NAME                           READY   MSG
+disallow-latest-tag            true    skip generating ValidatingAdmissionPolicy: not enabled.
+disallow-privileged-and-host   true    skip generating ValidatingAdmissionPolicy: not enabled.
+require-labels                 true    skip generating ValidatingAdmissionPolicy: not enabled.
+require-pod-hardening          true    skip generating ValidatingAdmissionPolicy: not enabled.
+require-requests-limits        true    skip generating ValidatingAdmissionPolicy: not enabled.
+restrict-image-registries      true    skip generating ValidatingAdmissionPolicy: not enabled.
+== PolicyReport summary per namespace
+cert-manager: pass=9 fail=0 warn=0 error=0 skip=0
+cnpg-system: pass=3 fail=0 warn=0 error=0 skip=0
+development: pass=12 fail=0 warn=0 error=0 skip=0
+production: pass=18 fail=0 warn=0 error=0 skip=0
+== FAIL details
