@@ -1,0 +1,78 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+# hr-api: only the ingress controller may connect, and the API may only reach its own database.
+# DNS egress and the namespace-wide default deny come from the namespace baseline (OpenTofu stage 10).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "hr.name" . }}
+  labels: {{- include "hr.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "hr.selector" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ $np.ingressController.namespace }} }
+          podSelector:
+            matchLabels: {{- toYaml $np.ingressController.podLabels | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 8000 }
+    # M8 placeholder: Prometheus in "monitoring" scraping /metrics on 8000.
+    # - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
+    #   ports: [{ protocol: TCP, port: 8000 }]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { cnpg.io/cluster: {{ include "hr.db" . }} }
+      ports:
+        - { protocol: TCP, port: 5432 }
+---
+# hr-db: PostgreSQL instances and the CNPG bootstrap jobs (all carry cnpg.io/cluster).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "hr.db" . }}
+  labels: {{- include "hr.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: { cnpg.io/cluster: {{ include "hr.db" . }} }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "hr.selector" . | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 5432 }
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ $np.databaseOperator.namespace }} }
+          podSelector:
+            matchLabels: {{- toYaml $np.databaseOperator.podLabels | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 8000 }
+        - { protocol: TCP, port: 5432 }
+    - from:   # replication and status between instances of the same cluster
+        - podSelector:
+            matchLabels: { cnpg.io/cluster: {{ include "hr.db" . }} }
+      ports:
+        - { protocol: TCP, port: 5432 }
+        - { protocol: TCP, port: 8000 }
+    # M8 placeholder: Prometheus scraping the PostgreSQL exporter on 9187.
+  egress:
+    - to:
+        {{- range $np.apiServer.cidrs }}
+        - ipBlock: { cidr: {{ . }} }
+        {{- end }}
+      ports:
+        {{- range $np.apiServer.ports }}
+        - { protocol: TCP, port: {{ . }} }
+        {{- end }}
+    - to:
+        - podSelector:
+            matchLabels: { cnpg.io/cluster: {{ include "hr.db" . }} }
+      ports:
+        - { protocol: TCP, port: 5432 }
+        - { protocol: TCP, port: 8000 }
+{{- end }}

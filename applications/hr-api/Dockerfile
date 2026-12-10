@@ -37,5 +37,8 @@ COPY --chown=root:root migrations ./migrations
 COPY --chown=root:root alembic.ini ./
 USER 10001:10001
 EXPOSE 8000
-# No shell form, so signals reach uvicorn directly. Proxy headers are trusted only from the in-cluster ingress.
-ENTRYPOINT ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# X-Forwarded-* headers are trusted only from FORWARDED_ALLOW_IPS (read by uvicorn). The image default trusts
+# nobody but localhost; the Helm chart sets the pod network, and a NetworkPolicy lets only Traefik connect.
+ENV FORWARDED_ALLOW_IPS=127.0.0.1
+# No shell form, so signals reach uvicorn directly.
+ENTRYPOINT ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--proxy-headers"]

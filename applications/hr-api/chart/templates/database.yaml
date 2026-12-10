@@ -13,6 +13,11 @@ spec:
   # for them to close (measured: a primary restart took 196 s). After this many seconds CNPG switches to a fast shutdown.
   smartShutdownTimeout: {{ .Values.database.smartShutdownTimeout }}
   enableSuperuserAccess: false
+  # Propagated to every pod/job CNPG creates, so they satisfy the label policy (M4).
+  inheritedMetadata:
+    labels:
+      app.kubernetes.io/part-of: sentinelcloud
+      sentinelcloud.io/env: {{ .Values.env }}
   bootstrap:
     initdb:
       database: app

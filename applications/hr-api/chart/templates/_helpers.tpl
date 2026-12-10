@@ -27,6 +27,8 @@ seccompProfile:
   type: RuntimeDefault
 {{- end -}}
 {{- define "hr.env" -}}
+- name: FORWARDED_ALLOW_IPS   # trust X-Forwarded-For only from these peers (Traefik lives in the pod network)
+  value: {{ .Values.proxy.trustedCIDRs | quote }}
 - name: HR_ENV
   value: {{ .Values.env | quote }}
 - name: HR_AUTH_MODE

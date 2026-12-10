@@ -27,6 +27,23 @@ ingress:
   clusterIssuer: sentinel-ca
   paths: [/api, /healthz, /readyz]   # /metrics is deliberately NOT routed; Prometheus scrapes in-cluster
 
+proxy:
+  trustedCIDRs: "10.42.0.0/16"   # k3s pod network; only Traefik can reach the pods (see networkPolicy)
+
+# NetworkPolicies for this app. The namespace already denies all traffic except DNS (OpenTofu stage 10).
+networkPolicy:
+  enabled: true
+  ingressController:            # who may call the API
+    namespace: kube-system
+    podLabels: { app.kubernetes.io/name: traefik }
+  databaseOperator:             # CloudNativePG operator: status (8000) and PostgreSQL (5432)
+    namespace: cnpg-system
+    podLabels: { app.kubernetes.io/name: cloudnative-pg }
+  apiServer:                    # CNPG instance managers talk to the Kubernetes API
+    # Service VIP (443) and, after kube-proxy DNAT, the k3d node network (6443).
+    cidrs: ["10.43.0.1/32", "172.18.0.0/16"]
+    ports: [443, 6443]
+
 podDisruptionBudget:
   enabled: false
   minAvailable: 1
