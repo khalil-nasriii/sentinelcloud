@@ -68,6 +68,6 @@ Its private key stays inside the cluster. If you run `make destroy`, a new CA is
 
 ## Known temporary state
 - Database credentials live in the CNPG-generated Secret `hr-db-app`. They move to Vault (dynamic credentials) in M5.
-- No NetworkPolicies yet (M4). Uvicorn trusts `X-Forwarded-*` from any peer, which is safe only once M4
-  restricts pod ingress to Traefik.
+- ~~No NetworkPolicies; X-Forwarded-For trusted from any peer~~: fixed in M4. Only Traefik can connect,
+  and X-Forwarded-For is trusted only from the pod network (`proxy.trustedCIDRs`).
 - The audit `client` field shows the Traefik/svclb address, not the end-user IP.

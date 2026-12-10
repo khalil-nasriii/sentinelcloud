@@ -34,6 +34,7 @@ Every download is sha256-verified by Ansible before install.
 | Python base image | 3.14.11-slim-trixie | image digest sha256:4f5e968f... |
 | FastAPI / SQLAlchemy / psycopg / Alembic | 0.166.0 / 2.1.10 / 3.3.10 / 1.20.1 | requirements.txt (exact pins) |
 | PyJWT / pydantic / uvicorn | 2.15.1 / 2.14.4 / 0.56.0 | requirements.txt |
+| Kyverno (Helm) | chart 3.10.0 / v1.20.0 | chart version; CLI v1.20.0 matches |
 | eBPF gate images | Tetragon v1.8.0, Falco 0.45.2, Cilium v1.20.5 (bpftool only), alpine 3.22 | tags (test only) |
 
 The HR image is tagged with the last commit that changed the image sources (`git log -1 -- applications/hr-api`,
