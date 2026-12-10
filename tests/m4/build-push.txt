@@ -1,0 +1,550 @@
+docker build --target test -t hr-api:test applications/hr-api
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.13kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 ...
+
+#3 [auth] docker/dockerfile:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.9s
+
+#4 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#5 ...
+
+#6 [auth] library/python:pull token for registry-1.docker.io
+#6 DONE 0.0s
+
+#5 [internal] load metadata for docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#5 DONE 0.7s
+
+#7 [internal] load .dockerignore
+#7 transferring context: 107B done
+#7 DONE 0.0s
+
+#8 [builder 1/4] FROM docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#8 resolve docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 0.0s done
+#8 DONE 0.0s
+
+#9 [internal] load build context
+#9 transferring context: 15.93kB done
+#9 DONE 0.0s
+
+#10 [builder 3/4] COPY requirements.txt /tmp/requirements.txt
+#10 CACHED
+
+#11 [test 1/5] COPY requirements-dev.txt /tmp/requirements-dev.txt
+#11 CACHED
+
+#12 [builder 2/4] RUN python -m venv /venv
+#12 CACHED
+
+#13 [test 2/5] RUN /venv/bin/pip install -r /tmp/requirements-dev.txt
+#13 CACHED
+
+#14 [builder 4/4] RUN /venv/bin/pip install -r /tmp/requirements.txt
+#14 CACHED
+
+#15 [test 3/5] WORKDIR /src
+#15 CACHED
+
+#16 [test 4/5] COPY . .
+#16 DONE 0.0s
+
+#17 [test 5/5] RUN /venv/bin/ruff check app tools tests && /venv/bin/pytest -p no:cacheprovider
+#17 0.174 All checks passed!
+#17 1.900 .............................                                            [100%]
+#17 7.064 =============================== warnings summary ===============================
+#17 7.064 ../venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+#17 7.064   /venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+#17 7.064     from starlette.testclient import TestClient as TestClient  # noqa
+#17 7.064 
+#17 7.064 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+#17 7.064 ==================================== PASSES ====================================
+#17 7.064 __________________________ test_health_ready_metrics ___________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:15.793+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:15.806+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/healthz \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:15.810+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/readyz \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:15.814+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/metrics \"HTTP/1.1 200 OK\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/healthz "HTTP/1.1 200 OK"
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/readyz "HTTP/1.1 200 OK"
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/metrics "HTTP/1.1 200 OK"
+#17 7.064 ______________________________ test_no_token_401 _______________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:15.830+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:15.840+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "anonymous", "roles": [], "action": "authenticate", "resource": "/api/v1/me", "outcome": "denied", "request_id": "25eb98be65e44361b486fce46b3fa1d3", "reason": "missing bearer token", "status": 401, "client": "testclient", "method": "GET", "path": "/api/v1/me"}
+#17 7.064 {"ts": "2026-12-10T12:56:15.842+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "25eb98be65e44361b486fce46b3fa1d3", "method": "GET", "route": "/api/v1/me", "status": 401, "duration_ms": 8.3, "user": null}
+#17 7.064 {"ts": "2026-12-10T12:56:15.842+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/me \"HTTP/1.1 401 Unauthorized\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/me "HTTP/1.1 401 Unauthorized"
+#17 7.064 _____________________ test_token_signed_by_unknown_key_401 _____________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:15.857+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:15.995+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "anonymous", "roles": [], "action": "authenticate", "resource": "/api/v1/me", "outcome": "denied", "request_id": "a7ae513c91ee4b0f98a84c239bc16ad3", "reason": "invalid token: Signature verification failed", "status": 401, "client": "testclient", "method": "GET", "path": "/api/v1/me"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.000+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "a7ae513c91ee4b0f98a84c239bc16ad3", "method": "GET", "route": "/api/v1/me", "status": 401, "duration_ms": 12.3, "user": null}
+#17 7.064 {"ts": "2026-12-10T12:56:16.001+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/me \"HTTP/1.1 401 Unauthorized\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/me "HTTP/1.1 401 Unauthorized"
+#17 7.064 ____________________________ test_expired_token_401 ____________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.017+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.121+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "anonymous", "roles": [], "action": "authenticate", "resource": "/api/v1/me", "outcome": "denied", "request_id": "7f9b36ec5d6943a3a6181ec2ff198c1c", "reason": "invalid token: Signature has expired", "status": 401, "client": "testclient", "method": "GET", "path": "/api/v1/me"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.123+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "7f9b36ec5d6943a3a6181ec2ff198c1c", "method": "GET", "route": "/api/v1/me", "status": 401, "duration_ms": 8.7, "user": null}
+#17 7.064 {"ts": "2026-12-10T12:56:16.123+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/me \"HTTP/1.1 401 Unauthorized\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/me "HTTP/1.1 401 Unauthorized"
+#17 7.064 ___________________________ test_wrong_audience_401 ____________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.137+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.239+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "anonymous", "roles": [], "action": "authenticate", "resource": "/api/v1/me", "outcome": "denied", "request_id": "ad5438c231ac4965bbc962d41eba45fe", "reason": "invalid token: Audience doesn't match", "status": 401, "client": "testclient", "method": "GET", "path": "/api/v1/me"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.241+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "ad5438c231ac4965bbc962d41eba45fe", "method": "GET", "route": "/api/v1/me", "status": 401, "duration_ms": 7.6, "user": null}
+#17 7.064 {"ts": "2026-12-10T12:56:16.241+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/me \"HTTP/1.1 401 Unauthorized\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/me "HTTP/1.1 401 Unauthorized"
+#17 7.064 ____________________________ test_alg_none_rejected ____________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.258+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.267+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "anonymous", "roles": [], "action": "authenticate", "resource": "/api/v1/admin/audit-log", "outcome": "denied", "request_id": "d544646f983344ec9324ea21b5357335", "reason": "invalid token: The specified alg value is not allowed", "status": 401, "client": "testclient", "method": "GET", "path": "/api/v1/admin/audit-log"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.269+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "d544646f983344ec9324ea21b5357335", "method": "GET", "route": "/api/v1/admin/audit-log", "status": 401, "duration_ms": 7.6, "user": null}
+#17 7.064 {"ts": "2026-12-10T12:56:16.269+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/admin/audit-log \"HTTP/1.1 401 Unauthorized\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/admin/audit-log "HTTP/1.1 401 Unauthorized"
+#17 7.064 ________________________ test_unknown_roles_are_ignored ________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.285+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.392+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": [], "action": "audit.read", "resource": "/api/v1/admin/audit-log", "outcome": "denied", "request_id": "14496e8faa1d46a2bb36000e2e12bf2b", "reason": "requires one of ['hr-admin']", "status": 403, "client": "testclient", "method": "GET", "path": "/api/v1/admin/audit-log"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.393+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "14496e8faa1d46a2bb36000e2e12bf2b", "method": "GET", "route": "/api/v1/admin/audit-log", "status": 403, "duration_ms": 10.3, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.394+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/admin/audit-log \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/admin/audit-log "HTTP/1.1 403 Forbidden"
+#17 7.064 ____________________ test_admin_audit_log_matrix[who0-403] _____________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.410+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.519+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "audit.read", "resource": "/api/v1/admin/audit-log", "outcome": "denied", "request_id": "4a34a303aa5744a8ad48eeab7ba32364", "reason": "requires one of ['hr-admin']", "status": 403, "client": "testclient", "method": "GET", "path": "/api/v1/admin/audit-log"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.521+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "4a34a303aa5744a8ad48eeab7ba32364", "method": "GET", "route": "/api/v1/admin/audit-log", "status": 403, "duration_ms": 9.5, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.521+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/admin/audit-log \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/admin/audit-log "HTTP/1.1 403 Forbidden"
+#17 7.064 ____________________ test_admin_audit_log_matrix[who1-403] _____________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.536+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.641+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "bob.manager", "roles": ["employee", "manager"], "action": "audit.read", "resource": "/api/v1/admin/audit-log", "outcome": "denied", "request_id": "0734680a7162420d822ee8c12c2983fc", "reason": "requires one of ['hr-admin']", "status": 403, "client": "testclient", "method": "GET", "path": "/api/v1/admin/audit-log"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.642+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "0734680a7162420d822ee8c12c2983fc", "method": "GET", "route": "/api/v1/admin/audit-log", "status": 403, "duration_ms": 8.5, "user": "bob.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.643+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/admin/audit-log \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/admin/audit-log "HTTP/1.1 403 Forbidden"
+#17 7.064 ____________________ test_admin_audit_log_matrix[who2-200] _____________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.657+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.762+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "hr.admin", "roles": ["employee", "hr-admin"], "action": "audit.read", "resource": "audit_log", "outcome": "allowed", "request_id": "b6e293d4e9c74b66b55e48b31c796e83", "limit": 100, "client": "testclient", "method": "GET", "path": "/api/v1/admin/audit-log"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.763+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "b6e293d4e9c74b66b55e48b31c796e83", "method": "GET", "route": "/api/v1/admin/audit-log", "status": 200, "duration_ms": 10.4, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.764+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/admin/audit-log \"HTTP/1.1 200 OK\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/admin/audit-log "HTTP/1.1 200 OK"
+#17 7.064 _____________________ test_list_employees_matrix[who0-403] _____________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.780+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.887+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "employees.list", "resource": "/api/v1/employees", "outcome": "denied", "request_id": "9e35a49fbe77423c96cd2c59dc14f662", "reason": "employees may only read their own record", "status": 403, "client": "testclient", "method": "GET", "path": "/api/v1/employees"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.889+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "9e35a49fbe77423c96cd2c59dc14f662", "method": "GET", "route": "/api/v1/employees", "status": 403, "duration_ms": 10.2, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:16.889+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 403 Forbidden"
+#17 7.064 _____________________ test_list_employees_matrix[who1-200] _____________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:16.905+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.019+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "80923d3d731444ddb3036045f5a35302", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 15.7, "user": "bob.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.020+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 _____________________ test_list_employees_matrix[who2-200] _____________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.035+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.142+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "d4133926832344059f693a84629965ab", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 8.7, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.142+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 ___________________________ test_me_shows_own_salary ___________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.159+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.266+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "f323b78ef1e44f488065cc2538bcb63c", "method": "GET", "route": "/api/v1/me", "status": 200, "duration_ms": 8.7, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.267+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/me \"HTTP/1.1 200 OK\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/me "HTTP/1.1 200 OK"
+#17 7.064 ___________________ test_manager_sees_reports_without_salary ___________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.283+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.391+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "07dd7a9034454d40bb03905a0adc5f09", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 9.7, "user": "bob.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.391+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 _____________________ test_employee_cannot_read_colleague ______________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.406+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.513+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "a9060b7d7a64447c9cdb75860dbafe59", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 10.5, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.514+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:17.614+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "employees.read", "resource": "employee:4", "outcome": "denied", "request_id": "ee7e15d15c4e4a99947d7383a8af4ad4", "reason": "not self, not a direct report", "status": 403, "client": "testclient", "method": "GET", "path": "/api/v1/employees/4"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.615+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "ee7e15d15c4e4a99947d7383a8af4ad4", "method": "GET", "route": "/api/v1/employees/{emp_id}", "status": 403, "duration_ms": 4.7, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.616+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees/4 \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees/4 "HTTP/1.1 403 Forbidden"
+#17 7.064 _____________________ test_manager_cannot_read_other_team ______________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.631+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.737+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "966cd7bdb4304d2391fff9cae9855cd0", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 9.0, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.737+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:17.833+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "dave.manager", "roles": ["employee", "manager"], "action": "employees.read", "resource": "employee:3", "outcome": "denied", "request_id": "31fe891c22a94b69952d964631f8d489", "reason": "not self, not a direct report", "status": 403, "client": "testclient", "method": "GET", "path": "/api/v1/employees/3"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.834+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "31fe891c22a94b69952d964631f8d489", "method": "GET", "route": "/api/v1/employees/{emp_id}", "status": 403, "duration_ms": 4.4, "user": "dave.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.835+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees/3 \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees/3 "HTTP/1.1 403 Forbidden"
+#17 7.064 _____________________ test_salary_update_matrix[who0-403] ______________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.848+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:17.954+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "8e1ed7c5de3c4c398875c9b826fcc759", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 9.6, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:17.955+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:18.054+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "salary.update", "resource": "/api/v1/employees/3/salary", "outcome": "denied", "request_id": "782ec3a4f02d454680e49c8f1bae89f6", "reason": "requires one of ['hr-admin']", "status": 403, "client": "testclient", "method": "PUT", "path": "/api/v1/employees/3/salary"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.056+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "782ec3a4f02d454680e49c8f1bae89f6", "method": "PUT", "route": "/api/v1/employees/{emp_id}/salary", "status": 403, "duration_ms": 3.8, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.056+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: PUT http://testserver/api/v1/employees/3/salary \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/api/v1/employees/3/salary "HTTP/1.1 403 Forbidden"
+#17 7.064 _____________________ test_salary_update_matrix[who1-403] ______________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:18.071+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:18.175+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "ddb859b0f6be41a3a843909b8e73cc7b", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 8.2, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.175+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:18.268+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "bob.manager", "roles": ["employee", "manager"], "action": "salary.update", "resource": "/api/v1/employees/3/salary", "outcome": "denied", "request_id": "9acde521bebd4261b660d73cc92a1bff", "reason": "requires one of ['hr-admin']", "status": 403, "client": "testclient", "method": "PUT", "path": "/api/v1/employees/3/salary"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.269+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "9acde521bebd4261b660d73cc92a1bff", "method": "PUT", "route": "/api/v1/employees/{emp_id}/salary", "status": 403, "duration_ms": 3.6, "user": "bob.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.269+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: PUT http://testserver/api/v1/employees/3/salary \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/api/v1/employees/3/salary "HTTP/1.1 403 Forbidden"
+#17 7.064 _____________________ test_salary_update_matrix[who2-200] ______________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:18.286+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:18.393+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "f6a7b0f9f0814eb1b8508adac82200ec", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 9.1, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.393+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:18.489+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "hr.admin", "roles": ["employee", "hr-admin"], "action": "salary.update", "resource": "employee:3", "outcome": "allowed", "request_id": "a4ed9fb247fa4840afb4dc2ab145bb08", "old": "72000.00", "new": "75000", "client": "testclient", "method": "PUT", "path": "/api/v1/employees/3/salary"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.491+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "a4ed9fb247fa4840afb4dc2ab145bb08", "method": "PUT", "route": "/api/v1/employees/{emp_id}/salary", "status": 200, "duration_ms": 5.5, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.491+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: PUT http://testserver/api/v1/employees/3/salary \"HTTP/1.1 200 OK\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/api/v1/employees/3/salary "HTTP/1.1 200 OK"
+#17 7.064 _______________________ test_hr_cannot_raise_own_salary ________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:18.513+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:18.611+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "320e7d2475ee4c1982bae5e9c8f4dd65", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 8.6, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.611+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:18.710+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "hr.admin", "roles": ["employee", "hr-admin"], "action": "salary.update", "resource": "employee:1", "outcome": "denied", "request_id": "25697e08449f408bb827e9b614437f08", "reason": "separation of duties: cannot change own salary", "status": 403, "client": "testclient", "method": "PUT", "path": "/api/v1/employees/1/salary"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.712+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "25697e08449f408bb827e9b614437f08", "method": "PUT", "route": "/api/v1/employees/{emp_id}/salary", "status": 403, "duration_ms": 4.7, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.712+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: PUT http://testserver/api/v1/employees/1/salary \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/api/v1/employees/1/salary "HTTP/1.1 403 Forbidden"
+#17 7.064 ___________________ test_create_and_delete_employee_hr_only ____________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:18.727+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:18.834+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "bob.manager", "roles": ["employee", "manager"], "action": "employees.create", "resource": "/api/v1/employees", "outcome": "denied", "request_id": "fa600650913b49e3ba726b82650d7714", "reason": "requires one of ['hr-admin']", "status": 403, "client": "testclient", "method": "POST", "path": "/api/v1/employees"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.836+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "fa600650913b49e3ba726b82650d7714", "method": "POST", "route": "/api/v1/employees", "status": 403, "duration_ms": 10.0, "user": "bob.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.836+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/employees \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 {"ts": "2026-12-10T12:56:18.932+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "hr.admin", "roles": ["employee", "hr-admin"], "action": "employees.create", "resource": "employee:21", "outcome": "allowed", "request_id": "3657080b37a8418b8d876126c1ac9906", "username": "eve.temp", "client": "testclient", "method": "POST", "path": "/api/v1/employees"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.933+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "3657080b37a8418b8d876126c1ac9906", "method": "POST", "route": "/api/v1/employees", "status": 201, "duration_ms": 4.2, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:18.933+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/employees \"HTTP/1.1 201 Created\""}
+#17 7.064 {"ts": "2026-12-10T12:56:19.029+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "employees.delete", "resource": "/api/v1/employees/21", "outcome": "denied", "request_id": "5d6b460939c4485c9106100426fa0dab", "reason": "requires one of ['hr-admin']", "status": 403, "client": "testclient", "method": "DELETE", "path": "/api/v1/employees/21"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.030+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "5d6b460939c4485c9106100426fa0dab", "method": "DELETE", "route": "/api/v1/employees/{emp_id}", "status": 403, "duration_ms": 2.7, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.030+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: DELETE http://testserver/api/v1/employees/21 \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 {"ts": "2026-12-10T12:56:19.131+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "hr.admin", "roles": ["employee", "hr-admin"], "action": "employees.delete", "resource": "employee:21", "outcome": "allowed", "request_id": "2c479601115643aab7811cc6f42fce79", "username": "eve.temp", "client": "testclient", "method": "DELETE", "path": "/api/v1/employees/21"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.132+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "2c479601115643aab7811cc6f42fce79", "method": "DELETE", "route": "/api/v1/employees/{emp_id}", "status": 204, "duration_ms": 4.5, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.132+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: DELETE http://testserver/api/v1/employees/21 \"HTTP/1.1 204 No Content\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 403 Forbidden"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 201 Created"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: DELETE http://testserver/api/v1/employees/21 "HTTP/1.1 403 Forbidden"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: DELETE http://testserver/api/v1/employees/21 "HTTP/1.1 204 No Content"
+#17 7.064 ____________________________ test_input_validation _____________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:19.149+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:19.257+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "a621bf18e0ef4ef9b11a01eb2b18bc2a", "method": "POST", "route": "/api/v1/employees", "status": 422, "duration_ms": 8.5, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.257+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/employees \"HTTP/1.1 422 Unprocessable Entity\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 422 Unprocessable Entity"
+#17 7.064 _____________________________ test_leave_workflow ______________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:19.274+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:19.383+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "032b9eb202a2422bbd8b08259fdd273c", "method": "POST", "route": "/api/v1/leave-requests", "status": 201, "duration_ms": 10.0, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.383+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/leave-requests \"HTTP/1.1 201 Created\""}
+#17 7.064 {"ts": "2026-12-10T12:56:19.477+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "leave.decide", "resource": "leave:2", "outcome": "denied", "request_id": "f702224c7c0742d9896d4468adbca70a", "reason": "cannot decide own leave request", "status": 403, "client": "testclient", "method": "POST", "path": "/api/v1/leave-requests/2/decision"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.479+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "f702224c7c0742d9896d4468adbca70a", "method": "POST", "route": "/api/v1/leave-requests/{leave_id}/decision", "status": 403, "duration_ms": 4.5, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.479+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/leave-requests/2/decision \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 {"ts": "2026-12-10T12:56:19.574+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "dave.manager", "roles": ["employee", "manager"], "action": "leave.decide", "resource": "leave:2", "outcome": "denied", "request_id": "58c0ca5229c74af98472ced28f83fdc5", "reason": "not the requester's manager", "status": 403, "client": "testclient", "method": "POST", "path": "/api/v1/leave-requests/2/decision"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.575+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "58c0ca5229c74af98472ced28f83fdc5", "method": "POST", "route": "/api/v1/leave-requests/{leave_id}/decision", "status": 403, "duration_ms": 4.4, "user": "dave.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.576+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/leave-requests/2/decision \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 {"ts": "2026-12-10T12:56:19.676+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "bob.manager", "roles": ["employee", "manager"], "action": "leave.decide", "resource": "leave:2", "outcome": "allowed", "request_id": "4ec2cb016c5b47efa3b3102bf10f19bf", "decision": "approved", "client": "testclient", "method": "POST", "path": "/api/v1/leave-requests/2/decision"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.677+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "4ec2cb016c5b47efa3b3102bf10f19bf", "method": "POST", "route": "/api/v1/leave-requests/{leave_id}/decision", "status": 200, "duration_ms": 6.0, "user": "bob.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.678+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/leave-requests/2/decision \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:19.779+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "cb77c0b3f34f4f83b2d9e9e3754ca89e", "method": "POST", "route": "/api/v1/leave-requests/{leave_id}/decision", "status": 409, "duration_ms": 2.9, "user": "bob.manager"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.779+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/leave-requests/2/decision \"HTTP/1.1 409 Conflict\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/leave-requests "HTTP/1.1 201 Created"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/leave-requests/2/decision "HTTP/1.1 403 Forbidden"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/leave-requests/2/decision "HTTP/1.1 403 Forbidden"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/leave-requests/2/decision "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/leave-requests/2/decision "HTTP/1.1 409 Conflict"
+#17 7.064 __________________________ test_leave_dates_validated __________________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:19.798+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:19.907+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "59320becc6d0454f98d9a4d53d1c40ea", "method": "POST", "route": "/api/v1/leave-requests", "status": 422, "duration_ms": 8.3, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:19.907+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: POST http://testserver/api/v1/leave-requests \"HTTP/1.1 422 Unprocessable Entity\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/leave-requests "HTTP/1.1 422 Unprocessable Entity"
+#17 7.064 _______________ test_denials_and_privileged_actions_are_audited ________________
+#17 7.064 ---------------------------- Captured stdout setup -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:19.924+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+#17 7.064 ----------------------------- Captured stdout call -----------------------------
+#17 7.064 {"ts": "2026-12-10T12:56:20.031+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "audit.read", "resource": "/api/v1/admin/audit-log", "outcome": "denied", "request_id": "5fb64a7d27aa453ea1d668e80f5b21f8", "reason": "requires one of ['hr-admin']", "status": 403, "client": "testclient", "method": "GET", "path": "/api/v1/admin/audit-log"}
+#17 7.064 {"ts": "2026-12-10T12:56:20.033+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "5fb64a7d27aa453ea1d668e80f5b21f8", "method": "GET", "route": "/api/v1/admin/audit-log", "status": 403, "duration_ms": 9.8, "user": "alice.employee"}
+#17 7.064 {"ts": "2026-12-10T12:56:20.033+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/admin/audit-log \"HTTP/1.1 403 Forbidden\""}
+#17 7.064 {"ts": "2026-12-10T12:56:20.131+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "ca844c824e6546fc971a854dfe093dc4", "method": "GET", "route": "/api/v1/employees", "status": 200, "duration_ms": 3.0, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:20.132+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/employees \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:20.230+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "hr.admin", "roles": ["employee", "hr-admin"], "action": "salary.update", "resource": "employee:3", "outcome": "allowed", "request_id": "7bda453adfd549e0a27d3d4a841f4153", "old": "72000.00", "new": "80000", "client": "testclient", "method": "PUT", "path": "/api/v1/employees/3/salary"}
+#17 7.064 {"ts": "2026-12-10T12:56:20.232+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "7bda453adfd549e0a27d3d4a841f4153", "method": "PUT", "route": "/api/v1/employees/{emp_id}/salary", "status": 200, "duration_ms": 5.8, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:20.232+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: PUT http://testserver/api/v1/employees/3/salary \"HTTP/1.1 200 OK\""}
+#17 7.064 {"ts": "2026-12-10T12:56:20.327+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "hr.admin", "roles": ["employee", "hr-admin"], "action": "audit.read", "resource": "audit_log", "outcome": "allowed", "request_id": "3da4ea3738764df3ade7564158918969", "limit": 100, "client": "testclient", "method": "GET", "path": "/api/v1/admin/audit-log"}
+#17 7.064 {"ts": "2026-12-10T12:56:20.328+00:00", "level": "info", "logger": "hr.http", "msg": "request", "request_id": "3da4ea3738764df3ade7564158918969", "method": "GET", "route": "/api/v1/admin/audit-log", "status": 200, "duration_ms": 3.9, "user": "hr.admin"}
+#17 7.064 {"ts": "2026-12-10T12:56:20.328+00:00", "level": "info", "logger": "httpx", "msg": "HTTP Request: GET http://testserver/api/v1/admin/audit-log \"HTTP/1.1 200 OK\""}
+#17 7.064 ------------------------------ Captured log call -------------------------------
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/admin/audit-log "HTTP/1.1 403 Forbidden"
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: PUT http://testserver/api/v1/employees/3/salary "HTTP/1.1 200 OK"
+#17 7.064 INFO     hr.audit:audit.py:24 audit
+#17 7.064 INFO     hr.http:main.py:53 request
+#17 7.064 INFO     httpx:_client.py:1025 HTTP Request: GET http://testserver/api/v1/admin/audit-log "HTTP/1.1 200 OK"
+#17 7.064 =========================== short test summary info ============================
+#17 7.064 PASSED tests/test_api.py::test_health_ready_metrics
+#17 7.064 PASSED tests/test_api.py::test_no_token_401
+#17 7.064 PASSED tests/test_api.py::test_token_signed_by_unknown_key_401
+#17 7.064 PASSED tests/test_api.py::test_expired_token_401
+#17 7.064 PASSED tests/test_api.py::test_wrong_audience_401
+#17 7.064 PASSED tests/test_api.py::test_alg_none_rejected
+#17 7.064 PASSED tests/test_api.py::test_unknown_roles_are_ignored
+#17 7.064 PASSED tests/test_api.py::test_admin_audit_log_matrix[who0-403]
+#17 7.064 PASSED tests/test_api.py::test_admin_audit_log_matrix[who1-403]
+#17 7.064 PASSED tests/test_api.py::test_admin_audit_log_matrix[who2-200]
+#17 7.064 PASSED tests/test_api.py::test_list_employees_matrix[who0-403]
+#17 7.064 PASSED tests/test_api.py::test_list_employees_matrix[who1-200]
+#17 7.064 PASSED tests/test_api.py::test_list_employees_matrix[who2-200]
+#17 7.064 PASSED tests/test_api.py::test_me_shows_own_salary
+#17 7.064 PASSED tests/test_api.py::test_manager_sees_reports_without_salary
+#17 7.064 PASSED tests/test_api.py::test_employee_cannot_read_colleague
+#17 7.064 PASSED tests/test_api.py::test_manager_cannot_read_other_team
+#17 7.064 PASSED tests/test_api.py::test_salary_update_matrix[who0-403]
+#17 7.064 PASSED tests/test_api.py::test_salary_update_matrix[who1-403]
+#17 7.064 PASSED tests/test_api.py::test_salary_update_matrix[who2-200]
+#17 7.064 PASSED tests/test_api.py::test_hr_cannot_raise_own_salary
+#17 7.064 PASSED tests/test_api.py::test_create_and_delete_employee_hr_only
+#17 7.064 PASSED tests/test_api.py::test_input_validation
+#17 7.064 PASSED tests/test_api.py::test_leave_workflow
+#17 7.064 PASSED tests/test_api.py::test_leave_dates_validated
+#17 7.064 PASSED tests/test_api.py::test_denials_and_privileged_actions_are_audited
+#17 7.064 PASSED tests/test_api.py::test_production_refuses_dev_auth
+#17 7.064 PASSED tests/test_api.py::test_cnpg_uri_is_rewritten_for_psycopg
+#17 7.064 PASSED tests/test_migrations.py::test_alembic_upgrade_head
+#17 7.064 29 passed, 1 warning in 5.77s
+#17 DONE 7.3s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 0.2s done
+#18 exporting manifest sha256:1998920f80c822a4fc547e79d9ac2206f0e3c7a8b49512e7e428630f350bc5ab done
+#18 exporting config sha256:8731f9e05f29b0b53321f32099ca7d9c37993372af5e71a906db5043178730be done
+#18 exporting attestation manifest sha256:fa78b0702227702c4302eed04da3d3422cec2dde35ae0a7a4d1bf59c40a079c7 0.0s done
+#18 exporting manifest list sha256:24a8a19f964dc6e14299e10c21dcd089f96d0f6afdb544d2f3f7aa9b21207fbd done
+#18 naming to docker.io/library/hr-api:test done
+#18 unpacking to docker.io/library/hr-api:test 0.1s done
+#18 DONE 0.4s
+docker build --target runtime -t 127.0.0.1:5001/hr-api:fc1d70607b2f    applications/hr-api
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.13kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.3s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 107B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 656B done
+#6 DONE 0.0s
+
+#7 [builder 1/4] FROM docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#7 resolve docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 0.0s done
+#7 DONE 0.0s
+
+#8 [venv-clean 1/1] RUN /venv/bin/pip uninstall -y pip setuptools
+#8 CACHED
+
+#9 [builder 3/4] COPY requirements.txt /tmp/requirements.txt
+#9 CACHED
+
+#10 [builder 4/4] RUN /venv/bin/pip install -r /tmp/requirements.txt
+#10 CACHED
+
+#11 [runtime 2/7] RUN python -m pip uninstall -y pip setuptools  && groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
+#11 CACHED
+
+#12 [runtime 3/7] COPY --from=venv-clean /venv /venv
+#12 CACHED
+
+#13 [builder 2/4] RUN python -m venv /venv
+#13 CACHED
+
+#14 [runtime 5/7] COPY --chown=root:root app ./app
+#14 CACHED
+
+#15 [runtime 4/7] WORKDIR /srv
+#15 CACHED
+
+#16 [runtime 6/7] COPY --chown=root:root migrations ./migrations
+#16 CACHED
+
+#17 [runtime 7/7] COPY --chown=root:root alembic.ini ./
+#17 CACHED
+
+#18 exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:7321a9aba9079f8ca36d4bb12c3c99c09dd586ce08c2484909717d344a2880d7 done
+#18 exporting config sha256:9bce4bfdaa5845ea7cfd4ef09f30f8e376bef50f1572f8b698c8a5c634485f59 done
+#18 exporting attestation manifest sha256:9de07ba9f9b4909bee3bc734135fd46a5d1d1f1e88bafda65acd181a55fb7e59 0.0s done
+#18 exporting manifest list sha256:e3861ad2ff48e4e9dcdab77831ea5088262e0b40d14f9b1b168401d0a4ddf440
+#18 exporting manifest list sha256:e3861ad2ff48e4e9dcdab77831ea5088262e0b40d14f9b1b168401d0a4ddf440 done
+#18 naming to 127.0.0.1:5001/hr-api:fc1d70607b2f done
+#18 unpacking to 127.0.0.1:5001/hr-api:fc1d70607b2f done
+#18 DONE 0.1s
+docker push 127.0.0.1:5001/hr-api:fc1d70607b2f   
+The push refers to repository [127.0.0.1:5001/hr-api]
+7e02df976815: Layer already exists
+40748add9f4f: Layer already exists
+4f4fb700ef54: Layer already exists
+fbad06553ea4: Layer already exists
+5d8eface6915: Layer already exists
+c634ce3bb576: Layer already exists
+c51a2c2a6466: Layer already exists
+82904a8edf1a: Pushed
+99fc4383a81b: Layer already exists
+3207a1f1fb07: Layer already exists
+a5a6967a7392: Layer already exists
+fc1d70607b2f: digest: sha256:e3861ad2ff48e4e9dcdab77831ea5088262e0b40d14f9b1b168401d0a4ddf440 size: 856

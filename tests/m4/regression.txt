@@ -1,0 +1,63 @@
+######## workloads are re-admitted under Enforce (rolling restart)
+Waiting for deployment "hr-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "hr-api" rollout to finish: 1 old replicas are pending termination...
+deployment "hr-api" successfully rolled out
+Waiting for deployment "hr-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "hr-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "hr-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "hr-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "hr-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "hr-api" rollout to finish: 1 old replicas are pending termination...
+deployment "hr-api" successfully rolled out
+deployment "cert-manager-webhook" successfully rolled out
+deployment "cnpg-cloudnative-pg" successfully rolled out
+######## persistence under Enforce + default-deny (production this time)
+DB recovery seconds: 28
+PASS data unchanged after API pod deletion
+PASS data unchanged after PostgreSQL pod deletion
+PASS same PVC reused (bfaf7fd5-b6b4-4981-9c86-ac888751ee2c)
+######## M3 e2e (dev)
+SUMMARY: 15 passed, 0 failed
+######## netpol
+SUMMARY: 15 passed, 0 failed
+######## admission
+SUMMARY: 11 passed, 1 failed
+######## rbac
+SUMMARY: 38 passed, 0 failed
+######## kyverno test
+
+######## policy reports after enforce
+== PolicyReport summary per namespace
+cert-manager: pass=18 fail=0 warn=0 error=0 skip=0
+cnpg-system: pass=6 fail=0 warn=0 error=0 skip=0
+development: pass=18 fail=0 warn=0 error=0 skip=0
+production: pass=24 fail=0 warn=0 error=0 skip=0
+== FAIL details
+######## tofu fmt/validate, no drift
+fmt-ok
+validate successes: 3
+10-baseline plan exit=0 (0 = no drift)
+20-platform plan exit=0 (0 = no drift)
+######## RAM
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k3d-sentinel-agent-0    59m          0%       584Mi           13%         
+k3d-sentinel-agent-1    134m         1%       744Mi           17%         
+k3d-sentinel-server-0   371m         3%       2065Mi          65%         
+NAME                                             CPU(cores)   MEMORY(bytes)   
+kyverno-admission-controller-5f59f9c8c5-k7n7h    6m           82Mi            
+kyverno-background-controller-5cf9889848-r44f2   3m           36Mi            
+kyverno-cleanup-controller-84b987f66f-z29g2      2m           19Mi            
+kyverno-reports-controller-774bd6b8d7-ml9z6      5m           49Mi            
+k3d-sentinel-serverlb 13.04MiB / 19.53GiB
+k3d-sentinel-agent-1 745.8MiB / 4GiB
+k3d-sentinel-agent-0 587.8MiB / 4GiB
+k3d-sentinel-server-0 2.016GiB / 3GiB
+sentinel-registry 93.11MiB / 19.53GiB
+               total        used        free      shared  buff/cache   available
+Mem:            19Gi       3.8Gi       188Mi        84Mi        15Gi        15Gi
+kyverno limits.memory    896Mi  2Gi
+kyverno requests.memory  304Mi  1Gi
+development limits.memory           960Mi  2Gi
+development requests.memory         416Mi  1Gi
+production limits.memory           1664Mi  4Gi
+production requests.memory         704Mi   2Gi

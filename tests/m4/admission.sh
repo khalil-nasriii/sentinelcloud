@@ -8,7 +8,8 @@ TAG=${TAG:-$(git log -1 --format=%h --abbrev=12 -- applications/hr-api ':!applic
 GOOD_IMG=sentinel-registry:5000/hr-api:$TAG
 TNS=admission-test
 pass=0; fail=0
-kubectl create ns $TNS >/dev/null 2>&1
+kubectl delete ns $TNS --ignore-not-found --wait=true >/dev/null 2>&1   # a previous run may still be terminating
+kubectl create ns $TNS >/dev/null
 
 pod() { # ns name image [extra-spec-yaml] [labels yes|no] [secctx good|rw|none] [resources yes|no]
   local ns=$1 name=$2 image=$3 extra=${4:-} labels=${5:-yes} sc=${6:-good} res=${7:-yes}

@@ -1,0 +1,10 @@
+helm upgrade --install hr-api applications/hr-api/chart -n production -f applications/hr-api/chart/values-prod.yaml \
+  --set image.tag=fc1d70607b2f    --wait --timeout 10m
+Release "hr-api" has been upgraded. Happy Helming!
+NAME: hr-api
+LAST DEPLOYED: Thu Dec 10 14:01:43 2026
+NAMESPACE: production
+STATUS: deployed
+REVISION: 3
+DESCRIPTION: Upgrade complete
+TEST SUITE: None

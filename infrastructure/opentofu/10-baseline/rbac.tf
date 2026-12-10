@@ -82,8 +82,13 @@ resource "kubernetes_cluster_role_v1" "security_analyst" {
   }
   rule {
     api_groups = ["kyverno.io", "policies.kyverno.io"]
-    resources  = ["clusterpolicies", "policies", "policyexceptions"]
-    verbs      = ["get", "list", "watch"]
+    resources = [
+      "clusterpolicies", "policies", "policyexceptions",
+      "validatingpolicies", "namespacedvalidatingpolicies", "generatingpolicies", "namespacedgeneratingpolicies",
+      "mutatingpolicies", "namespacedmutatingpolicies", "imagevalidatingpolicies", "namespacedimagevalidatingpolicies",
+      "deletingpolicies", "namespaceddeletingpolicies",
+    ]
+    verbs = ["get", "list", "watch"]
   }
   rule {
     api_groups = ["wgpolicyk8s.io", "openreports.io"]

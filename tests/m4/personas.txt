@@ -1,0 +1,5 @@
+scripts/personas.sh
+analyst.sam    sentinel:security-analysts   /home/nasri/.sentinelcloud/personas/analyst.sam.kubeconfig  (expires Dec 17 13:05:18 2026 GMT)
+admin.pat      sentinel:platform-admins     /home/nasri/.sentinelcloud/personas/BREAKGLASS-admin.pat.kubeconfig  (expires Dec 17 13:05:19 2026 GMT)
+dev.dana       sentinel:developers          /home/nasri/.sentinelcloud/personas/dev.dana.kubeconfig  (expires Dec 17 13:05:20 2026 GMT)
+Admin context unchanged: k3d-sentinel

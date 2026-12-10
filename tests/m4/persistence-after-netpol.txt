@@ -1,0 +1,31 @@
+== before
+{"count":20,"alice_salary":"73500.00"}
+audit rows: 36
+NAME      STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+hr-db-1   Bound    pvc-8cb03bcc-9479-4b90-b60d-9e591fd3dcfb   2Gi        RWO            local-path     <unset>                 44m
+== 1) delete the API pod
+pod "hr-api-566885dfc6-zqf8q" deleted from development namespace
+Waiting for deployment "hr-api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "hr-api" successfully rolled out
+{"count":20,"alice_salary":"73500.00"}
+== 2) delete the PostgreSQL primary pod (CNPG recreates it on the same PVC)
+pod "hr-db-1" deleted from development namespace
+pod/hr-db-1 condition met
+DB recovery seconds: 29
+{"count":20,"alice_salary":"73500.00"}
+audit rows: 36
+PASS data unchanged after API pod deletion
+PASS data unchanged after PostgreSQL pod deletion
+PASS same PVC reused (8cb03bcc-9479-4b90-b60d-9e591fd3dcfb)
+== quota still respected
+Name:                   development-quota
+Namespace:              development
+Resource                Used   Hard
+--------                ----   ----
+limits.cpu              1500m  2
+limits.memory           896Mi  2Gi
+persistentvolumeclaims  1      5
+pods                    2      15
+requests.cpu            150m   1
+requests.memory         384Mi  1Gi
+requests.storage        2Gi    5Gi
