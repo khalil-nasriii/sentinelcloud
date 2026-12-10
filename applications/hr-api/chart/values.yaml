@@ -33,6 +33,7 @@ podDisruptionBudget:
 
 database:
   instances: 1
+  smartShutdownTimeout: 15
   image: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:549fb90bb0f5ec531b2e26fb3181f94f616e57d3e9661437522f0532860672c9
   storage:
     size: 2Gi

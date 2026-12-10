@@ -9,6 +9,9 @@ spec:
   instances: {{ .Values.database.instances }}
   imageName: {{ .Values.database.image }}
   primaryUpdateStrategy: unsupervised
+  # The app keeps pooled connections open. PostgreSQL's default "smart" shutdown would wait up to 180 s
+  # for them to close (measured: a primary restart took 196 s). After this many seconds CNPG switches to a fast shutdown.
+  smartShutdownTimeout: {{ .Values.database.smartShutdownTimeout }}
   enableSuperuserAccess: false
   bootstrap:
     initdb:
