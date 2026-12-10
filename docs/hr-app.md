@@ -32,8 +32,8 @@ keys are rejected). It never trusts identity headers. Roles are read from the Ke
 
 | Mode | Where | How |
 |------|-------|-----|
-| `dev-jwt` | development namespace only (until M5) | Tokens are signed by a dev key pair in `~/.sentinelcloud/dev-issuer/`, outside Git. The cluster only receives the public key. `make token USER=alice.employee ROLES=employee` |
-| `oidc` | production (enforced) | Keycloak JWKS (M5). Until then, production refuses every API call with 401. |
+| `oidc` | **production and development (since M5)** | Keycloak realm `sentinel` (JWKS fetched in-cluster). See `docs/iam.md` |
+| `dev-jwt` | unit tests and local experiments only (deployed until M5) | Tokens signed by a dev key pair in `~/.sentinelcloud/dev-issuer/`, outside Git. `make token USER=alice.employee ROLES=employee` |
 
 Two guard rails stop `dev-jwt` from ever reaching production: the Helm chart fails to render, and the app
 refuses to start if `HR_ENV=production` is combined with any other auth mode.
@@ -49,9 +49,8 @@ audit-log read) is:
 ```bash
 make test                      # ruff + pytest in the pinned Python image
 make push                      # build the runtime image (tag = last commit that changed the app) and push to 127.0.0.1:5001
-make dev-issuer                # once: create the dev JWT key pair outside the repo
-make deploy-dev                # hr-dev.localhost, dev-jwt auth, seeded
-make deploy-prod               # hr.localhost, OIDC only, 2 replicas + PodDisruptionBudget
+make deploy-dev                # hr-dev.localhost, Keycloak OIDC, Vault DB credentials, seeded
+make deploy-prod               # hr.localhost, Keycloak OIDC, Vault DB credentials, 2 replicas + PodDisruptionBudget
 make seed ENV=prod             # optional synthetic data in production
 make ca                        # export the lab root CA public cert to ~/.sentinelcloud/sentinel-root-ca.crt
 tests/m3/e2e.sh                # end-to-end checks through the real ingress

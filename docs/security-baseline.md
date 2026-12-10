@@ -63,7 +63,7 @@ requests/limits rule is what protects namespaces without a LimitRange.
 ## 3. RBAC: personas instead of a shared admin
 | Group | development | production | cluster-wide | Never |
 |---|---|---|---|---|
-| `sentinel:developers` | `edit` (deploy, exec, debug) | `view`: read pods/logs, no Secrets | nothing | Secrets in production, exec/port-forward in production, RBAC or policies |
+| `sentinel:developers` | `sentinel-developer` since M5: deploy, logs; **no Secrets, no exec/port-forward, NetworkPolicies read-only** | `view`: read pods/logs, no Secrets | nothing | Secrets in production, exec/port-forward in production, RBAC or policies |
 | `sentinel:security-analysts` | read | read | pods, logs, events, NetworkPolicies, RBAC objects, Kyverno policies and reports | **any** Secret, ConfigMaps, exec, changes |
 | `sentinel:platform-admins` | all | all | `cluster-admin` | Day-to-day use. **Break-glass only**: the kubeconfig is named `BREAKGLASS-…` and kept apart |
 | ServiceAccount `hr-api` | none | none | none | Any API access (it has no bindings and no mounted token) |
@@ -81,5 +81,8 @@ Tested by `make test-rbac`: a 38-row expected-vs-actual matrix using each person
   called by the API server from the node network, which needs care. Planned as hardening.
 - Kyverno runs with one admission replica and its webhook fails closed. While Kyverno is down, new pods in
   matching namespaces cannot be created. That is acceptable for a lab; production would run 3 replicas.
-- Developers can read Secrets in development (the built-in `edit` role). Dev credentials only; this narrows when
-  Vault issues dynamic credentials in M5.
+- ~~Developers can read Secrets in development~~ **Closed in M5**: custom role `sentinel-developer` (no Secrets,
+  no exec) plus Kyverno `restrict-secret-references` (a developer's pod may not mount or reference a Secret);
+  the app's database credentials come from Vault, not a Secret (`docs/secrets.md`).
+- Identity and Vault namespaces (M5) have their own NetworkPolicies; Keycloak's management port (9000) is not
+  routed and not reachable from other namespaces.

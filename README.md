@@ -5,7 +5,7 @@ It covers Kubernetes (k3d), infrastructure as code (OpenTofu and Ansible), IAM (
 CI/CD (GitHub Actions and Trivy), GitOps (Argo CD), policy (Kyverno), observability (Prometheus, Grafana and Loki),
 and runtime security with eBPF (Cilium/Hubble, Tetragon and Falco).
 
-> **Status: M4 complete.** Only what is listed as done below has been tested. Evidence is in `tests/`.
+> **Status: M5 complete.** Only what is listed as done below has been tested. Evidence is in `tests/`.
 
 ## Quick start (WSL2 Ubuntu 24.04 with Docker Desktop WSL integration)
 ```bash
@@ -13,9 +13,12 @@ make bootstrap   # Ansible: install the pinned toolchain (asks for your sudo pas
 make doctor      # print every tool version
 make up          # OpenTofu: cluster, namespace baseline, cert-manager + lab CA, CloudNativePG (~60 s)
 make status
-make test push   # HR API: lint + 29 tests, build, push to 127.0.0.1:5001 (tag = git SHA)
-make dev-issuer deploy-dev deploy-prod   # https://hr-dev.localhost:8443 and https://hr.localhost:8443
-make ca          # export the lab root CA; then: tests/m3/e2e.sh
+make ca          # export the lab root CA (trust it in Windows to open the https:// URLs without warnings)
+make keycloak-image identity   # Keycloak (https://auth.localhost:8443) and Vault (https://vault.localhost:8443)
+make vault-init vault-unseal vault-db-bootstrap vault-config   # first time only (docs/secrets.md); then make realm
+make test push   # HR API: lint + 43 tests, build, push to 127.0.0.1:5001 (tag = git SHA)
+make deploy-dev deploy-prod   # https://hr-dev.localhost:8443 and https://hr.localhost:8443 (Keycloak login, Vault DB creds)
+make test-m5     # live MFA / role / Vault tests; tests/m3/e2e.sh still runs (now with Keycloak tokens)
 make policies    # Kyverno policies (MODE=Audit|Enforce); make test-policies test-netpol test-rbac
 make personas    # 7-day lab kubeconfigs for developer / analyst / break-glass admin (~/.sentinelcloud/personas)
 make down        # stop the cluster, keep data   |  make start  to resume
@@ -35,8 +38,8 @@ Everything listens on 127.0.0.1 only:
 | M3 | Kubernetes cluster and HR application | ✅ done ([evidence](tests/m3), [HR app](docs/hr-app.md)) |
 | eBPF gate | Do eBPF tools work on the WSL2 kernel? | ✅ passed ([evidence](tests/ebpf-gate), [ADR 0002](docs/adr/0002-ebpf-gate.md)) |
 | M4 | Kubernetes security and policies | ✅ done ([evidence](tests/m4), [security baseline](docs/security-baseline.md), [ADR 0003](docs/adr/0003-netpol-and-admission-control.md)) |
-| M5 | Keycloak, MFA, RBAC and Vault | next |
-| M6 | GitHub Actions and Trivy | planned |
+| M5 | Keycloak, MFA, RBAC and Vault | ✅ done ([evidence](tests/m5), [IAM](docs/iam.md), [secrets](docs/secrets.md), [ADR 0004](docs/adr/0004-identity-and-secrets.md)) |
+| M6 | GitHub Actions and Trivy | next |
 | M7 | Argo CD and GitOps | planned |
 | M8 | Prometheus, Grafana and Loki | planned |
 | M9 | Falco and incident response | planned |
@@ -51,6 +54,9 @@ Everything listens on 127.0.0.1 only:
 | `infrastructure/opentofu/00-cluster` | cluster lifecycle |
 | `infrastructure/opentofu/10-baseline` | namespaces, Pod Security Admission, quotas, limits, default-deny NetworkPolicies, RBAC personas |
 | `infrastructure/opentofu/20-platform` | cert-manager, lab CA ClusterIssuer, CloudNativePG operator, Kyverno |
+| `infrastructure/opentofu/30-identity` | Keycloak (own chart, `infrastructure/platform/keycloak`) and Vault (official chart), their NetworkPolicies |
+| `infrastructure/opentofu/40-realm` | realm "sentinel" as code: roles, groups, conditional MFA flows, clients |
+| `infrastructure/opentofu/50-vault` | Vault as code: audit, Kubernetes auth, KV v2, database engine, policies |
 | `kubernetes/policies/` | Kyverno policies (CEL) with offline tests in `tests/` |
 | `applications/hr-api/` | FastAPI HR service, Dockerfile, Alembic migrations, Helm chart |
 | `docs/` | baseline, versions, architecture decision records |

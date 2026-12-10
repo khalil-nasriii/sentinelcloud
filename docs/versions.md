@@ -35,6 +35,17 @@ Every download is sha256-verified by Ansible before install.
 | FastAPI / SQLAlchemy / psycopg / Alembic | 0.166.0 / 2.1.10 / 3.3.10 / 1.20.1 | requirements.txt (exact pins) |
 | PyJWT / pydantic / uvicorn | 2.15.1 / 2.14.4 / 0.56.0 | requirements.txt |
 | Kyverno (Helm) | chart 3.10.0 / v1.20.0 | chart version; CLI v1.20.0 matches |
+
+## M5 identity and secrets (pinned)
+| Component | Version | Pinning |
+|-----------|---------|---------|
+| Keycloak (official image, optimized build) | 26.8.2 | base digest sha256:b12c63c2...; lab image `keycloak:26.8.2-s1` |
+| Vault server (official chart `hashicorp/vault`) | chart 0.35.0 / Vault 2.2.2 | chart version + image digest sha256:dfa48c2f... |
+| Vault Agent (sidecar, mirrored to the lab registry) | 2.2.2 | digest sha256:18c03dcc... (single-platform copy of the official image) |
+| vault-k8s (Agent Injector) | 1.8.0 | digest sha256:9a8b5abf... |
+| OpenTofu provider keycloak/keycloak | ~> 5.11 | `.terraform.lock.hcl` |
+| OpenTofu provider hashicorp/vault | ~> 5.14 | `.terraform.lock.hcl` |
+| Keycloak database | PostgreSQL 18.7 (same CNPG image as the HR app) | image digest |
 | eBPF gate images | Tetragon v1.8.0, Falco 0.45.2, Cilium v1.20.5 (bpftool only), alpine 3.22 | tags (test only) |
 
 The HR image is tagged with the last commit that changed the image sources (`git log -1 -- applications/hr-api`,
