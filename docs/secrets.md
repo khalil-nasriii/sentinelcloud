@@ -70,6 +70,8 @@ share. Decode the result with the OTP from the init step, do the task, and `vaul
 ## First-time setup order
 `make keycloak-image identity` → `make vault-init` → `make vault-unseal` → `make vault-db-bootstrap` →
 `make vault-config` (revokes root) → `make realm` → deploy the app (`make deploy-dev deploy-prod`).
+`make lab` runs the whole sequence in the right order (`scripts/rebuild.sh`): the app chart creates the HR databases,
+Vault's database setup needs them, and the app pods wait in `vault-agent-init` until Vault is configured.
 
 ## Threat model notes
 | Threat | Control |

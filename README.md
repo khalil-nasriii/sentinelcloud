@@ -14,13 +14,14 @@ make doctor      # print every tool version
 make up          # OpenTofu: cluster, namespace baseline, cert-manager + lab CA, CloudNativePG (~60 s)
 make status
 make ca          # export the lab root CA (trust it in Windows to open the https:// URLs without warnings)
-make keycloak-image identity   # Keycloak (https://auth.localhost:8443) and Vault (https://vault.localhost:8443)
+make keycloak-image identity   # Keycloak (https://localhost:8443) and Vault (https://vault.localhost:8443)
 make vault-init vault-unseal vault-db-bootstrap vault-config   # first time only (docs/secrets.md); then make realm
 make test push   # HR API: lint + 43 tests, build, push to 127.0.0.1:5001 (tag = git SHA)
 make deploy-dev deploy-prod   # https://hr-dev.localhost:8443 and https://hr.localhost:8443 (Keycloak login, Vault DB creds)
 make test-m5     # live MFA / role / Vault tests; tests/m3/e2e.sh still runs (now with Keycloak tokens)
 make policies    # Kyverno policies (MODE=Audit|Enforce); make test-policies test-netpol test-rbac
-make personas    # 7-day lab kubeconfigs for developer / analyst / break-glass admin (~/.sentinelcloud/personas)
+make personas    # kubectl through Keycloak (kubelogin) per persona + a 7-day break-glass admin certificate
+make lab         # OR all of the above in one go, timed (scripts/rebuild.sh); see tests/m5-rebuild
 make down        # stop the cluster, keep data   |  make start  to resume
 make destroy     # delete the cluster and all data (asks you to type the cluster name)
 ```

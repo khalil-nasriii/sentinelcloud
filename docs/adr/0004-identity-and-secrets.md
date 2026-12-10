@@ -49,3 +49,18 @@ configuration. Day-to-day changes use a `platform-admin` token that cannot seal,
   while sealed; production (1 h / 24 h) rides through an outage of up to an hour.
 - Keycloak's admin bootstrap user is "temporary" by Keycloak's definition (a banner says so); OpenTofu and the
   user script use it. Replacing it with a dedicated service-account client is listed as remaining work.
+
+## 4. kubectl login: structured AuthenticationConfiguration, issuer `https://localhost:8443` (M5 rebuild)
+
+| Option | For | Against |
+|---|---|---|
+| `--oidc-*` API server flags | Classic, widely documented | One issuer, no CEL rules, needs a restart for any change; deprecated in favour of the structured file |
+| **Structured `AuthenticationConfiguration`** (GA 1.34) | Separate issuer and discovery URL; CEL claim and user rules (`azp == kubernetes`, no `system:` names); reloaded without a restart | Newer, fewer examples |
+| An auth proxy in front of the API (e.g. Pinniped, kube-oidc-proxy) | Works without API server flags | One more component, and the cluster had to be rebuilt anyway |
+
+The issuer had to change from `auth.localhost` to `localhost`: `*.localhost` subdomains resolve only in browsers,
+not in WSL or in Go programs (kubectl, kubelogin), and fixing that would mean a hosts-file change on the machine.
+Inside the server node the API server cannot use `localhost:8443` either, so it fetches keys through a host alias
+(`auth.sentinel.internal`) to a fixed ClusterIP in front of Traefik. Enabling all of this required recreating the
+cluster (k3d applies API server arguments and mounts only at creation): approved by the owner, and used as a
+full reproducibility test (`tests/m5-rebuild/`).

@@ -68,15 +68,18 @@ requests/limits rule is what protects namespaces without a LimitRange.
 | `sentinel:platform-admins` | all | all | `cluster-admin` | Day-to-day use. **Break-glass only**: the kubeconfig is named `BREAKGLASS-…` and kept apart |
 | ServiceAccount `hr-api` | none | none | none | Any API access (it has no bindings and no mounted token) |
 
-Lab users are client certificates issued through the Kubernetes CSR API (`make personas`). They are **valid for 7
-days**, because Kubernetes cannot revoke a client certificate, so expiry is the only way to take access back.
-From M5, Keycloak OIDC groups use the same group names, so the bindings do not change.
-Tested by `make test-rbac`: a 38-row expected-vs-actual matrix using each persona's own certificate, plus real
-`Forbidden` messages.
+Since the M5 rebuild, people log in through **Keycloak** (OIDC, kubelogin; `docs/iam.md`): the Keycloak group
+becomes the RBAC group (`developers` -> `sentinel:developers`), so the bindings above did not change. Access is
+removed by disabling the user in Keycloak, and tokens live 5 minutes. The only client certificate left is the
+break-glass admin (`make personas`, **7 days**, because Kubernetes cannot revoke a certificate).
+Tested by `make test-rbac` (38-row expected-vs-actual matrix, developers and analysts with their OIDC tokens) and
+`tests/m5/kubectl-oidc.sh`.
 
 ## Known gaps (tracked)
-- **The API server audit log is configured, but no audit policy file is set**, so no audit events are recorded.
-  This should be added before M9 (incident response).
+- ~~No API audit policy~~ **Closed in the M5 rebuild**: `infrastructure/k3d/apiserver/audit-policy.yaml`.
+  Every request by a person is recorded at Metadata level (who, groups, verb, object, decision), Secrets and
+  ConfigMaps only at Metadata (never their content), RBAC changes with the request body; health probes,
+  leases, events and controller reads are skipped. Evidence: `tests/m5-rebuild/kubectl-oidc.txt`.
 - The `kyverno`, `cert-manager` and `cnpg-system` namespaces have no default-deny yet. Their webhooks are
   called by the API server from the node network, which needs care. Planned as hardening.
 - Kyverno runs with one admission replica and its webhook fails closed. While Kyverno is down, new pods in

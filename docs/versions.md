@@ -45,6 +45,7 @@ Every download is sha256-verified by Ansible before install.
 | vault-k8s (Agent Injector) | 1.8.0 | digest sha256:9a8b5abf... |
 | OpenTofu provider keycloak/keycloak | ~> 5.11 | `.terraform.lock.hcl` |
 | OpenTofu provider hashicorp/vault | ~> 5.14 | `.terraform.lock.hcl` |
+| kubelogin (kubectl-oidc_login) | v1.36.5 | `tools.yml`, GitHub asset digest sha256:7be27e33... (`make bootstrap`, or `make kubelogin` without sudo) |
 | Keycloak database | PostgreSQL 18.7 (same CNPG image as the HR app) | image digest |
 | eBPF gate images | Tetragon v1.8.0, Falco 0.45.2, Cilium v1.20.5 (bpftool only), alpine 3.22 | tags (test only) |
 
