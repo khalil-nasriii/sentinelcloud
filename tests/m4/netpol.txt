@@ -1,0 +1,23 @@
+== setup: probe pods in development and production
+== DNS still works everywhere
+PASS  dev probe resolves kubernetes.default (RESOLVES)
+PASS  prod probe resolves hr-db-rw.production (RESOLVES)
+== lateral movement is blocked
+PASS  dev pod -> PROD database :5432 (BLOCKED)
+PASS  dev pod -> dev database :5432 (not hr-api) (BLOCKED)
+PASS  prod pod -> prod hr-api :8000 (not Traefik) (BLOCKED)
+PASS  dev hr-api -> PROD database :5432 (BLOCKED)
+== egress to the internet is blocked
+PASS  prod pod -> 1.1.1.1:443 (BLOCKED)
+PASS  prod hr-api -> 1.1.1.1:443 (BLOCKED)
+PASS  dev pod -> k3d registry container :5000 (BLOCKED)
+== required paths still work (positive controls)
+PASS  prod hr-api -> own database :5432 (OPEN)
+PASS  dev hr-api -> own database :5432 (OPEN)
+PASS  Traefik -> prod hr-api /readyz (DB reachable) (200)
+PASS  Traefik -> dev hr-api /readyz (DB reachable) (200)
+PASS  CNPG operator still manages prod DB (Cluster in healthy state)
+== X-Forwarded-For is only trusted from the pod network (Traefik)
+PASS  spoofed X-Forwarded-For from an untrusted peer is ignored (0)
+      client recorded for a request through Traefik: 10.42.1.0 (Traefik appends the real peer; uvicorn takes the right-most)
+SUMMARY: 15 passed, 0 failed

@@ -1,0 +1,16 @@
+[1m  # kubernetes_cluster_role_binding_v1.platform_admins[0m will be created
+[1m  # kubernetes_cluster_role_binding_v1.security_analysts[0m will be created
+[1m  # kubernetes_cluster_role_v1.security_analyst[0m will be created
+[1m  # kubernetes_network_policy_v1.allow_dns["development"][0m will be created
+[1m  # kubernetes_network_policy_v1.allow_dns["identity"][0m will be created
+[1m  # kubernetes_network_policy_v1.allow_dns["monitoring"][0m will be created
+[1m  # kubernetes_network_policy_v1.allow_dns["production"][0m will be created
+[1m  # kubernetes_network_policy_v1.allow_dns["security"][0m will be created
+[1m  # kubernetes_network_policy_v1.default_deny["development"][0m will be created
+[1m  # kubernetes_network_policy_v1.default_deny["identity"][0m will be created
+[1m  # kubernetes_network_policy_v1.default_deny["monitoring"][0m will be created
+[1m  # kubernetes_network_policy_v1.default_deny["production"][0m will be created
+[1m  # kubernetes_network_policy_v1.default_deny["security"][0m will be created
+[1m  # kubernetes_role_binding_v1.developers_edit_development[0m will be created
+[1m  # kubernetes_role_binding_v1.developers_view_production[0m will be created
+Apply complete! Resources: 15 added, 0 changed, 0 destroyed.

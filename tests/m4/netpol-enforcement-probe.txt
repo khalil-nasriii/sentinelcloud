@@ -1,0 +1,13 @@
+namespace/netpol-probe created
+pod/server created
+pod/client created
+service/server exposed
+pod/server condition met
+pod/client condition met
+before policy: OPEN
+networkpolicy.networking.k8s.io/deny-ingress-server created
+after deny-ingress: BLOCKED
+networkpolicy.networking.k8s.io/allow-client created
+after allow-client: OPEN
+networkpolicy.networking.k8s.io/deny-egress-client created
+after deny-egress on client: BLOCKED
