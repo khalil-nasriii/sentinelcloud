@@ -77,6 +77,9 @@ resource "helm_release" "kyverno" {
       resources = { requests = { cpu = "10m", memory = "48Mi" }, limits = { memory = "128Mi" } }
     }
     # kube-system, kube-public, kube-node-lease and kyverno itself are excluded by the chart defaults.
+    # The pre-install check Job pulls the kyverno-cli image; on a fresh cluster that pull took 2 min 45 s
+    # and the chart's 120 s deadline failed the install (M5 rebuild). 10 minutes, still bounded.
+    upgrade = { legacyPolicyCheck = { activeDeadlineSeconds = 600 } }
   })]
 
   depends_on = [kubernetes_resource_quota_v1.kyverno, kubernetes_limit_range_v1.kyverno]
