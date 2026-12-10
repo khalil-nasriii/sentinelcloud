@@ -1,0 +1,151 @@
+docker build --target test -t hr-api:test applications/hr-api
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.97kB done
+#1 DONE 0.1s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.3s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 107B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 DONE 0.0s
+
+#7 [builder 1/4] FROM docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#7 resolve docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 0.0s done
+#7 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 1.05kB done
+#6 DONE 0.0s
+
+#8 [builder 2/4] RUN python -m venv /venv
+#8 CACHED
+
+#9 [builder 3/4] COPY requirements.txt /tmp/requirements.txt
+#9 CACHED
+
+#10 [builder 4/4] RUN /venv/bin/pip install -r /tmp/requirements.txt
+#10 CACHED
+
+#11 [test 1/5] COPY requirements-dev.txt /tmp/requirements-dev.txt
+#11 CACHED
+
+#12 [test 4/5] COPY . .
+#12 CACHED
+
+#13 [test 2/5] RUN /venv/bin/pip install -r /tmp/requirements-dev.txt
+#13 CACHED
+
+#14 [test 3/5] WORKDIR /src
+#14 CACHED
+
+#15 [test 5/5] RUN /venv/bin/ruff check app tools tests && /venv/bin/pytest -p no:cacheprovider
+#15 CACHED
+
+#16 exporting to image
+#16 exporting layers done
+#16 exporting manifest sha256:83adb3226768ec4f0a56bdd1f54c4347fb191ceb125d860a600336f5135b879c done
+#16 exporting config sha256:7beda98937a46b194f730f8e75aafc49b9f45e7b3250eea6d4e3074040dbe0ab done
+#16 exporting attestation manifest sha256:ac5880c53f058bd28fa3e9c80a1a7a3254a7c6c8dcc9774f00a7d34705526189 0.0s done
+#16 exporting manifest list sha256:9e273ee409c0f87a18e6b8bb8fb9a70dcdd1e69d0ec2b056cec4c51ab4a6f8e5
+#16 exporting manifest list sha256:9e273ee409c0f87a18e6b8bb8fb9a70dcdd1e69d0ec2b056cec4c51ab4a6f8e5 0.0s done
+#16 naming to docker.io/library/hr-api:test done
+#16 unpacking to docker.io/library/hr-api:test done
+#16 DONE 0.1s
+docker build --target runtime -t 127.0.0.1:5001/hr-api:f1cc756c86ec    applications/hr-api
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.0s
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.97kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.3s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 107B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 656B done
+#6 DONE 0.0s
+
+#7 [builder 1/4] FROM docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#7 resolve docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 0.0s done
+#7 DONE 0.0s
+
+#8 [builder 2/4] RUN python -m venv /venv
+#8 CACHED
+
+#9 [runtime 4/7] WORKDIR /srv
+#9 CACHED
+
+#10 [builder 4/4] RUN /venv/bin/pip install -r /tmp/requirements.txt
+#10 CACHED
+
+#11 [runtime 5/7] COPY --chown=root:root app ./app
+#11 CACHED
+
+#12 [runtime 3/7] COPY --from=venv-clean /venv /venv
+#12 CACHED
+
+#13 [venv-clean 1/1] RUN /venv/bin/pip uninstall -y pip setuptools
+#13 CACHED
+
+#14 [builder 3/4] COPY requirements.txt /tmp/requirements.txt
+#14 CACHED
+
+#15 [runtime 2/7] RUN python -m pip uninstall -y pip setuptools  && groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
+#15 CACHED
+
+#16 [runtime 6/7] COPY --chown=root:root migrations ./migrations
+#16 CACHED
+
+#17 [runtime 7/7] COPY --chown=root:root alembic.ini ./
+#17 DONE 0.0s
+
+#18 exporting to image
+#18 exporting layers 0.0s done
+#18 exporting manifest sha256:3ec93ac43a84584c8df09d24c18a8507c255699e57f4ae91ebdb9ca2b312849f 0.0s done
+#18 exporting config sha256:805a43fa8a332964625729f0bcc60feb2b9aafcc89cf848119b6895abc8ca298 done
+#18 exporting attestation manifest sha256:a921c29232d3e570a34bdb8d84810da7a0446e52383ef8992052f9a45cd546fe 0.0s done
+#18 exporting manifest list sha256:d795f23193cc78b6e1f32ee17a276cd36bc8f508bcc0df42787b972fe6449c99 0.0s done
+#18 naming to 127.0.0.1:5001/hr-api:f1cc756c86ec done
+#18 unpacking to 127.0.0.1:5001/hr-api:f1cc756c86ec 0.0s done
+#18 DONE 0.1s
+docker push 127.0.0.1:5001/hr-api:f1cc756c86ec   
+The push refers to repository [127.0.0.1:5001/hr-api]
+7ee5c13f6166: Pushed
+99fc4383a81b: Pushed
+7e02df976815: Layer already exists
+fbad06553ea4: Layer already exists
+40748add9f4f: Layer already exists
+a5a6967a7392: Layer already exists
+c634ce3bb576: Layer already exists
+c51a2c2a6466: Layer already exists
+4f4fb700ef54: Layer already exists
+5d8eface6915: Layer already exists
+3207a1f1fb07: Layer already exists
+f1cc756c86ec: digest: sha256:d795f23193cc78b6e1f32ee17a276cd36bc8f508bcc0df42787b972fe6449c99 size: 856

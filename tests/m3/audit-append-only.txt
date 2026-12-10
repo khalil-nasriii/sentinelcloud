@@ -1,0 +1,11 @@
+$ DELETE FROM audit_log
+ERROR:  audit_log is append-only (DELETE blocked)
+CONTEXT:  PL/pgSQL function audit_log_immutable() line 3 at RAISE
+$ UPDATE audit_log SET actor='x'
+ERROR:  audit_log is append-only (UPDATE blocked)
+CONTEXT:  PL/pgSQL function audit_log_immutable() line 3 at RAISE
+$ TRUNCATE audit_log
+ERROR:  audit_log is append-only (TRUNCATE blocked)
+CONTEXT:  PL/pgSQL function audit_log_immutable() line 3 at RAISE
+$ SELECT count(*) FROM audit_log
+9

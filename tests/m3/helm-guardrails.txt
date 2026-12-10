@@ -1,0 +1,3 @@
+Error: execution error at (hr-api/templates/configmap-auth.yaml:2:40): dev-jwt auth is not allowed in production
+Error: execution error at (hr-api/templates/deployment.yaml:39:20): image.tag must not be 'latest'
+Error: execution error at (hr-api/templates/deployment.yaml:39:20): image.tag is required (git SHA)

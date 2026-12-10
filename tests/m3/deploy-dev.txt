@@ -1,0 +1,10 @@
+helm upgrade --install hr-api applications/hr-api/chart -n development -f applications/hr-api/chart/values-dev.yaml \
+  --set image.tag=f1cc756c86ec    --set-file auth.devPublicKey=/home/nasri/.sentinelcloud/dev-issuer/public.pem --wait --timeout 10m
+Release "hr-api" has been upgraded. Happy Helming!
+NAME: hr-api
+LAST DEPLOYED: Thu Dec 10 13:48:57 2026
+NAMESPACE: development
+STATUS: deployed
+REVISION: 4
+DESCRIPTION: Upgrade complete
+TEST SUITE: None

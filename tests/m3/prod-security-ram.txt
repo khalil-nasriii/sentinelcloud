@@ -1,0 +1,71 @@
+######## production checks
+kubectl -n production exec deploy/hr-api -c api -- python -m app.seed
+{"ts": "2026-12-10T12:50:11.968+00:00", "level": "info", "logger": "hr.seed", "msg": "seeded synthetic data", "employees": 20}
+healthz: 200
+readyz: 200
+docs (disabled in prod): 404
+API with a dev-jwt token (must be 401 in prod): 401
+employees in prod DB: 20
+NAME            MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+hr-api          1               N/A               1                     21m
+hr-db-primary   1               N/A               0                     21m
+HR_ENV=production
+HR_AUTH_MODE=oidc
+######## pod security (both namespaces)
+development PSA enforce=restricted
+hr-api-69cb88c455-2xhfw runAsNonRoot=true uid=10001 roFS=true saToken=false image=sentinel-registry:5000/hr-api:f1cc756c86ec
+uid=10001(app) gid=10001(app) groups=10001(app)
+touch: cannot touch '/x': Read-only file system
+ls: cannot access '/var/run/secrets/kubernetes.io': No such file or directory
+production PSA enforce=restricted
+hr-api-5c49b546f4-mkwqw runAsNonRoot=true uid=10001 roFS=true saToken=false image=sentinel-registry:5000/hr-api:f1cc756c86ec
+hr-api-5c49b546f4-xlp98 runAsNonRoot=true uid=10001 roFS=true saToken=false image=sentinel-registry:5000/hr-api:f1cc756c86ec
+uid=10001(app) gid=10001(app) groups=10001(app)
+touch: cannot touch '/x': Read-only file system
+ls: cannot access '/var/run/secrets/kubernetes.io': No such file or directory
+######## quotas
+--------                ----   ----
+limits.cpu              1500m  2
+limits.memory           896Mi  2Gi
+persistentvolumeclaims  1      5
+pods                    2      15
+requests.cpu            150m   1
+requests.memory         384Mi  1Gi
+requests.storage        2Gi    5Gi
+--------                ----    ----
+limits.cpu              2       4
+limits.memory           1536Mi  4Gi
+persistentvolumeclaims  1       5
+pods                    3       20
+requests.cpu            200m    2
+requests.memory         640Mi   2Gi
+requests.storage        4Gi     10Gi
+######## RAM
+NAME                    CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k3d-sentinel-agent-0    68m          0%       510Mi           12%         
+k3d-sentinel-agent-1    166m         1%       584Mi           13%         
+k3d-sentinel-server-0   329m         2%       1252Mi          39%         
+NAMESPACE      NAME                                       CPU(cores)   MEMORY(bytes)   
+development    hr-api-69cb88c455-2xhfw                    3m           78Mi            
+production     hr-api-5c49b546f4-xlp98                    4m           78Mi            
+production     hr-api-5c49b546f4-mkwqw                    3m           78Mi            
+production     hr-db-1                                    9m           55Mi            
+cnpg-system    cnpg-cloudnative-pg-9bb68db5c-9b95l        15m          32Mi            
+kube-system    traefik-56c89576bd-lk7bk                   2m           29Mi            
+kube-system    metrics-server-5cf8b8b795-c6ccb            6m           24Mi            
+cert-manager   cert-manager-7648dd6666-wk65w              2m           24Mi            
+cert-manager   cert-manager-cainjector-5458d457d7-24595   2m           22Mi            
+kube-system    coredns-967bdb7cf-rhd2b                    4m           13Mi            
+cert-manager   cert-manager-webhook-7dd95d9bf8-l6qb7      1m           12Mi            
+kube-system    local-path-provisioner-5598c9cb4c-wr9vj    1m           8Mi             
+kube-system    svclb-traefik-b9d59e98-x746k               0m           0Mi             
+kube-system    svclb-traefik-b9d59e98-4lpxr               0m           0Mi             
+kube-system    svclb-traefik-b9d59e98-n74jh               0m           0Mi             
+k3d-sentinel-serverlb 12.77MiB / 19.53GiB
+k3d-sentinel-agent-1 596MiB / 4GiB
+k3d-sentinel-agent-0 511.7MiB / 4GiB
+k3d-sentinel-server-0 1.221GiB / 3GiB
+sentinel-registry 94.54MiB / 19.53GiB
+               total        used        free      shared  buff/cache   available
+Mem:            19Gi       3.0Gi       1.3Gi        86Mi        15Gi        16Gi
+Swap:          8.0Gi          0B       8.0Gi

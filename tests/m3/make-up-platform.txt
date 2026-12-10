@@ -1,0 +1,229 @@
+tofu -chdir=infrastructure/opentofu/00-cluster init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/00-cluster apply -input=false -auto-approve
+terraform_data.k3d_cluster: Refreshing state... [id=742bba8b-b522-58e8-e0cf-f401ead7d7c0]
+
+No changes. Your infrastructure matches the configuration.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+cluster_name = "sentinel"
+kube_context = "k3d-sentinel"
+tofu -chdir=infrastructure/opentofu/10-baseline init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/10-baseline apply -input=false -auto-approve
+kubernetes_namespace_v1.ns["monitoring"]: Refreshing state... [id=monitoring]
+kubernetes_namespace_v1.ns["production"]: Refreshing state... [id=production]
+kubernetes_namespace_v1.ns["identity"]: Refreshing state... [id=identity]
+kubernetes_namespace_v1.ns["security"]: Refreshing state... [id=security]
+kubernetes_namespace_v1.ns["development"]: Refreshing state... [id=development]
+kubernetes_limit_range_v1.limits["production"]: Refreshing state... [id=production/production-limits]
+kubernetes_limit_range_v1.limits["security"]: Refreshing state... [id=security/security-limits]
+kubernetes_limit_range_v1.limits["development"]: Refreshing state... [id=development/development-limits]
+kubernetes_resource_quota_v1.quota["identity"]: Refreshing state... [id=identity/identity-quota]
+kubernetes_resource_quota_v1.quota["monitoring"]: Refreshing state... [id=monitoring/monitoring-quota]
+kubernetes_limit_range_v1.limits["monitoring"]: Refreshing state... [id=monitoring/monitoring-limits]
+kubernetes_limit_range_v1.limits["identity"]: Refreshing state... [id=identity/identity-limits]
+kubernetes_resource_quota_v1.quota["production"]: Refreshing state... [id=production/production-quota]
+kubernetes_resource_quota_v1.quota["security"]: Refreshing state... [id=security/security-quota]
+kubernetes_resource_quota_v1.quota["development"]: Refreshing state... [id=development/development-quota]
+
+No changes. Your infrastructure matches the configuration.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+namespaces = [
+  "development",
+  "identity",
+  "monitoring",
+  "production",
+  "security",
+]
+tofu -chdir=infrastructure/opentofu/20-platform init -input=false >/dev/null
+tofu -chdir=infrastructure/opentofu/20-platform apply -input=false -auto-approve
+
+OpenTofu used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+OpenTofu will perform the following actions:
+
+  # helm_release.cert_manager will be created
+  + resource "helm_release" "cert_manager" {
+      + atomic                     = false
+      + chart                      = "cert-manager"
+      + cleanup_on_fail            = false
+      + create_namespace           = true
+      + dependency_update          = false
+      + disable_crd_hooks          = false
+      + disable_openapi_validation = false
+      + disable_webhooks           = false
+      + force_update               = false
+      + id                         = (known after apply)
+      + lint                       = false
+      + max_history                = 0
+      + metadata                   = (known after apply)
+      + name                       = "cert-manager"
+      + namespace                  = "cert-manager"
+      + pass_credentials           = false
+      + recreate_pods              = false
+      + render_subchart_notes      = true
+      + replace                    = false
+      + repository                 = "https://charts.jetstack.io"
+      + reset_values               = false
+      + reuse_values               = false
+      + set_wo                     = (write-only attribute)
+      + skip_crds                  = false
+      + status                     = "deployed"
+      + take_ownership             = false
+      + timeout                    = 600
+      + upgrade_install            = false
+      + values                     = [
+          + <<-EOT
+                "cainjector":
+                  "resources":
+                    "limits":
+                      "memory": "160Mi"
+                    "requests":
+                      "cpu": "10m"
+                      "memory": "48Mi"
+                "crds":
+                  "enabled": true
+                "prometheus":
+                  "enabled": true
+                "resources":
+                  "limits":
+                    "memory": "128Mi"
+                  "requests":
+                    "cpu": "10m"
+                    "memory": "48Mi"
+                "webhook":
+                  "resources":
+                    "limits":
+                      "memory": "64Mi"
+                    "requests":
+                      "cpu": "10m"
+                      "memory": "24Mi"
+            EOT,
+        ]
+      + verify                     = false
+      + version                    = "v1.21.3"
+      + wait                       = true
+      + wait_for_jobs              = false
+    }
+
+  # helm_release.cluster_issuers will be created
+  + resource "helm_release" "cluster_issuers" {
+      + atomic                     = false
+      + chart                      = "./../../platform/cluster-issuers"
+      + cleanup_on_fail            = false
+      + create_namespace           = false
+      + dependency_update          = false
+      + disable_crd_hooks          = false
+      + disable_openapi_validation = false
+      + disable_webhooks           = false
+      + force_update               = false
+      + id                         = (known after apply)
+      + lint                       = false
+      + max_history                = 0
+      + metadata                   = (known after apply)
+      + name                       = "cluster-issuers"
+      + namespace                  = "cert-manager"
+      + pass_credentials           = false
+      + recreate_pods              = false
+      + render_subchart_notes      = true
+      + replace                    = false
+      + reset_values               = false
+      + reuse_values               = false
+      + set_wo                     = (write-only attribute)
+      + skip_crds                  = false
+      + status                     = "deployed"
+      + take_ownership             = false
+      + timeout                    = 300
+      + upgrade_install            = false
+      + verify                     = false
+      + version                    = "0.1.0"
+      + wait                       = true
+      + wait_for_jobs              = false
+    }
+
+  # helm_release.cnpg will be created
+  + resource "helm_release" "cnpg" {
+      + atomic                     = false
+      + chart                      = "cloudnative-pg"
+      + cleanup_on_fail            = false
+      + create_namespace           = true
+      + dependency_update          = false
+      + disable_crd_hooks          = false
+      + disable_openapi_validation = false
+      + disable_webhooks           = false
+      + force_update               = false
+      + id                         = (known after apply)
+      + lint                       = false
+      + max_history                = 0
+      + metadata                   = (known after apply)
+      + name                       = "cnpg"
+      + namespace                  = "cnpg-system"
+      + pass_credentials           = false
+      + recreate_pods              = false
+      + render_subchart_notes      = true
+      + replace                    = false
+      + repository                 = "https://cloudnative-pg.github.io/charts"
+      + reset_values               = false
+      + reuse_values               = false
+      + set_wo                     = (write-only attribute)
+      + skip_crds                  = false
+      + status                     = "deployed"
+      + take_ownership             = false
+      + timeout                    = 600
+      + upgrade_install            = false
+      + values                     = [
+          + <<-EOT
+                "replicaCount": 1
+                "resources":
+                  "limits":
+                    "memory": "256Mi"
+                  "requests":
+                    "cpu": "20m"
+                    "memory": "64Mi"
+            EOT,
+        ]
+      + verify                     = false
+      + version                    = "0.29.2"
+      + wait                       = true
+      + wait_for_jobs              = false
+    }
+
+Plan: 3 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + cluster_issuer = "sentinel-ca"
+helm_release.cert_manager: Creating...
+helm_release.cnpg: Creating...
+helm_release.cert_manager: Still creating... [10s elapsed]
+helm_release.cnpg: Still creating... [10s elapsed]
+helm_release.cnpg: Creation complete after 19s [id=cnpg]
+helm_release.cert_manager: Still creating... [20s elapsed]
+helm_release.cert_manager: Creation complete after 28s [id=cert-manager]
+helm_release.cluster_issuers: Creating...
+helm_release.cluster_issuers: Creation complete after 0s [id=cluster-issuers]
+
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+cluster_issuer = "sentinel-ca"
+NAME       SERVERS   AGENTS   LOADBALANCER
+sentinel   1/1       2/2      true
+NAME                    STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                              CONTAINER-RUNTIME
+k3d-sentinel-agent-0    Ready    <none>          14m   v1.36.7+k3s1   172.18.0.3    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-agent-1    Ready    <none>          14m   v1.36.7+k3s1   172.18.0.4    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-server-0   Ready    control-plane   14m   v1.36.7+k3s1   172.18.0.2    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+NAME          STATUS   AGE
+development   Active   14m
+identity      Active   14m
+monitoring    Active   14m
+production    Active   14m
+security      Active   14m
