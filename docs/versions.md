@@ -1,0 +1,37 @@
+# Pinned versions
+
+Looked up on 2026-12-10 from each project's official release source and pinned in
+`infrastructure/ansible/group_vars/all/tools.yml` (tools) and `infrastructure/k3d/sentinel.yaml` (k3s).
+Every download is sha256-verified by Ansible before install.
+
+| Tool | Version | Source | Checksum source | Why this version |
+|------|---------|--------|-----------------|------------------|
+| k3s (cluster) | v1.36.7+k3s1 | hub.docker.com/r/rancher/k3s | image digest pulled by k3d | Newest patch one minor **behind** the latest k3s (1.37.3). A minor that has been out a while has had its early bugs fixed, and Helm charts (Argo CD, Kyverno, Cilium) usually certify against N-1 first. |
+| kubectl | v1.36.8 | dl.k8s.io (`stable-1.36.txt`) | vendor `.sha256` | Matches the cluster minor (supported skew is ±1). |
+| k3d | v5.9.0 | github.com/k3d-io/k3d | GitHub asset digest | Latest stable. Config API `k3d.io/v1alpha5`. |
+| OpenTofu | v1.13.11 | github.com/opentofu/opentofu | GitHub asset digest | Latest stable. Open-source (MPL) Terraform fork, CLI-compatible. |
+| hashicorp/kubernetes provider | ~> 3.6 (3.6.0) | registry.opentofu.org | `.terraform.lock.hcl` (committed) | Latest. Uses the `_v1` resource names. |
+| Ansible | core 2.16.3 | Ubuntu 24.04 apt | apt (signed repo) | The distro package receives Ubuntu security updates, and only `ansible.builtin` is used, so no Galaxy collections are needed. |
+| Helm | v4.3.3 | get.helm.sh | vendor `.sha256sum` | Latest stable (Helm 4). |
+| Trivy | v0.77.0 | github.com/aquasecurity/trivy | GitHub asset digest | Latest stable. |
+| cosign | v3.1.6 | github.com/sigstore/cosign | GitHub asset digest | Latest stable. Used for keyless image signing in M6/M7. |
+| Kyverno CLI | v1.20.0 | github.com/kyverno/kyverno | GitHub asset digest | Latest. Must match the in-cluster Kyverno version installed in M4. |
+| Argo CD CLI | v3.6.6 | github.com/argoproj/argo-cd | GitHub asset digest | Latest. Must match the server version installed in M7. |
+| Vault CLI | 2.2.2 | releases.hashicorp.com | vendor `SHA256SUMS` | Latest. BSL licence, free for this use (OpenBao is the drop-in alternative). |
+| gh | v2.106.1 | github.com/cli/cli | GitHub asset digest | Latest. |
+| yq | v4.54.3 | github.com/mikefarah/yq | GitHub asset digest | Latest. |
+| k9s | v0.60.0 | github.com/derailed/k9s | GitHub asset digest | Latest. |
+| gitleaks | v8.30.1 | github.com/gitleaks/gitleaks | GitHub asset digest | Latest. Secret scanning in pre-commit and CI. |
+| pre-commit | 4.7.0 | PyPI via pipx | pip hash of the wheel | Latest. pipx keeps it in its own virtualenv. |
+| Docker Desktop | 4.85.0 (engine 29.6.2) | already installed | n/a | The only Docker daemon; WSL2 backend. |
+
+## Checksum sources, explained
+- **Vendor checksum file** (kubectl, helm, vault): the project publishes the hash next to the binary.
+- **GitHub asset digest** (the other tools): GitHub computes a sha256 of each release asset at upload and
+  exposes it in the Releases API. That protects against a tampered or corrupted download. It does *not*
+  protect against a compromised maintainer account. That would need signature verification (cosign/GPG),
+  which is a planned hardening item.
+
+## Upgrading
+Change `version`, `url` and `sha256` together in `tools.yml`, run `make bootstrap`, then `make doctor`.
+To change k3s, edit `image:` in `sentinel.yaml`. OpenTofu will then **replace** the cluster on the next `make up`.
