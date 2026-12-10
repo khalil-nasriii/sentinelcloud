@@ -1,7 +1,7 @@
 # Human access (M4). Personas are groups. Lab users get short-lived client certificates
 # (scripts/personas.sh). From M5, Keycloak OIDC groups map onto the same group names, so these bindings stay.
 #
-#   sentinel:developers         edit in development, read-only in production (no secrets, no exec)
+#   sentinel:developers         deploy and debug in development (no secrets, no exec: M5), read-only in production
 #   sentinel:security-analysts  read pods, logs, events, network and Kyverno policies and reports
 #                               everywhere; never secrets
 #   sentinel:platform-admins    cluster-admin. BREAK-GLASS ONLY: kubeconfig kept apart, every use is reviewed
@@ -16,6 +16,57 @@ locals {
   }
 }
 
+# M5: the built-in "edit" role (M4) let developers read every Secret in development and exec into pods,
+# which would expose the Vault-rendered credentials. This role is "edit" without Secrets, exec, attach,
+# port-forward, ephemeral containers, and without changing the namespace's NetworkPolicies.
+# Mounting a Secret through a pod they create is blocked by the Kyverno policy restrict-secret-references.
+resource "kubernetes_cluster_role_v1" "developer" {
+  metadata {
+    name   = "sentinel-developer"
+    labels = { "app.kubernetes.io/part-of" = "sentinelcloud" }
+  }
+  rule {
+    api_groups = [""]
+    resources  = ["pods", "services", "configmaps", "persistentvolumeclaims"]
+    verbs      = ["get", "list", "watch", "create", "update", "patch", "delete", "deletecollection"]
+  }
+  rule {
+    api_groups = [""]
+    resources  = ["pods/log", "events", "endpoints", "serviceaccounts", "resourcequotas", "limitranges"]
+    verbs      = ["get", "list", "watch"]
+  }
+  rule {
+    api_groups = ["apps"]
+    resources  = ["deployments", "deployments/scale", "statefulsets", "statefulsets/scale", "replicasets", "daemonsets"]
+    verbs      = ["get", "list", "watch", "create", "update", "patch", "delete", "deletecollection"]
+  }
+  rule {
+    api_groups = ["batch"]
+    resources  = ["jobs", "cronjobs"]
+    verbs      = ["get", "list", "watch", "create", "update", "patch", "delete", "deletecollection"]
+  }
+  rule {
+    api_groups = ["networking.k8s.io"]
+    resources  = ["ingresses"]
+    verbs      = ["get", "list", "watch", "create", "update", "patch", "delete"]
+  }
+  rule {
+    api_groups = ["networking.k8s.io"]
+    resources  = ["networkpolicies"]
+    verbs      = ["get", "list", "watch"]
+  }
+  rule {
+    api_groups = ["autoscaling", "policy"]
+    resources  = ["horizontalpodautoscalers", "poddisruptionbudgets"]
+    verbs      = ["get", "list", "watch", "create", "update", "patch", "delete"]
+  }
+  rule {
+    api_groups = ["postgresql.cnpg.io"]
+    resources  = ["clusters", "backups"]
+    verbs      = ["get", "list", "watch"]
+  }
+}
+
 resource "kubernetes_role_binding_v1" "developers_edit_development" {
   metadata {
     name      = "developers-edit"
@@ -24,7 +75,7 @@ resource "kubernetes_role_binding_v1" "developers_edit_development" {
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "ClusterRole"
-    name      = "edit" # built-in; includes Secrets in *this* namespace only
+    name      = kubernetes_cluster_role_v1.developer.metadata[0].name
   }
   subject {
     kind      = "Group"

@@ -9,4 +9,5 @@ resources:
   - restrict-image-registries.yaml
   - require-labels.yaml
   - generate-default-deny.yaml
+  - restrict-secret-references.yaml   # M5
 # stubs/verify-image-signatures.yaml is deliberately NOT applied: image signing arrives with CI (M6/M7).
