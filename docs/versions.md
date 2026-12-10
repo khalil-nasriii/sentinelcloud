@@ -25,6 +25,20 @@ Every download is sha256-verified by Ansible before install.
 | pre-commit | 4.7.0 | PyPI via pipx | pip hash of the wheel | Latest. pipx keeps it in its own virtualenv. |
 | Docker Desktop | 4.85.0 (engine 29.6.2) | already installed | n/a | The only Docker daemon; WSL2 backend. |
 
+## M3 platform and application (pinned)
+| Component | Version | Pinning |
+|-----------|---------|---------|
+| cert-manager (Helm) | v1.21.3 | chart version |
+| CloudNativePG operator (Helm) | chart 0.29.2 / operator 1.30.2 | chart version |
+| PostgreSQL image | 18.7-minimal-trixie | image digest sha256:549fb90b... |
+| Python base image | 3.14.11-slim-trixie | image digest sha256:4f5e968f... |
+| FastAPI / SQLAlchemy / psycopg / Alembic | 0.166.0 / 2.1.10 / 3.3.10 / 1.20.1 | requirements.txt (exact pins) |
+| PyJWT / pydantic / uvicorn | 2.15.1 / 2.14.4 / 0.56.0 | requirements.txt |
+| eBPF gate images | Tetragon v1.8.0, Falco 0.45.2, Cilium v1.20.5 (bpftool only), alpine 3.22 | tags (test only) |
+
+The HR image is tagged with the last commit that changed the image sources (`git log -1 -- applications/hr-api`,
+chart excluded). `latest` is rejected by the Helm chart.
+
 ## Checksum sources, explained
 - **Vendor checksum file** (kubectl, helm, vault): the project publishes the hash next to the binary.
 - **GitHub asset digest** (the other tools): GitHub computes a sha256 of each release asset at upload and
