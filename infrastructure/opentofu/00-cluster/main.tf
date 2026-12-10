@@ -28,8 +28,9 @@ locals {
 }
 
 resource "terraform_data" "k3d_cluster" {
-  # Changing the config file forces replacement (destroy + create) of the cluster.
-  triggers_replace = [filesha256(local.config_path)]
+  # A semantic change to the config forces replacement (destroy + create) of the cluster.
+  # The hash is of the parsed YAML, so editing comments or whitespace does not rebuild the cluster.
+  triggers_replace = [sha256(jsonencode(local.config))]
 
   input = {
     name   = local.config.metadata.name

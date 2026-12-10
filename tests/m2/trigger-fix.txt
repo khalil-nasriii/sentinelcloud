@@ -1,0 +1,13 @@
+== make up (one-time replacement because the trigger expression changed)
+Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+Apply complete! Resources: 15 added, 0 changed, 0 destroyed.
+k3d-sentinel-agent-0    Ready    <none>          12s   v1.36.7+k3s1   172.18.0.3    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-agent-1    Ready    <none>          12s   v1.36.7+k3s1   172.18.0.4    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+k3d-sentinel-server-0   Ready    control-plane   16s   v1.36.7+k3s1   172.18.0.2    <none>        K3s v1.36.7+k3s1   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.7-k3s1.36
+== comment-only edit must NOT rebuild the cluster
+No changes. Your infrastructure matches the configuration.
+No changes. Your infrastructure matches the configuration.
+== semantic edit (agents: 2 -> 1) MUST plan a replacement (plan only, not applied)
+  # terraform_data.k3d_cluster must be replaced
+Plan: 1 to add, 0 to change, 1 to destroy.
+No changes. Your infrastructure matches the configuration.
