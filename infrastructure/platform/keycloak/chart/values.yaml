@@ -1,0 +1,23 @@
+image:
+  repository: sentinel-registry:5000/keycloak
+  tag: ""                        # REQUIRED, e.g. 26.8.2-s1 (never latest)
+hostname: https://auth.localhost:8443
+ingressHost: auth.localhost
+clusterIssuer: sentinel-ca
+bootstrapAdminSecret: keycloak-bootstrap-admin   # created by scripts/bootstrap-secrets.sh, never in Git
+resources:
+  requests: { cpu: 200m, memory: 640Mi }
+  limits: { cpu: "1", memory: 1Gi }
+database:
+  image: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:549fb90bb0f5ec531b2e26fb3181f94f616e57d3e9661437522f0532860672c9
+  size: 2Gi
+  resources:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+# Who may call Keycloak's HTTP port (8080). Everything else is denied by the namespace baseline.
+clients:
+  - { namespace: production, podLabels: { app.kubernetes.io/name: hr-api } }    # JWKS
+  - { namespace: development, podLabels: { app.kubernetes.io/name: hr-api } }   # JWKS
+apiServer:
+  cidrs: ["10.43.0.1/32", "172.18.0.0/16"]
+  ports: [443, 6443]

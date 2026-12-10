@@ -1,0 +1,27 @@
+# Keycloak's own PostgreSQL. Keycloak reads the CNPG-generated Secret keycloak-db-app: it is a platform
+# component, and only platform admins can read Secrets in "identity".
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: keycloak-db
+  labels: {{- include "kc.labels" . | nindent 4 }}
+spec:
+  instances: 1
+  imageName: {{ .Values.database.image }}
+  smartShutdownTimeout: 15
+  enableSuperuserAccess: false
+  inheritedMetadata:
+    labels:
+      app.kubernetes.io/part-of: sentinelcloud
+  bootstrap:
+    initdb: { database: keycloak, owner: keycloak }
+  postgresql:
+    parameters: { shared_buffers: 48MB, max_connections: "40" }
+  storage: { size: {{ .Values.database.size }}, storageClass: local-path }
+  resources: {{- toYaml .Values.database.resources | nindent 4 }}
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }

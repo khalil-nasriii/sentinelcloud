@@ -1,0 +1,69 @@
+{{- if not .Values.image.tag }}{{ fail "image.tag is required" }}{{ end }}
+{{- if eq .Values.image.tag "latest" }}{{ fail "image.tag must not be latest" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  labels: {{- include "kc.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }      # local cache mode: one instance at a time
+  selector:
+    matchLabels: {{- include "kc.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "kc.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      affinity: {{- include "kc.agentAffinity" . | nindent 8 }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: keycloak
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          args: ["start", "--optimized"]
+          env:
+            - { name: KC_HOSTNAME, value: {{ .Values.hostname | quote }} }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }   # in-cluster JWKS calls use the service URL
+            - { name: KC_HTTP_ENABLED, value: "true" }                   # TLS terminates at Traefik (cert from sentinel-ca)
+            - { name: KC_PROXY_HEADERS, value: xforwarded }
+            - { name: KC_LOG_CONSOLE_OUTPUT, value: json }
+            - { name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=30" }
+            - { name: KC_DB_URL, value: "jdbc:postgresql://keycloak-db-rw:5432/keycloak?sslmode=require" }
+            - name: KC_DB_USERNAME
+              valueFrom: { secretKeyRef: { name: keycloak-db-app, key: username } }
+            - name: KC_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: keycloak-db-app, key: password } }
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              valueFrom: { secretKeyRef: { name: {{ .Values.bootstrapAdminSecret }}, key: username } }
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Values.bootstrapAdminSecret }}, key: password } }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: management, containerPort: 9000 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          startupProbe:
+            httpGet: { path: /health/started, port: management }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: management }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: management }
+            periodSeconds: 20
+          volumeMounts:
+            - { name: data, mountPath: /opt/keycloak/data }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: data, emptyDir: { sizeLimit: 256Mi } }
+        - { name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }

@@ -15,7 +15,7 @@ locals {
     development = {
       psa     = "restricted"
       purpose = "hr-app-development"
-      quota   = { req_cpu = "1", req_mem = "1Gi", lim_cpu = "2", lim_mem = "2Gi", pods = "15", pvcs = "5", storage = "5Gi" }
+      quota   = { req_cpu = "1", req_mem = "1Gi", lim_cpu = "3", lim_mem = "2Gi", pods = "15", pvcs = "5", storage = "5Gi" } # lim_cpu 3 (M5): rolling update with a Vault Agent sidecar
     }
     identity = {
       psa     = "baseline"
