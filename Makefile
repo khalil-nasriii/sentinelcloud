@@ -53,6 +53,7 @@ destroy: ## Delete the cluster and ALL its data (asks for confirmation)
 	-$(TOFU) -chdir=$(STAGE20) destroy -input=false -auto-approve
 	-$(TOFU) -chdir=$(STAGE10) destroy -input=false -auto-approve
 	$(TOFU) -chdir=$(STAGE00) destroy -input=false -auto-approve
+	scripts/archive-identity-state.sh
 
 status: ## Cluster, nodes and namespaces at a glance
 	@k3d cluster list
@@ -108,6 +109,7 @@ ca: ## Export the lab root CA certificate to ~/.sentinelcloud/sentinel-root-ca.c
 	@mkdir -p $(HOME)/.sentinelcloud
 	kubectl -n cert-manager get secret sentinel-root-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > $(HOME)/.sentinelcloud/sentinel-root-ca.crt
 	@openssl x509 -in $(HOME)/.sentinelcloud/sentinel-root-ca.crt -noout -subject -enddate
+	scripts/apiserver-config.sh ca   # the API server trusts Keycloak's certificate for OIDC (reloads by itself)
 
 # ---------------------------------------------------------------- Security baseline (M4)
 POLICY_DIR   := kubernetes/policies
@@ -139,7 +141,25 @@ test-rbac: ## kubectl auth can-i matrix for every persona and the app ServiceAcc
 # ---------------------------------------------------------------- Identity and secrets (M5)
 KC_TAG       ?= 26.8.2-s1
 
-.PHONY: keycloak-image identity realm realm-plan vault-init vault-unseal vault-db-bootstrap vault-config vault-plan test-m5
+.PHONY: kubelogin vault-agent-image lab keycloak-image identity realm realm-plan vault-init vault-unseal vault-db-bootstrap vault-config vault-plan test-m5
+
+kubelogin: ## Install the pinned kubelogin into ~/.local/bin without sudo (make bootstrap installs it system-wide)
+	scripts/kubelogin-user.sh
+
+VAULT_IMG    := hashicorp/vault@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+VAULT_AGENT  := 18c03dcc5589b1a67eb3c7bd74d6982747f0d835a285516b87e3992f085de5a4
+
+vault-agent-image: ## Mirror the official Vault image (pinned digest) to the lab registry for the Agent sidecar
+	docker pull -q $(VAULT_IMG)
+	docker tag $(VAULT_IMG) $(REGISTRY)/hashicorp/vault:2.2.2
+	docker push -q $(REGISTRY)/hashicorp/vault:2.2.2
+	@# the Agent Injector pins the digest of this single-platform copy (infrastructure/opentofu/30-identity/vault.tf)
+	@curl -sfI -H 'Accept: application/vnd.oci.image.manifest.v1+json' -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+	  http://$(REGISTRY)/v2/hashicorp/vault/manifests/2.2.2 | grep -qi "docker-content-digest: sha256:$(VAULT_AGENT)" \
+	  && echo "registry digest matches the pin" || { echo "pushed digest differs from the pin in 30-identity/vault.tf"; exit 1; }
+
+lab: ## Build the WHOLE lab from an empty machine state, timing each stage (scripts/rebuild.sh)
+	scripts/rebuild.sh
 
 keycloak-image: ## Build the optimized Keycloak image (official base, pinned) and push it to the lab registry
 	docker build -t $(REGISTRY)/keycloak:$(KC_TAG) infrastructure/platform/keycloak

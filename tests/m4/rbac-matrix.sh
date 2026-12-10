@@ -3,7 +3,9 @@
 # certificate authentication, not impersonation). App ServiceAccounts are checked by impersonation.
 set -u
 D=${PERSONA_DIR:-$HOME/.sentinelcloud/personas}
-DEV="$D/dev.dana.kubeconfig"; ANA="$D/analyst.sam.kubeconfig"; ADM="$D/BREAKGLASS-admin.pat.kubeconfig"
+# Since the M5 rebuild developers and analysts log in through Keycloak: pass kubeconfigs holding their
+# OIDC tokens (tests/m5/oidc-token-config.sh). The admin row uses the break-glass certificate.
+DEV=${DEV_KUBECONFIG:-$D/dev.dana.kubeconfig}; ANA=${ANA_KUBECONFIG:-$D/analyst.sam.kubeconfig}; ADM="$D/BREAKGLASS-admin.pat.kubeconfig"
 for f in "$DEV" "$ANA" "$ADM"; do [ -f "$f" ] || { echo "missing $f: run make personas"; exit 1; }; done
 pass=0; fail=0
 printf '%-10s %-8s %-36s %-12s %-8s %-8s %s\n' PERSONA VERB RESOURCE NAMESPACE EXPECTED ACTUAL RESULT

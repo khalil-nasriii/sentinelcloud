@@ -2,10 +2,10 @@
 # Passwords and TOTP seeds are read from ~/.sentinelcloud/keycloak/users.json (never printed).
 USERS_FILE="$HOME/.sentinelcloud/keycloak/users.json"
 CA="$HOME/.sentinelcloud/sentinel-root-ca.crt"
-KC="https://auth.localhost:8443"
+KC="https://localhost:8443"
 TOKEN_URL="$KC/realms/sentinel/protocol/openid-connect/token"
 # WSL does not resolve *.localhost (browsers on Windows do): pin the names to the local Traefik port.
-CURL=(curl -s --cacert "$CA" --resolve auth.localhost:8443:127.0.0.1 --resolve hr.localhost:8443:127.0.0.1
+CURL=(curl -s --cacert "$CA" --resolve hr.localhost:8443:127.0.0.1
       --resolve hr-dev.localhost:8443:127.0.0.1 --resolve vault.localhost:8443:127.0.0.1)
 
 secret_of() { jq -r --arg u "$1" --arg k "$2" '.[$u][$k] // empty' "$USERS_FILE"; }

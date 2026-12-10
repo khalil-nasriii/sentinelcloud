@@ -35,7 +35,7 @@ token_response alice.employee none >/dev/null   # a success resets alice's failu
 
 echo; echo "== 2. token properties"
 A=$(token alice.employee); H=$(token hr.admin); B=$(token bob.manager); S=$(token sam.analyst)
-check "issuer"                                   "https://auth.localhost:8443/realms/sentinel" "$(printf %s "$A" | claims -r .iss)"
+check "issuer"                                   "https://localhost:8443/realms/sentinel" "$(printf %s "$A" | claims -r .iss)"
 check "audience contains hr-api"                 true "$(printf %s "$A" | claims '(.aud | if type=="array" then . else [.] end) | index("hr-api") != null')"
 check "access token lifetime (s)"                300 "$(printf %s "$A" | claims '.exp - .iat')"
 check "signing algorithm"                        RS256 "$(printf %s "$A" | jwt_part 1 | jq -r .alg)"

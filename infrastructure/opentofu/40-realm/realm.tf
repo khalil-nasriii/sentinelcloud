@@ -2,7 +2,7 @@
 # People (synthetic users) are data, not configuration: scripts/keycloak-users.sh provisions them.
 
 locals {
-  issuer_host = "https://auth.localhost:8443"
+  issuer_host = "https://localhost:8443"
   # Roles that must pass a second factor. They are composites that include "mfa-required", and the
   # conditional OTP step checks for that one role, so the rule lives in one place.
   mfa_roles = ["manager", "hr-admin", "security-analyst"]

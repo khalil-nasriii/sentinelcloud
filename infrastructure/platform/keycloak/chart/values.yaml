@@ -1,8 +1,12 @@
 image:
   repository: sentinel-registry:5000/keycloak
   tag: ""                        # REQUIRED, e.g. 26.8.2-s1 (never latest)
-hostname: https://auth.localhost:8443
-ingressHost: auth.localhost
+# Browser-facing URL = the token issuer. "localhost" (not auth.localhost) because it resolves on every
+# client without a hosts-file edit: browsers, WSL tools such as kubelogin, Windows. See docs/iam.md.
+hostname: https://localhost:8443
+ingressHosts:
+  - localhost                  # browsers, kubelogin, tests (127.0.0.1:8443 -> Traefik)
+  - auth.sentinel.internal     # the API server's discovery URL (k3d host alias -> pinned ClusterIP, see infrastructure/k3d)
 clusterIssuer: sentinel-ca
 bootstrapAdminSecret: keycloak-bootstrap-admin   # created by scripts/bootstrap-secrets.sh, never in Git
 resources:

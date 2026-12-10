@@ -27,6 +27,10 @@ spec:
       {{- range $k, $v := .Values.database.parameters }}
       {{ $k }}: {{ $v | quote }}
       {{- end }}
+  {{- with .Values.nodeAffinity }}
+  affinity:
+    nodeAffinity: {{- toYaml . | nindent 6 }}
+  {{- end }}
   storage:
     size: {{ .Values.database.storage.size }}
     storageClass: {{ .Values.database.storage.storageClass }}

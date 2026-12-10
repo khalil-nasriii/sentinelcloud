@@ -3,7 +3,7 @@
 # (M4 client-certificate persona, group sentinel:developers). Server-side dry runs: nothing is created.
 set -u
 cd "$(dirname "$0")/../.."
-DEV="$HOME/.sentinelcloud/personas/dev.dana.kubeconfig"
+DEV=${DEV_KUBECONFIG:-$HOME/.sentinelcloud/personas/dev.dana.kubeconfig}   # since the rebuild: an OIDC token kubeconfig
 k() { kubectl --kubeconfig "$DEV" -n development "$@"; }
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then printf 'PASS  %-60s %s\n' "$1" "$3"; pass=$((pass+1)); else printf 'FAIL  %-60s expected %s, got %s\n' "$1" "$2" "$3"; fail=$((fail+1)); fi; }

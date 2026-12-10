@@ -1,0 +1,36 @@
+# Kubernetes API audit policy (closes the M4 gap: the audit log path was set, but without a policy nothing
+# was recorded). The first matching rule wins. Written to /var/lib/rancher/k3s/server/logs/audit.log on the
+# server node (7 days, 3 x 50 MB), shipped to Loki in M8.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: [RequestReceived]          # one event per request (ResponseComplete), not two
+rules:
+  # Noise: health probes and version checks.
+  - level: None
+    nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version", "/metrics", "/openapi*"]
+  # Noise: leader-election leases and node heartbeats, renewed every few seconds by system components.
+  - level: None
+    resources: [{ group: coordination.k8s.io, resources: [leases] }]
+  - level: None
+    users: [system:kube-proxy]
+    verbs: [watch]
+  - level: None
+    userGroups: [system:nodes]
+    verbs: [get, list, watch]
+  - level: None
+    resources: [{ group: "", resources: [events] }, { group: events.k8s.io, resources: [events] }]
+  # Secrets, ConfigMaps and tokens: who touched what, NEVER the content (Metadata only).
+  - level: Metadata
+    resources:
+      - { group: "", resources: [secrets, configmaps, serviceaccounts/token] }
+      - { group: authentication.k8s.io, resources: [tokenreviews] }
+  # Reads by controllers inside the cluster: skip, they are constant and low value.
+  - level: None
+    userGroups: [system:serviceaccounts:kube-system, system:serviceaccounts:kyverno, system:serviceaccounts:cnpg-system, system:serviceaccounts:cert-manager]
+    verbs: [get, list, watch]
+  # Changes to who-can-do-what are recorded with the request body (no secret values in RBAC objects).
+  - level: Request
+    resources: [{ group: rbac.authorization.k8s.io }]
+    verbs: [create, update, patch, delete]
+  # Everything else, including every request by a person (OIDC or certificate): Metadata.
+  - level: Metadata

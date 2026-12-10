@@ -11,8 +11,8 @@ auth:
   mode: oidc               # oidc | dev-jwt  (the app refuses to start in production with dev-jwt)
   audience: hr-api
   oidc:
-    # Tokens say iss=https://auth.localhost:8443/... (the browser-facing URL). The keys are fetched in-cluster.
-    issuer: https://auth.localhost:8443/realms/sentinel
+    # Tokens say iss=https://localhost:8443/... (the browser-facing URL). The keys are fetched in-cluster.
+    issuer: https://localhost:8443/realms/sentinel
     jwksUrl: http://keycloak.identity.svc:8080/realms/sentinel/protocol/openid-connect/certs
   devPublicKey: ""         # PEM, only for mode=dev-jwt (pass with --set-file)
 
@@ -82,3 +82,11 @@ database:
     shared_buffers: 64MB
     max_connections: "50"
     log_min_duration_statement: "500"
+
+# Workloads run on the agent nodes only. The server node runs the control plane, and in M5 it reached 83%
+# of its memory once app pods were scheduled there. Used by the Deployment and the CNPG Cluster.
+nodeAffinity:
+  requiredDuringSchedulingIgnoredDuringExecution:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }

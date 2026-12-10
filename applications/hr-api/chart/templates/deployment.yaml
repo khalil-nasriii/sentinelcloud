@@ -47,6 +47,10 @@ spec:
         fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
+      {{- with .Values.nodeAffinity }}
+      affinity:
+        nodeAffinity: {{- toYaml . | nindent 10 }}
+      {{- end }}
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname

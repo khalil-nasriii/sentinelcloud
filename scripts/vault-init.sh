@@ -6,6 +6,7 @@ set -euo pipefail
 dir="$HOME/.sentinelcloud/vault"
 umask 077
 mkdir -p "$dir" && chmod 700 "$dir"
+for _ in $(seq 60); do kubectl -n security get pod vault-0 >/dev/null 2>&1 && break; sleep 5; done   # created a moment after 'make identity'
 kubectl -n security wait pod/vault-0 --for=jsonpath='{.status.phase}'=Running --timeout=300s >/dev/null
 if kubectl -n security exec vault-0 -- vault status -format=json 2>/dev/null | jq -e '.initialized' >/dev/null; then
   echo "Vault is already initialised; nothing to do."

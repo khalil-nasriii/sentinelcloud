@@ -90,6 +90,13 @@ tools:
     format: archive
     path_in_archive: k9s
 
+  - name: kubectl-oidc_login        # kubelogin: kubectl plugin for OIDC login through Keycloak (M5)
+    version: v1.36.5
+    url: https://github.com/int128/kubelogin/releases/download/v1.36.5/kubelogin_linux_amd64.zip
+    sha256: 7be27e33aa15ff05c951037e504c45714581f84e7e261a70cb6707bc7e3138c4
+    format: archive
+    path_in_archive: kubelogin
+
   - name: gitleaks
     version: v8.30.1
     url: https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz

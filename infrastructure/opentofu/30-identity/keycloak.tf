@@ -19,3 +19,27 @@ resource "helm_release" "keycloak" {
     image = { tag = var.keycloak_image_tag }
   })]
 }
+
+# A second door to Traefik's HTTPS port with a FIXED ClusterIP, for the API server's OIDC discovery.
+# Traefik's own Service gets a random ClusterIP and LoadBalancer node IPs that change with every rebuild,
+# so the k3d host alias "auth.sentinel.internal" (infrastructure/k3d/sentinel.yaml) points here instead.
+resource "kubernetes_service_v1" "auth_gateway" {
+  metadata {
+    name      = "sentinel-auth-gateway"
+    namespace = "kube-system"
+    labels    = { "app.kubernetes.io/part-of" = "sentinelcloud" }
+  }
+  spec {
+    type       = "ClusterIP"
+    cluster_ip = "10.43.0.250"
+    selector = {
+      "app.kubernetes.io/name"     = "traefik"
+      "app.kubernetes.io/instance" = "traefik-kube-system"
+    }
+    port {
+      name        = "https"
+      port        = 443
+      target_port = "websecure"
+    }
+  }
+}

@@ -16,6 +16,14 @@ ports:
     nodeFilters: [loadbalancer]
   - port: 127.0.0.1:8443:443    # Traefik HTTPS
     nodeFilters: [loadbalancer]
+# The API server (and pods, via CoreDNS) reach Keycloak's discovery endpoint through Traefik under this
+# name. 10.43.0.250 is pinned on Service kube-system/sentinel-auth-gateway (stage 30), in the low "static"
+# band of the service range that Kubernetes never hands out automatically.
+hostAliases:
+  - ip: 10.43.0.250
+    hostnames: [auth.sentinel.internal]
+# Files rendered by scripts/apiserver-config.sh (audit policy, OIDC authentication config).
+# The host path is created by 'make up'; k3d needs an absolute path, so stage 00 passes it with --volume.
 registries:
   create:
     name: sentinel-registry      # container name: sentinel-registry (127.0.0.1:5001 on the host)
@@ -33,9 +41,18 @@ options:
         nodeFilters: [server:*]
       - arg: --kube-apiserver-arg=audit-log-maxage=7
         nodeFilters: [server:*]
+      - arg: --kube-apiserver-arg=audit-log-maxsize=50
+        nodeFilters: [server:*]
+      - arg: --kube-apiserver-arg=audit-log-maxbackup=3
+        nodeFilters: [server:*]
+      - arg: --kube-apiserver-arg=audit-policy-file=/etc/sentinel/apiserver/audit-policy.yaml
+        nodeFilters: [server:*]
+      # kubectl login through Keycloak (M5). Certificates keep working (break-glass admin).
+      - arg: --kube-apiserver-arg=authentication-config=/etc/sentinel/apiserver/authentication-config.yaml
+        nodeFilters: [server:*]
   kubeconfig:
     updateDefaultKubeconfig: true
     switchCurrentContext: true
   runtime:
-    serversMemory: "3g"
+    serversMemory: "4g"   # was 3g: the server node reached 83% in M5 (k3s + Kyverno). 4+4+4 GB of a 20 GB WSL VM
     agentsMemory: "4g"
