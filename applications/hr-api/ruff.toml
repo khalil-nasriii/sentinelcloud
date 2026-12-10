@@ -4,5 +4,5 @@ target-version = "py314"
 select = ["E", "F", "I", "B", "S", "UP"]
 ignore = ["B008", "S101", "S104", "I001", "UP017", "UP037"]
 [lint.per-file-ignores]
-"tests/*" = ["S105", "S106"]
+"tests/*" = ["S105", "S106", "S603"]
 "app/seed.py" = ["S311"]
