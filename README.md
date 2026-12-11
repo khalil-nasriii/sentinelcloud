@@ -1,39 +1,196 @@
 # SentinelCloud
 
-A local-first enterprise cloud and DevSecOps platform running on one Windows 11 PC.
-It covers Kubernetes (k3d), infrastructure as code (OpenTofu and Ansible), IAM (Keycloak with MFA), secrets (Vault),
-CI/CD (GitHub Actions and Trivy), GitOps (Argo CD), policy (Kyverno), observability (Prometheus, Grafana and Loki),
-and runtime security with eBPF (Cilium/Hubble, Tetragon and Falco).
+A local-first enterprise cloud and DevSecOps platform on one Windows 11 PC: a hardened Kubernetes cluster built
+from code, an HR application behind Keycloak (MFA) and Vault, a CI security gate, GitOps delivery with Argo CD,
+policy enforcement with Kyverno, Prometheus/Grafana/Loki observability, and runtime threat detection with Falco,
+with incident-response playbooks and a fully worked incident.
 
-> **Status: M5, M7 and M8 complete; M6 built and tested locally** (publishing to GHCR and keyless signing run on
-> the first push to GitHub, not yet done; until then Argo CD reads an in-cluster mirror of this repository). Only what is listed as done below has been tested. Evidence is in `tests/`.
+> **Status (2026-12-11): M1-M5 and M7-M9 done and tested; M6 tested locally; M10 documentation done.**
+> Not done yet: the first GitHub Actions run (GHCR push, cosign signing), and therefore image-signature checks at
+> admission; the demonstration video and screenshots. Argo CD reads an in-cluster mirror until the repository is
+> on GitHub. Everything claimed below has raw evidence in [`tests/`](tests/); failures are kept there too.
 
-## Quick start (WSL2 Ubuntu 24.04 with Docker Desktop WSL integration)
-```bash
-make bootstrap   # Ansible: install the pinned toolchain (asks for your sudo password)
-make doctor      # print every tool version
-make up          # OpenTofu: cluster, namespace baseline, cert-manager + lab CA, CloudNativePG (~60 s)
-make status
-make ca          # export the lab root CA (trust it in Windows to open the https:// URLs without warnings)
-make keycloak-image identity   # Keycloak (https://localhost:8443) and Vault (https://vault.localhost:8443)
-make vault-init vault-unseal vault-db-bootstrap vault-config   # first time only (docs/secrets.md); then make realm
-make test push   # HR API: lint + 43 tests, build, push to 127.0.0.1:5001 (tag = git SHA)
-make deploy-dev deploy-prod   # https://hr-dev.localhost:8443 and https://hr.localhost:8443 (Keycloak login, Vault DB creds)
-make test-m5     # live MFA / role / Vault tests; tests/m3/e2e.sh still runs (now with Keycloak tokens)
-make policies    # Kyverno policies (MODE=Audit|Enforce); make test-policies test-netpol test-rbac
-make personas    # kubectl through Keycloak (kubelogin) per persona + a 7-day break-glass admin certificate
-make gitops      # Argo CD (https://argocd.localhost:8443) owns hr-api dev/prod; make release ENV=dev TAG=<sha>; make test-m7
-make observability   # Prometheus, Alertmanager, Grafana (https://grafana.localhost:8443), Loki, Alloy; make test-m8
-make ci          # the CI pipeline locally: gitleaks (history), lint, tests, Trivy gate + SBOM, negative gate test
-make lab         # OR all of the above in one go, timed (scripts/rebuild.sh); see tests/m5-rebuild
-make down        # stop the cluster, keep data   |  make start  to resume
-make destroy     # delete the cluster and all data (asks you to type the cluster name)
+## Executive summary
+| Question | Answer |
+|---|---|
+| What is it? | A small, real platform: 3-node k3d cluster, 15 namespaces, 41 running pods, everything as code (OpenTofu stages 00-80, Ansible, Helm, Argo CD). |
+| What does it prove? | That the security controls work, not that they are installed: each one has a negative test (refused login, refused pod, refused image, refused network path, detected attack). |
+| The six demo scenarios | employee denied an admin resource; vulnerable image rejected; suspicious activity detected; analyst investigation; security fix through GitOps; rollback. [Script](docs/demo-script.md), runnable with `scripts/demo.sh`. |
+| How big? | WSL uses **7.1 GB** with every component running (`tests/m9/ram.txt`); the cluster nodes are capped at 4 GB each. |
+| Exposure | Nothing listens beyond 127.0.0.1. Synthetic data only. Attacks only inside the isolated `sec-lab` namespace. |
+
+## Architecture
+```mermaid
+flowchart LR
+  subgraph host["Windows 11 + WSL2 (Ubuntu 24.04) + Docker Desktop"]
+    U[Browser / kubectl<br/>127.0.0.1 only]
+    subgraph k3d["k3d cluster 'sentinel' (1 server + 2 agents)"]
+      TR[Traefik :8443]
+      subgraph apps["production / development"]
+        HR[HR API<br/>FastAPI] --> DB[(PostgreSQL<br/>CloudNativePG)]
+      end
+      KC[Keycloak<br/>OIDC + TOTP]
+      VA[Vault<br/>dynamic DB creds]
+      KY[Kyverno + PSA<br/>admission]
+      AR[Argo CD<br/>+ Git mirror]
+      MON[Prometheus, Alertmanager,<br/>Grafana, Loki, Alloy]
+      FA[Falco eBPF<br/>+ API audit shipper]
+    end
+  end
+  GH[GitHub Actions<br/>tests, Trivy, SBOM, cosign] -. pending first push .-> AR
+  U --> TR --> HR & KC & VA & MON & AR
+  HR -. JWT .-> KC
+  HR -. Vault Agent .-> VA
+  AR -->|sync from Git| apps
+  FA --> MON
+  HR --> MON
 ```
-Everything listens on 127.0.0.1 only:
-- Kubernetes API: 6550
-- HTTP ingress: 8080
-- HTTPS ingress: 8443
-- local registry: 5001
+More diagrams (namespaces, delivery, detection): [`architecture/`](architecture/README.md).
+Threat model (STRIDE): [`docs/threat-model.md`](docs/threat-model.md).
+
+## Technology choices
+| Need | Choice | Why (details in the ADRs) |
+|---|---|---|
+| Cluster | k3d (k3s v1.36.7) | lightest certified Kubernetes; NetworkPolicy enforcement, Traefik and local storage included; created and deleted by one command ([ADR 0001](docs/adr/0001-k3d-opentofu-ansible-split.md)) |
+| Provisioning | OpenTofu, in stages | open-source Terraform; one state per layer, so a layer can be rebuilt alone |
+| Workstation | Ansible | pinned, checksum-verified CLIs, idempotent ([versions](docs/versions.md)) |
+| Identity | Keycloak 26.8 | OIDC for the app **and** kubectl; conditional TOTP per role; realm as code ([ADR 0004](docs/adr/0004-identity-and-secrets.md)) |
+| Secrets | Vault 2.2 + Agent Injector | short-lived database logins per pod (1 h prod, 2 min dev); nothing in Kubernetes Secrets or Git |
+| Policy | Pod Security Admission + Kyverno 1.20 (CEL) | PSA for the baseline, Kyverno for what PSA cannot express (registries, tags, labels, limits, generated default-deny) ([ADR 0003](docs/adr/0003-netpol-and-admission-control.md)) |
+| Supply chain | Trivy gate, hash-locked deps, SBOM, cosign keyless | fail on fixable HIGH/CRITICAL; sign by digest from CI's identity ([ADR 0005](docs/adr/0005-ci-supply-chain.md)) |
+| Delivery | Argo CD, app-of-apps, AppProjects | pull-based (no inbound port), drift reverted, rollback = `git revert` ([ADR 0007](docs/adr/0007-gitops.md)) |
+| Observability | kube-prometheus-stack, Loki, Alloy | standard stack, Alloy instead of the deprecated Promtail ([ADR 0006](docs/adr/0006-observability.md)) |
+| Runtime security | Falco 0.45.2, modern eBPF, least privilege | worked on the WSL2 kernel in the eBPF gate; no privileged mode ([ADR 0002](docs/adr/0002-ebpf-gate.md), [ADR 0008](docs/adr/0008-runtime-security.md)) |
+
+## Hardware and resources
+Tested on: i5-13400F (10 cores), 32 GB RAM, 1 TB NVMe SSD, Windows 11 Pro 26300, WSL kernel 6.18.58.1.
+`.wslconfig`: 20 GB, 12 CPUs, 8 GB swap. Measured with everything running (2026-12-11): WSL 7.1 GB used; nodes
+server-0 3.5 GB, agent-0 3.4 GB, agent-1 2.7 GB (of 4 GB each). Per-milestone measurements: `tests/m*/ram.txt`.
+Minimum to reproduce: 16 GB RAM may work with `make observability-metrics` (no Loki) and without M9; untested.
+
+## Installation from a clean machine
+Prerequisites (you, once): Windows 11 with virtualization; `wsl --install -d Ubuntu-24.04` (admin, reboot);
+Docker Desktop with WSL integration for Ubuntu-24.04; `.wslconfig` as above; clone this repository into the WSL
+file system (`~/src/sentinelcloud`, not `/mnt/c` and not OneDrive).
+```bash
+make bootstrap        # Ansible: pinned toolchain (asks for your sudo password); make doctor prints versions
+make lab              # M2-M5 in one go: cluster, platform, policies, Keycloak, Vault (init + unseal), apps, personas
+                      #   (~8 min with a warm image cache; tests/m5-rebuild)
+make ca               # export the lab root CA; import it into Windows "Trusted Root" to browse without warnings
+make observability    # M8: Prometheus, Alertmanager, Grafana, Loki, Alloy
+make gitops           # M7: mirror image, Argo CD, push, projects + root app; Argo CD takes over the HR app
+make runtime-security # M9: Falco, audit shipper, sec-lab (Argo CD deploys the lab target)
+make ci               # M6 locally: gitleaks, linters, tests, Trivy gate, negative gate test
+```
+Vault unseal keys and every generated password stay in `~/.sentinelcloud/` (mode 0600), never in the repository.
+After a PC restart: `make start` then `make vault-unseal`. Stop: `make down` (keeps data). Delete:
+`make destroy` (asks for the cluster name; identity state is archived, not deleted).
+
+> The one-command rebuild (`make lab`) was timed through M5. M6-M9 were added to the running cluster with the
+> targets above and tested there; a complete from-scratch rebuild including M7-M9 has not been run yet.
+
+URLs (all 127.0.0.1): HR prod https://hr.localhost:8443, HR dev https://hr-dev.localhost:8443, Keycloak
+https://localhost:8443, Vault https://vault.localhost:8443, Grafana https://grafana.localhost:8443, Argo CD
+https://argocd.localhost:8443. Kubernetes API 127.0.0.1:6550, registry 127.0.0.1:5001.
+
+## Configuration
+| What | Where |
+|---|---|
+| Cluster shape, k3s version | `infrastructure/k3d/`, `infrastructure/opentofu/00-cluster` |
+| Namespaces, PSA levels, quotas, default-deny, RBAC personas | `infrastructure/opentofu/10-baseline` |
+| Realm, roles, MFA flows, clients | `infrastructure/opentofu/40-realm` ([IAM](docs/iam.md)) |
+| Vault auth, policies, database roles and TTLs | `infrastructure/opentofu/50-vault` ([secrets](docs/secrets.md)) |
+| Admission policies | `kubernetes/policies/` (+ offline tests), exceptions in `exceptions/` |
+| Releases (image tag per environment) | `applications/hr-api/chart/values-{dev,prod}.yaml`, via `make release` ([GitOps](docs/gitops.md)) |
+| Alert rules, dashboards, log pipeline | `monitoring/` ([observability](docs/observability.md)) |
+| Falco rules and tuning | `security/falco/` ([runtime security](docs/runtime-security.md)) |
+| Trivy gate exceptions | `security/trivy/trivyignore.yaml` (empty; rules for an entry: one CVE, a reason, expiry within 30 days) |
+
+## Security architecture
+Layers, each tested by trying to break it:
+1. **Identity**: Keycloak OIDC for users and kubectl; TOTP for managers, HR admins, analysts and admins; lockout.
+   The API validates every token itself and records every refusal ([IAM](docs/iam.md), `tests/m5`).
+2. **Authorisation**: app roles (employee, manager, hr-admin); Kubernetes RBAC personas (developer, analyst,
+   platform admin) checked with an `auth can-i` matrix (`tests/m4`, `tests/m5`).
+3. **Secrets**: Vault dynamic credentials, rotation without restart, sealed after restart (`tests/m5/vault.txt`).
+4. **Workloads**: PSA restricted, Kyverno (no privileged/host access, hardening, limits, registries, no `:latest`),
+   non-root, read-only root filesystem ([baseline](docs/security-baseline.md), `tests/m4`).
+5. **Network**: default-deny in every namespace, explicit allow-lists, tested for lateral movement and egress.
+6. **Supply chain**: hash-locked dependencies, Trivy gate, SBOM, digest-pinned bases ([CI/CD](docs/cicd.md), `tests/m6`).
+7. **Delivery**: only Argo CD changes workloads, limited by AppProjects and RBAC; drift reverted (`tests/m7`).
+8. **Detection and response**: Prometheus alerts, Loki logs, Falco runtime events, API audit log, playbooks and
+   a worked incident ([incident response](incident-response/README.md), `tests/m8`, `tests/m9`).
+
+## CI/CD and GitOps workflow
+`make ci` (and `.github/workflows/ci.yml`, SHA-pinned actions): gitleaks over the whole history -> actionlint,
+hadolint, tofu fmt/validate, helm lint, Kyverno tests -> unit tests -> build -> Trivy gate + SBOM -> negative gate
+test -> (GitHub only) push to GHCR, cosign keyless signing, SBOM attestation.
+Release: `make release ENV=prod TAG=<sha>` = gate again, commit the tag, push to Argo CD's source, wait for the
+rollout. Rollback: `git revert <release commit>` and push. Details: [CI/CD](docs/cicd.md), [GitOps](docs/gitops.md).
+
+## Monitoring and alerts
+Prometheus scrapes the HR API, Kubernetes, Argo CD and Falco; Alertmanager routes `category: security` alerts to
+receiver `security`. Rules (with promtool unit tests): HRApiDown, HRApiHighErrorRate, HRApiSlowRequests,
+HRApiAccessDeniedBurst, K3dNodeMemoryHigh, MonitoringQuotaNearlyFull, and the six Falco rules (critical/security
+events, shell, API contact, Falco down, dropped events). Dashboards: *HR API*, *Security investigation*.
+Guide: [observability](docs/observability.md), [runtime security](docs/runtime-security.md).
+
+## Incident response
+[Playbooks](incident-response/README.md) for every security alert (PB-01 shell in container ... PB-05 detector
+blind) and the worked incident [INC-2026-12-11-01](incident-response/incidents/INC-2026-12-11-01.md): detected in
+32 s, investigated in Loki/Grafana (Falco + API audit log named the user), fixed by a Git commit that Argo CD
+applied in 3 s, verified on the new pod.
+
+## Test evidence index
+| Area | Suite (re-run with) | Latest result | Evidence |
+|---|---|---|---|
+| Host, toolchain | `make doctor` | pass | [tests/m1](tests/m1), [tests/m2](tests/m2) |
+| eBPF on WSL2 | `tests/ebpf-gate/gate.sh` | Falco and Tetragon pass | [tests/ebpf-gate](tests/ebpf-gate) |
+| HR app, persistence, audit log | `tests/m3/e2e.sh`, unit tests (`make test`) | e2e 15/15; 43 unit tests (52 after the M7 fix) | [tests/m3](tests/m3), [tests/m7](tests/m7/security-fix-build.txt) |
+| Admission, NetworkPolicies, RBAC | `make test-policies test-netpol test-rbac`, `tests/m4/admission.sh` | 36/36 policy tests; all suites pass | [tests/m4](tests/m4) |
+| IAM, MFA, Vault | `make test-m5` | 46/46 IAM, 33/33 Vault | [tests/m5](tests/m5), [rebuild](tests/m5-rebuild) |
+| CI pipeline (local) | `make ci` | pass; vulnerable image blocked | [tests/m6](tests/m6) |
+| GitOps | `make test-m7` | 40/40 | [tests/m7](tests/m7), [M9 regression](tests/m9/regression-m7.txt) |
+| Observability | `make test-m8` | 23/23 | [tests/m8](tests/m8), [M9 regression](tests/m9/regression-m8.txt) |
+| Runtime security | `make test-m9` | 36/36 (first run 31/35, kept) | [tests/m9](tests/m9/README.md) |
+| Demo scenarios 1-4 | `scripts/demo.sh 1..4` | as expected | [tests/m10](tests/m10) |
+
+## Known limitations
+- **GitHub not connected yet**: CI has only run locally; no GHCR images, no cosign signatures, so the Kyverno
+  image-signature policy is a stub (a registry allow-list and tag rules are enforced instead). Argo CD reads an
+  in-cluster mirror ([checklist](docs/github-checklist.md)).
+- **Single machine, single kernel**: no high availability; three k3d nodes share one kernel (Falco de-duplicates,
+  ADR 0008). A Windows or WSL failure stops everything.
+- **Kubernetes Secrets are not encrypted at rest** (k3s default); the sensitive ones (DB credentials) come from Vault.
+- **Vault is unsealed by hand** from key shares on the same PC (`make vault-unseal`); no auto-unseal.
+- **Break-glass certificate** (7 days) cannot be revoked early; employees have no MFA (only privileged roles do).
+- **Falco on this kernel**: no TOCTOU-mitigation tracepoints; refused file reads are not detected; break-glass
+  use does not page on its own (INC-2026-12-11-01 follow-ups).
+- **No node-exporter** (needs host access our policies forbid); host metrics come from Docker/WSL tools.
+- **Cilium/Hubble/Tetragon module** not built (Tetragon tested only in the eBPF gate).
+- **No demo video or screenshots yet** ([what to capture](screenshots/README.md)).
+- **Full rebuild including M7-M9** not yet run from scratch (see Installation).
+- The plan and its differences from the result: [docs/plan.md](docs/plan.md).
+
+## Troubleshooting
+[docs/troubleshooting.md](docs/troubleshooting.md), plus a table in each component guide.
+
+## Repository layout
+| Path | Contents |
+|------|----------|
+| `infrastructure/ansible/` | workstation toolchain (pinned, sha256-verified) |
+| `infrastructure/k3d/` | cluster shape (`sentinel.yaml`), API-server audit policy and OIDC authentication template |
+| `infrastructure/opentofu/00-cluster` ... `80-runtime-security` | one stage per layer: cluster, baseline, platform, identity, realm, Vault, observability, GitOps, runtime security |
+| `kubernetes/policies/` | Kyverno policies (CEL), offline tests, the single exception, stubs |
+| `applications/hr-api/` | FastAPI HR service, Dockerfile, hash-locked requirements, migrations, Helm chart |
+| `gitops/` | Argo CD values, AppProjects + root app, Applications, sec-lab target, mirror image |
+| `monitoring/` | alert rules, dashboards (JSON), Loki/Alloy configuration |
+| `security/` | Falco values and rules, Trivy gate exceptions and the vulnerable demo image |
+| `incident-response/` | runbooks, playbooks PB-01..05, incident records |
+| `.github/` | CI workflow (SHA-pinned actions), Dependabot |
+| `scripts/` | Make helpers: rebuild, Vault, personas, releases, demo |
+| `architecture/`, `docs/` | diagrams; guides, ADRs, versions, plan, threat model, demo script |
+| `tests/` | raw evidence per milestone |
 
 ## Milestones
 | # | Milestone | Status |
@@ -48,30 +205,5 @@ Everything listens on 127.0.0.1 only:
 | M7 | Argo CD and GitOps | ✅ done locally ([evidence](tests/m7), [guide](docs/gitops.md), [ADR 0007](docs/adr/0007-gitops.md)); source switches to GitHub after the push |
 | M8 | Prometheus, Grafana and Loki | ✅ done ([evidence](tests/m8), [guide](docs/observability.md), [ADR 0006](docs/adr/0006-observability.md), [runbooks](incident-response/README.md)) |
 | M9 | Falco and incident response | ✅ done ([evidence](tests/m9), [guide](docs/runtime-security.md), [ADR 0008](docs/adr/0008-runtime-security.md), [playbooks](incident-response/README.md), [worked incident](incident-response/incidents/INC-2026-12-11-01.md)) |
-| eBPF | Cilium, Hubble, Tetragon (independent module) | planned |
-| M10 | Testing, documentation and presentation | planned |
-
-## Repository layout
-| Path | Contents |
-|------|----------|
-| `infrastructure/ansible/` | workstation toolchain (pinned, sha256-verified) |
-| `infrastructure/k3d/` | cluster shape: 1 server + 2 agents, k3s v1.36.7 |
-| `infrastructure/opentofu/00-cluster` | cluster lifecycle |
-| `infrastructure/opentofu/10-baseline` | namespaces, Pod Security Admission, quotas, limits, default-deny NetworkPolicies, RBAC personas |
-| `infrastructure/opentofu/20-platform` | cert-manager, lab CA ClusterIssuer, CloudNativePG operator, Kyverno |
-| `infrastructure/opentofu/30-identity` | Keycloak (own chart, `infrastructure/platform/keycloak`) and Vault (official chart), their NetworkPolicies |
-| `infrastructure/opentofu/40-realm` | realm "sentinel" as code: roles, groups, conditional MFA flows, clients |
-| `infrastructure/opentofu/50-vault` | Vault as code: audit, Kubernetes auth, KV v2, database engine, policies |
-| `kubernetes/policies/` | Kyverno policies (CEL) with offline tests in `tests/` |
-| `applications/hr-api/` | FastAPI HR service, Dockerfile, hash-locked requirements, Alembic migrations, Helm chart |
-| `.github/` | CI workflow (SHA-pinned actions) and Dependabot |
-| `security/trivy/` | gate exceptions file and the deliberately vulnerable demo image |
-| `scripts/ci-tools.sh`, `scripts/trivy-gate.sh` | pinned tool installer and the Trivy gate, shared by CI and the workstation |
-| `infrastructure/opentofu/70-gitops` | Argo CD (no cluster-wide rights), in-cluster read-only Git mirror, NetworkPolicies |
-| `gitops/` | Argo CD values, projects + root app (`bootstrap/`), Applications (`apps/`), mirror image |
-| `infrastructure/opentofu/60-observability` | kube-prometheus-stack, Loki, Alloy, dashboards, monitoring NetworkPolicies |
-| `monitoring/` | Helm values, Prometheus alert rules, Grafana dashboards (JSON) |
-| `incident-response/` | alert runbooks |
-| `scripts/k3d-refresh-binds.sh` | repairs Docker Desktop WSL bind mounts before `make start` |
-| `docs/` | baseline, versions, guides, architecture decision records |
-| `tests/` | raw evidence for each milestone |
+| eBPF | Cilium, Hubble, Tetragon (optional module) | not built |
+| M10 | Testing, documentation and presentation | 🟡 documentation, demo script and evidence index done; video and screenshots pending |

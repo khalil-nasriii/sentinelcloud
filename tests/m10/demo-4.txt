@@ -1,0 +1,42 @@
+
+[1mScenario 4: investigation (the same queries as Grafana 'SentinelCloud / Security investigation')[0m
+Grafana: https://grafana.localhost:8443 -> Dashboards -> SentinelCloud / Security investigation
+## 1. Detection: Alertmanager, route security (alerts whose activity started after 2026-12-11T19:41:56Z)
+   2026-12-11T19:42:45Z FalcoCriticalEvent Fileless execution via memfd_create severity=critical receivers=security state=active
+   2026-12-11T19:42:45Z FalcoSecurityEvent Search Private Keys or Passwords severity=warning receivers=security state=active
+   2026-12-11T19:42:45Z FalcoShellInContainer  severity=warning receivers=security state=active
+
+## 2. What happened in the container: Falco events (Loki), in order
+   query: {namespace="runtime-security", container="falco", rule=~".+"} |= "sec-lab"
+   19:41:56.716Z  Critical  Fileless execution via memfd_create
+        node=k3d-sentinel-server-0 pod=lab-target-7b895fbdd9-m7gps uid=10001 proc=3 parent=python
+        cmd=3 
+   19:41:54.504Z  Notice    Terminal shell in container
+        node=k3d-sentinel-server-0 pod=lab-target-7b895fbdd9-m7gps uid=10001 proc=sh parent=containerd-shim
+        cmd=sh -c id; hostname; exit 
+   19:41:54.779Z  Warning   Search Private Keys or Passwords
+        node=k3d-sentinel-server-0 pod=lab-target-7b895fbdd9-m7gps uid=10001 proc=find parent=containerd-shim
+        cmd=find / -xdev -maxdepth 4 -name id_rsa* 
+
+## 3. Who: Kubernetes API audit log (Loki, job=kube-audit)
+   query: {job="kube-audit", subresource="exec"} |= "lab-target"   (who opened processes in the pod)
+   19:41:56.183Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=sh
+   19:41:56.467Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=find
+   19:41:56.803Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=cat
+   19:41:57.051Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=python
+   19:41:58.432Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=python
+   query: {job="kube-audit"} |= "system:serviceaccount:sec-lab:lab-target"   (what the stolen token did)
+   query: {job="kube-audit"} |= "\"username\":\"admin.pat\""   (everything else admin.pat did in the window)
+   (nothing listed = no other audited action by admin.pat in the 10 minutes after 2026-12-11T19:41:56Z)
+
+## 4. Blast radius: what the workload and its identity can reach
+   pod lab-target-7b895fbdd9-m7gps: automountServiceAccountToken(SA)=false runAsUser=10001 readOnlyRootFilesystem=true
+   RBAC of system:serviceaccount:sec-lab:lab-target in sec-lab (beyond discovery):
+     Resources                                       Non-Resource URLs                      Resource Names   Verbs
+   can list secrets in production: no
+   can list secrets in development: no
+   can list secrets in security: no
+   NetworkPolicies in sec-lab:
+     allow-dns-egress   <none>   30m
+     default-deny-all   <none>   30m
+   Argo CD: Synced/Healthy at ed8a7a69c7ad08242d8d2c17c74593043cab3d13

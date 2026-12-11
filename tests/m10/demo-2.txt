@@ -1,0 +1,14 @@
+
+[1mScenario 2a: the CI security gate (Trivy) on the deliberately vulnerable demo image[0m
+GATE FAILED: sentinel-gate-demo:vulnerable (exit 1)
+OK: the gate blocked the vulnerable image
+
+[1mScenario 2b: admission control (Kyverno), server-side dry run in production, nothing is created[0m
+A fully hardened pod (passes Pod Security 'restricted' and every other policy); only the image differs:
+  sentinel-registry:5000/hr-api:06956de77e3d       ADMITTED
+  docker.io/library/python:3.14-slim               REFUSED
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-restrict-image-registries" denied the request: Policy restrict-image-registries failed: Image registry not allowed in production: docker.io/library/python:3.14-slim. Allowed prefixes: sentin
+
+  sentinel-registry:5000/hr-api:latest             REFUSED
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-latest-tag" denied the request: Policy disallow-latest-tag failed: Image uses the mutable :latest tag: sentinel-registry:5000/hr-api:latest 
+

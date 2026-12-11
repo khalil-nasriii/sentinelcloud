@@ -283,8 +283,12 @@ gitops-status: ## Applications: sync status, health, deployed revision and image
 
 gitops-repo: ## Point Argo CD at another Git URL: make gitops-repo URL=https://github.com/<user>/sentinelcloud.git
 	@test -n "$(URL)" || { echo "usage: make gitops-repo URL=<git url>"; exit 1; }
-	yq -i '(.spec.source.repoURL | select(. != null)) = "$(URL)" | (.spec.sourceRepos[]? ) = "$(URL)"' gitops/bootstrap/projects.yaml gitops/bootstrap/root.yaml gitops/apps/*.yaml
-	yq -i '.configs.repositories.sentinelcloud.url = "$(URL)"' gitops/argocd/values.yaml
+	@# Literal replacement of the current URL. Not yq: with several files yq -i writes every document into the
+	@# first file, and it reformats the YAML (both found in a dry run, tests/m10/gitops-repo-dry-run.txt).
+	@old=$$(yq '.configs.repositories.sentinelcloud.url' gitops/argocd/values.yaml); \
+	  test -n "$$old" -a "$$old" != null || { echo "no current URL in gitops/argocd/values.yaml"; exit 1; }; \
+	  grep -rlF "$$old" gitops/argocd/values.yaml gitops/bootstrap gitops/apps | xargs sed -i "s#$$old#$(URL)#g"; \
+	  echo "replaced $$old"
 	@git --no-pager diff --stat -- gitops
 	@echo "next: commit, push to $(URL), make gitops (stage 70 with -var allow_github_egress=true for github.com), make gitops-bootstrap"
 

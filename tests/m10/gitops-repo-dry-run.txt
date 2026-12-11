@@ -1,0 +1,36 @@
+# make gitops-repo dry run (2026-12-11T19:39:48Z) in a temporary git worktree of HEAD 2fa0749
+# first version (yq -i over several files): projects.yaml received the documents of root.yaml and the
+# Applications, the Applications kept the old URL, values.yaml was reformatted (70 lines changed).
+# This run: the fixed target (literal replacement).
+replaced git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+ gitops/apps/hr-api-dev.yaml    | 2 +-
+ gitops/apps/hr-api-prod.yaml   | 2 +-
+ gitops/apps/sec-lab.yaml       | 2 +-
+ gitops/argocd/values.yaml      | 2 +-
+ gitops/bootstrap/projects.yaml | 6 +++---
+ gitops/bootstrap/root.yaml     | 2 +-
+ 6 files changed, 8 insertions(+), 8 deletions(-)
+next: commit, push to https://github.com/OWNER/sentinelcloud.git, make gitops (stage 70 with -var allow_github_egress=true for github.com), make gitops-bootstrap
+old URL left in gitops/: 0   new URL: 8
+  gitops/bootstrap/projects.yaml documents=4 parses=yes
+  gitops/bootstrap/root.yaml documents=1 parses=yes
+  gitops/apps/hr-api-dev.yaml documents=1 parses=yes
+  gitops/apps/hr-api-prod.yaml documents=1 parses=yes
+  gitops/apps/sec-lab.yaml documents=1 parses=yes
+  gitops/argocd/values.yaml documents=1 parses=yes
+-    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
++    repoURL: https://github.com/OWNER/sentinelcloud.git
+-    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
++    repoURL: https://github.com/OWNER/sentinelcloud.git
+-    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
++    repoURL: https://github.com/OWNER/sentinelcloud.git
+-      url: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
++      url: https://github.com/OWNER/sentinelcloud.git
+-    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
++    - https://github.com/OWNER/sentinelcloud.git
+-    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
++    - https://github.com/OWNER/sentinelcloud.git
+-    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
++    - https://github.com/OWNER/sentinelcloud.git
+-    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
++    repoURL: https://github.com/OWNER/sentinelcloud.git

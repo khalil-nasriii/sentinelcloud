@@ -28,7 +28,8 @@ repository. Switching to GitHub is `make gitops-repo URL=...` (docs/gitops.md).
   read-only; no ClusterRoleBinding for any Argo CD account.
 - **Project boundary**: an Application aimed at `security` is refused (`InvalidSpecError`); `default` is locked.
 - **Access**: HTTPS through Traefik, 401 without login, break-glass login works (password read from the 0600
-  file into curl's stdin, never argv), the API lists the three Applications.
+  file into curl's stdin, never argv), the API lists the three Applications (four since M9 added `sec-lab`;
+  the check was updated then).
 - **State**: all three apps Synced/Healthy at the checked-out commit, each namespace runs the tag from its values
   file, resources carry Argo CD's tracking annotation, the database is `Prune=false,Delete=false`.
 

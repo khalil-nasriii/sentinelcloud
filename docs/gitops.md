@@ -48,7 +48,7 @@ is still possible; the demo shows what happens then (the old pods keep serving) 
 
 ## Moving to GitHub (after `gh auth login` and the first push)
 ```bash
-make gitops-repo URL=https://github.com/<user>/sentinelcloud.git   # rewrites the 6 repository URLs
+make gitops-repo URL=https://github.com/<user>/sentinelcloud.git   # rewrites every repository URL in gitops/ (8 since M9)
 git commit -am "gitops: source = GitHub"
 git push
 tofu -chdir=infrastructure/opentofu/70-gitops apply -var allow_github_egress=true   # repo-server -> HTTPS

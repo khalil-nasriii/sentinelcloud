@@ -1,0 +1,18 @@
+
+[1mScenario 3: controlled suspicious activity in sec-lab/lab-target (tests/m9/attack-sim.sh)[0m
+start=2026-12-11T19:41:56Z pod=sec-lab/lab-target-7b895fbdd9-m7gps as=admin.pat (break-glass certificate, group sentinel:platform-admins)
+-- 1. interactive shell (kubectl exec -it, with a TTY)
+   ^@uid=10001(app) gid=10001(app) groups=10001(app)
+   lab-target-7b895fbdd9-m7gps
+-- 2. credential hunting: find private keys
+   (find finished)
+-- 3. read /etc/shadow (refused: the pod runs as uid 10001)
+   cat: /etc/shadow: Permission denied
+   command terminated with exit code 1
+-- 4. use the mounted ServiceAccount token against the Kubernetes API
+   no token mounted: No such file or directory
+-- 5. fileless execution: run /bin/true from a memfd (no file on disk)
+   memfd program exited with 0
+end=2026-12-11T19:41:58Z
+
+Alerts arrive in Alertmanager within ~1 minute. Next: scripts/demo.sh 4 <start= value above>
