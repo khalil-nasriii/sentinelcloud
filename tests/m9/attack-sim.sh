@@ -32,17 +32,19 @@ x find / -xdev -maxdepth 4 -name 'id_rsa*' 2>/dev/null | sed 's/^/   /'; echo " 
 echo "-- 3. read /etc/shadow (refused: the pod runs as uid 10001)"
 x cat /etc/shadow 2>&1 | sed 's/^/   /'
 
-echo "-- 4. use the mounted ServiceAccount token against the Kubernetes API"
+echo "-- 4. use the mounted ServiceAccount token against the Kubernetes API (anonymous if there is none)"
+# Since INC-2026-12-11-01 the lab target has no token and no route to the API. An intruder would still try:
+# the attempt (a TCP connect, blocked by the NetworkPolicy) is what Falco must detect.
 x python -c '
 import ssl, urllib.request, urllib.error
 sa = "/var/run/secrets/kubernetes.io/serviceaccount"
+headers, ctx = {}, ssl._create_unverified_context()
 try:
-    token = open(sa + "/token").read()
+    headers["Authorization"] = "Bearer " + open(sa + "/token").read()
+    ctx = ssl.create_default_context(cafile=sa + "/ca.crt")
 except OSError as e:
-    print("   no token mounted:", e.strerror); raise SystemExit
-ctx = ssl.create_default_context(cafile=sa + "/ca.crt")
-req = urllib.request.Request("https://kubernetes.default.svc/api/v1/namespaces/sec-lab/secrets",
-                             headers={"Authorization": "Bearer " + token})
+    print("   no token mounted:", e.strerror, "- trying anonymously")
+req = urllib.request.Request("https://kubernetes.default.svc/api/v1/namespaces/sec-lab/secrets", headers=headers)
 try:
     urllib.request.urlopen(req, context=ctx, timeout=5); print("   API answered 200 (unexpected)")
 except urllib.error.HTTPError as e:

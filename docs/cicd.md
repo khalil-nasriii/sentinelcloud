@@ -60,7 +60,9 @@ Accepted risks: `security/trivy/trivyignore.yaml` (empty today). Each entry need
      --certificate-oidc-issuer https://token.actions.githubusercontent.com \
      --certificate-identity https://github.com/<owner>/sentinelcloud/.github/workflows/ci.yml@refs/heads/main
    ```
-4. GHCR packages are private by default. Make `hr-api` public, or give the cluster a pull secret (M7).
+4. GHCR packages are private by default; `ghcr.io/khalil-nasriii/hr-api` turned out pullable without a login
+   (the verification above ran anonymously, `tests/github/cosign-verify.txt`), so the cluster needs no pull secret.
+   Done 2026-12-11 for https://github.com/khalil-nasriii/sentinelcloud (run 48867816289).
 
 ## Troubleshooting
 | Symptom | Cause / fix |

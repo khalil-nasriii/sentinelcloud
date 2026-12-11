@@ -9,3 +9,5 @@ e7cf6441d97cd85fa4f4bcbeec2abd18c587ae95:tests/m5-rebuild/m5-iam.txt:generic-api
 tests/m8/regression-m5-iam.txt:generic-api-key:61
 # Same dummy token as file:rule:line, so the entry survives an author-email rewrite (new commit SHAs).
 tests/m3/e2e.sh:curl-auth-header:27
+# Rebuild 2026-12-11: the same refused-token test prints the other realm's public JWKS key ID (kid), not a secret.
+tests/rebuild-final/m5-iam.txt:generic-api-key:61

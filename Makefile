@@ -117,7 +117,7 @@ ca: ## Export the lab root CA certificate to ~/.sentinelcloud/sentinel-root-ca.c
 # ---------------------------------------------------------------- Security baseline (M4)
 POLICY_DIR   := kubernetes/policies
 MODE         ?= Enforce          # Audit | Enforce
-GHCR_OWNER   ?= sentinelcloud-owner
+GHCR_OWNER   ?= khalil-nasriii    # the GitHub account CI publishes to (placeholder "sentinelcloud-owner" in the YAML)
 
 .PHONY: policies test-policies test-netpol test-rbac personas
 

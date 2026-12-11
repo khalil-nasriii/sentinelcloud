@@ -5,10 +5,13 @@ from code, an HR application behind Keycloak (MFA) and Vault, a CI security gate
 policy enforcement with Kyverno, Prometheus/Grafana/Loki observability, and runtime threat detection with Falco,
 with incident-response playbooks and a fully worked incident.
 
-> **Status (2026-12-11): M1-M5 and M7-M9 done and tested; M6 tested locally; M10 documentation done.**
-> Not done yet: the first GitHub Actions run (GHCR push, cosign signing), and therefore image-signature checks at
-> admission; the demonstration video and screenshots. Argo CD reads an in-cluster mirror until the repository is
-> on GitHub. Everything claimed below has raw evidence in [`tests/`](tests/); failures are kept there too.
+> **Status (2026-12-11): M1-M9 done and tested; M10 documentation done.** Repository:
+> https://github.com/khalil-nasriii/sentinelcloud. GitHub Actions builds, scans, signs (cosign keyless) and
+> publishes `ghcr.io/khalil-nasriii/hr-api`; Argo CD deploys from this GitHub repository. The whole lab was
+> destroyed and rebuilt from code in 14 minutes, then every suite re-run ([`tests/rebuild-final`](tests/rebuild-final/README.md)).
+> Not done yet: image-signature checks at admission (the cluster still runs locally built images); the
+> demonstration video and screenshots. Everything claimed below has raw evidence in [`tests/`](tests/); failures
+> are kept there too.
 
 ## Executive summary
 | Question | Answer |
@@ -32,12 +35,12 @@ flowchart LR
       KC[Keycloak<br/>OIDC + TOTP]
       VA[Vault<br/>dynamic DB creds]
       KY[Kyverno + PSA<br/>admission]
-      AR[Argo CD<br/>+ Git mirror]
+      AR[Argo CD]
       MON[Prometheus, Alertmanager,<br/>Grafana, Loki, Alloy]
       FA[Falco eBPF<br/>+ API audit shipper]
     end
   end
-  GH[GitHub Actions<br/>tests, Trivy, SBOM, cosign] -. pending first push .-> AR
+  GH[GitHub repo + Actions<br/>tests, Trivy, SBOM, cosign, GHCR] -->|Argo CD pulls over HTTPS| AR
   U --> TR --> HR & KC & VA & MON & AR
   HR -. JWT .-> KC
   HR -. Vault Agent .-> VA
@@ -74,20 +77,20 @@ Docker Desktop with WSL integration for Ubuntu-24.04; `.wslconfig` as above; clo
 file system (`~/src/sentinelcloud`, not `/mnt/c` and not OneDrive).
 ```bash
 make bootstrap        # Ansible: pinned toolchain (asks for your sudo password); make doctor prints versions
-make lab              # M2-M5 in one go: cluster, platform, policies, Keycloak, Vault (init + unseal), apps, personas
-                      #   (~8 min with a warm image cache; tests/m5-rebuild)
+make lab              # everything in one go, timed: cluster, platform, policies, Keycloak, Vault (init + unseal),
+                      #   apps, personas, observability (M8), Argo CD from GitHub (M7), Falco (M9)
+                      #   14 min 20 s with a warm image cache (tests/rebuild-final)
 make ca               # export the lab root CA; import it into Windows "Trusted Root" to browse without warnings
-make observability    # M8: Prometheus, Alertmanager, Grafana, Loki, Alloy
-make gitops           # M7: mirror image, Argo CD, push, projects + root app; Argo CD takes over the HR app
-make runtime-security # M9: Falco, audit shipper, sec-lab (Argo CD deploys the lab target)
 make ci               # M6 locally: gitleaks, linters, tests, Trivy gate, negative gate test
 ```
+`make observability`, `make gitops` and `make runtime-security` re-apply a single layer. On a fork, point Argo CD
+at your repository first: `make gitops-repo URL=https://github.com/<you>/sentinelcloud.git`, commit, push.
 Vault unseal keys and every generated password stay in `~/.sentinelcloud/` (mode 0600), never in the repository.
 After a PC restart: `make start` then `make vault-unseal`. Stop: `make down` (keeps data). Delete:
 `make destroy` (asks for the cluster name; identity state is archived, not deleted).
 
-> The one-command rebuild (`make lab`) was timed through M5. M6-M9 were added to the running cluster with the
-> targets above and tested there; a complete from-scratch rebuild including M7-M9 has not been run yet.
+> Proven 2026-12-11: `make destroy` (3 min 41 s), then `make lab` (14 min 20 s, no manual step), then every
+> live suite: [tests/rebuild-final](tests/rebuild-final/README.md).
 
 URLs (all 127.0.0.1): HR prod https://hr.localhost:8443, HR dev https://hr-dev.localhost:8443, Keycloak
 https://localhost:8443, Vault https://vault.localhost:8443, Grafana https://grafana.localhost:8443, Argo CD
@@ -152,17 +155,18 @@ pods that would get a Kubernetes API token, and break-glass use raises `BreakGla
 | Admission, NetworkPolicies, RBAC | `make test-policies test-netpol test-rbac`, `tests/m4/admission.sh` | 44/44 policy tests (36 in M4, +8 token policy); all suites pass | [tests/m4](tests/m4), [token policy](tests/m9/token-policy-rollout.txt) |
 | IAM, MFA, Vault | `make test-m5` | 46/46 IAM, 33/33 Vault | [tests/m5](tests/m5), [rebuild](tests/m5-rebuild) |
 | CI pipeline (local) | `make ci` | pass; vulnerable image blocked | [tests/m6](tests/m6) |
-| GitOps | `make test-m7` | 40/40 | [tests/m7](tests/m7), [M9 regression](tests/m9/regression-m7.txt) |
+| CI pipeline (GitHub) | push to `main` | all 5 jobs green ([run](https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48867816289)); signature + SBOM verified with cosign | [tests/github](tests/github) |
+| GitOps | `make test-m7` | 43/43 with the GitHub source (40/40 with the mirror) | [tests/m7](tests/m7), [GitHub source](tests/github/test-m7-github-source.txt) |
+| Full rebuild from scratch | `make destroy`, `make lab`, every suite | see the rebuild README | [tests/rebuild-final](tests/rebuild-final/README.md) |
 | Observability | `make test-m8` | 23/23 | [tests/m8](tests/m8), [M9 regression](tests/m9/regression-m8.txt) |
 | Runtime security | `make test-m9` | 36/36 (first run 31/35, kept) | [tests/m9](tests/m9/README.md) |
 | Incident follow-ups (token policy, break-glass alert) | `tests/m9/token-policy.sh`, `tests/m9/breakglass.sh` | 7/7, 8/8 (four broken test runs kept and explained) | [token](tests/m9/token-policy.txt), [break-glass](tests/m9/breakglass.txt) |
 | Demo scenarios 1-4 | `scripts/demo.sh 1..4` | as expected | [tests/m10](tests/m10) |
 
 ## Known limitations
-- **GitHub not connected yet**: CI has only run locally; no GHCR images, no cosign signatures, so the Kyverno
-  image-signature policy is a stub (a registry allow-list and tag rules are enforced instead). Argo CD reads an
-  in-cluster mirror ([checklist](docs/github-checklist.md)).
-- **Single machine, single kernel**: no high availability; three k3d nodes share one kernel (Falco de-duplicates,
+- **Image signatures are not checked at admission**: CI signs every GHCR image, but the cluster still runs the
+  locally built images from the lab registry, so the Kyverno signature policy stays a stub (a registry allow-list
+  and tag rules are enforced instead). Next step in [the checklist](docs/github-checklist.md).- **Single machine, single kernel**: no high availability; three k3d nodes share one kernel (Falco de-duplicates,
   ADR 0008). A Windows or WSL failure stops everything.
 - **Kubernetes Secrets are not encrypted at rest** (k3s default); the sensitive ones (DB credentials) come from Vault.
 - **Vault is unsealed by hand** from key shares on the same PC (`make vault-unseal`); no auto-unseal.
@@ -173,7 +177,6 @@ pods that would get a Kubernetes API token, and break-glass use raises `BreakGla
 - **No node-exporter** (needs host access our policies forbid); host metrics come from Docker/WSL tools.
 - **Cilium/Hubble/Tetragon module** not built (Tetragon tested only in the eBPF gate).
 - **No demo video or screenshots yet** ([what to capture](screenshots/README.md)).
-- **Full rebuild including M7-M9** not yet run from scratch (see Installation).
 - The plan and its differences from the result: [docs/plan.md](docs/plan.md).
 
 ## Troubleshooting

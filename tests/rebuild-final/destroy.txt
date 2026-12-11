@@ -1,0 +1,7 @@
+### make destroy (2026-12-11T20:30:11Z)
+Destroy complete! Resources: 8 destroyed.
+              [31m-[0m[0m "sentinelcloud.io/purpose"                   = "argocd-git-mirror"
+Destroy complete! Resources: 46 destroyed.
+Destroy complete! Resources: 1 destroyed.
+archived stale identity state to .state/archive-20261211-213352 and /home/nasri/.sentinelcloud/archive-20261211-213352
+TIMING destroy 221s

@@ -1,0 +1,30 @@
+### make lab (2026-12-11T20:33:52Z), HEAD 30e36f8
+### cluster+baseline+platform: make up
+TIMING cluster+baseline+platform    107s
+### lab-ca+apiserver-oidc: make ca
+TIMING lab-ca+apiserver-oidc          0s
+### kyverno-policies: make policies
+TIMING kyverno-policies               1s
+### kubelogin: make kubelogin
+TIMING kubelogin                      0s
+### images: make push keycloak-image vault-agent-image
+TIMING images                        10s
+### keycloak+vault: make identity
+### realm+users: make realm
+TIMING realm+users                   17s
+### vault-init+unseal: bash -c make vault-init && make vault-unseal
+TIMING vault-init+unseal             11s
+### apps+vault-config: apps_and_vault
+TIMING apps+vault-config             79s
+### seed-production: make seed ENV=prod
+TIMING seed-production                3s
+### personas: make personas
+TIMING personas                       3s
+### observability: make observability
+TIMING observability                217s
+### gitops: make gitops
+TIMING gitops                       197s
+### runtime-security: make runtime-security
+TIMING runtime-security              84s
+TIMING TOTAL                        860s
+exit=0

@@ -1,9 +1,9 @@
-# GitHub-ready checklist
+# GitHub checklist
 
-State on 2026-12-11: everything is committed locally (no remote). GitHub is not logged in on this PC, so nothing
-was pushed and no repository was created. These steps are for the owner.
+State on 2026-12-11, evening: the repository is public at **https://github.com/khalil-nasriii/sentinelcloud**,
+CI has run green on GitHub, and Argo CD deploys from it. Steps 1, 2, 4, 5 and 6 are done; 3, 7 and 8 are open.
 
-## Already done (verified locally)
+## Before the push (verified locally)
 - [x] gitleaks over the full history and the files at HEAD: no leaks (`make secrets-scan`, after every commit).
   `scripts/publish-github.sh` scans a `git archive HEAD` snapshot, not the folder: the folder also holds
   git-ignored state (`.state/*.tfstate`) with lab secrets that are never pushed, and a folder scan stopped on
@@ -12,33 +12,33 @@ was pushed and no repository was created. These steps are for the owner.
   `~/.sentinelcloud/` (mode 0600); `.gitignore` blocks `*.env`, keys, certificates, kubeconfigs, tfstate.
 - [x] CI workflow linted (actionlint), actions pinned to commit SHAs, the whole pipeline run locally (`make ci`).
 - [x] Every OpenTofu stage passes `tofu fmt` and `tofu validate` (`make validate`).
-- [x] `make gitops-repo URL=...` dry-run tested in a throwaway worktree (`tests/m10/gitops-repo-dry-run.txt`):
-  rewrites the 8 repository URLs in `gitops/`, every file still parses. A first version was buggy and was fixed.
+- [x] `make gitops-repo URL=...` dry-run tested in a throwaway worktree (`tests/m10/gitops-repo-dry-run.txt`).
 
-## Decision before the push: author e-mail
-All 58+ commits use the placeholder `nasri@pexa.localdomain` (not a real address, so nothing personal leaks).
-- **Keep history (recommended)**: `scripts/publish-github.sh`. Future commits use the GitHub noreply address.
-  Old commits show the name but are not linked to the GitHub profile. Commit hashes quoted in the docs and
-  evidence (e.g. the incident fix `41dbe60`, the rollback `451686c`) stay valid.
-- **Rewrite**: `REWRITE=yes scripts/publish-github.sh`. All commits get the noreply address and link to the
-  profile, but **every hash changes**: the hashes quoted in `docs/`, `incident-response/` and `tests/` would point
-  to nothing on GitHub. A git bundle of the old history is written to `~/.sentinelcloud/backups/` first.
+## Author e-mail (decided: history kept)
+The owner published with the plain command: the 60 commits before the publish keep the placeholder
+`nasri@pexa.localdomain` (not a real address); later commits use the GitHub noreply address. The hashes quoted in
+the docs (e.g. the incident fix `41dbe60`) are valid on GitHub.
 
 ## Steps
-1. In Ubuntu: `gh auth login` (GitHub.com, HTTPS, browser). Your credentials stay with gh; no script reads them.
-2. `cd ~/src/sentinelcloud && scripts/publish-github.sh` (or with `REWRITE=yes`). It stops if a remote or a
-   repository with that name exists, if the tree is dirty, or if gitleaks finds anything; then it creates the
-   **public** repository `sentinelcloud` and pushes `main`.
-3. GitHub settings: Actions -> General -> Workflow permissions: read (the workflow requests `packages: write` and
-   `id-token: write` itself); enable Dependabot alerts; branch protection on `main` (require the CI checks).
-4. Watch the first CI run: `gh run watch`. Expected: the same jobs as `make ci`, plus GHCR push, cosign keyless
-   signing and the SBOM attestation (never tested yet: M6 "Not tested yet").
-5. Verify the signature from the PC: the `cosign verify` command in [docs/cicd.md](cicd.md) (step 3 there).
-6. Move Argo CD to GitHub ([docs/gitops.md](gitops.md), "Moving to GitHub"):
-   `make gitops-repo URL=https://github.com/<login>/sentinelcloud.git`, commit, `git push`,
-   `tofu -chdir=infrastructure/opentofu/70-gitops apply -var allow_github_egress=true`, `make gitops-bootstrap`,
-   then `make test-m7` (the mirror checks will need updating once the mirror is retired).
-7. Activate image-signature admission: turn `kubernetes/policies/stubs/verify-image-signatures.yaml` into a real
-   policy for `ghcr.io/<login>/hr-api` (M6/M7 open item), test that an unsigned image is refused.
-8. Record a demo video following [docs/demo-script.md](demo-script.md) and add screenshots
+1. [x] `gh auth login` (owner, 2026-12-11 20:17Z).
+2. [x] `scripts/publish-github.sh` (owner, 20:18Z): gitleaks clean over 60 commits, pushed. **Bug:** the script
+   took the repository name from `$NAME`, which WSL sets to the host name, so it created `khalil-nasriii/PEXA`.
+   Renamed to `sentinelcloud` with the owner's approval (GitHub redirects the old URL); the script now reads
+   `REPO_NAME` (commit `c01a76f`).
+3. [ ] GitHub settings (owner): Actions -> General -> Workflow permissions: read (the workflow requests
+   `packages: write` and `id-token: write` itself); branch protection on `main` (require the CI checks).
+   Dependabot already runs (three update jobs ran green after the push).
+4. [x] First CI run: the run for the first push was cancelled by the next push (`concurrency: cancel-in-progress`,
+   by design); the run for `c01a76f` passed all five jobs, including GHCR push, cosign keyless signing and the
+   SBOM attestation: https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48867816289
+5. [x] Signature and SBOM attestation verified from the PC without a registry login (so the GHCR package is
+   publicly pullable); a wrong signer identity is refused: [tests/github/cosign-verify.txt](../tests/github/cosign-verify.txt).
+6. [x] Argo CD reads GitHub: `make gitops-repo`, commit, push; stage 70 now opens repo-server HTTPS egress by
+   itself when the source is GitHub; `make gitops-push` pushes to GitHub and keeps the in-cluster mirror in step
+   as a fallback. `make test-m7`: 43/43 ([tests/github](../tests/github)). The full rebuild then installed Argo CD
+   straight from GitHub ([tests/rebuild-final](../tests/rebuild-final/README.md)).
+7. [ ] Activate image-signature admission: run the GHCR images in the cluster (values `image.repository`), then
+   turn `kubernetes/policies/stubs/verify-image-signatures.yaml` into a real policy for
+   `ghcr.io/khalil-nasriii/hr-api` and test that an unsigned image is refused.
+8. [ ] Record a demo video following [docs/demo-script.md](demo-script.md) and add screenshots
    ([screenshots/README.md](../screenshots/README.md)).

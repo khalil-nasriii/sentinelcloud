@@ -46,16 +46,17 @@ is still possible; the demo shows what happens then (the old pods keep serving) 
 | HR chart + image tags (`applications/hr-api/chart`) | Argo CD | releases are commits |
 | Namespace quota, LimitRange, default-deny, RBAC | OpenTofu stage 10 | blacklisted in the project |
 
-## Moving to GitHub (after `gh auth login` and the first push)
+## Moving to GitHub (done 2026-12-11: source = https://github.com/khalil-nasriii/sentinelcloud.git)
 ```bash
 make gitops-repo URL=https://github.com/<user>/sentinelcloud.git   # rewrites every repository URL in gitops/ (8 since M9)
 git commit -am "gitops: source = GitHub"
-git push
-tofu -chdir=infrastructure/opentofu/70-gitops apply -var allow_github_egress=true   # repo-server -> HTTPS
-make gitops-bootstrap                                                              # projects + root app
+make gitops            # stage 70 opens repo-server HTTPS egress by itself when the source is GitHub
+make gitops-push       # pushes main to GitHub (and to the mirror, kept as a fallback)
+make gitops-bootstrap  # projects + root app
 ```
-The repository is public, so no credential is needed. Then the mirror can be removed (stage 70 `mirror.tf`), and
-branch protection + required reviews on `main` take over the "who may deploy" role from `pods/exec` RBAC.
+The repository is public, so no credential is needed. Since the switch, "who may deploy" is "who may push to
+`main` on GitHub": set branch protection with required CI checks (checklist step 3). The mirror can be removed
+later (stage 70 `mirror.tf`); `tests/m7/gitops.sh` checks whichever source is configured.
 
 ## Troubleshooting
 | Symptom | Cause / fix |

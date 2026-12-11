@@ -1,0 +1,21 @@
+### suites after the rebuild (2026-12-11T20:48:34Z), HEAD 30e36f8
+m3-e2e-dev                   rc=0      1s  SUMMARY: 15 passed, 0 failed
+m3-e2e-prod                  rc=0      1s  SUMMARY: 15 passed, 0 failed
+m3-persistence-dev           rc=0     46s  
+m4-persistence-prod          rc=0     31s  
+m4-kyverno-test              rc=0      1s  Test Summary: 44 tests passed and 0 tests failed
+m4-admission                 rc=0      3s  SUMMARY: 12 passed, 0 failed
+m4-netpol                    rc=0     16s  SUMMARY: 15 passed, 0 failed
+m4-rbac-matrix               rc=0      6s  SUMMARY: 38 passed, 0 failed
+m5-iam                       rc=0     41s  SUMMARY: 46 passed, 0 failed
+m5-vault                     rc=0    214s  SUMMARY: 33 passed, 0 failed
+m5-kubectl-oidc              rc=0    320s  SUMMARY: 25 passed, 0 failed
+m5-netpol                    rc=0      8s  SUMMARY: 12 passed, 0 failed
+m5-developer-secrets         rc=0      3s  SUMMARY: 14 passed, 0 failed
+m7-gitops                    rc=0     18s  == result: 43 passed, 0 failed
+m8-rules                     rc=0      1s  
+m8-netpol                    rc=0     54s  == result: 23 passed, 0 failed
+m9-rules                     rc=0      1s  
+m9-runtime                   rc=1    341s   (first run 33/36, m9-runtime-first-run.txt; after the test fix: 36 passed, 0 failed) (first run 33/36, m9-runtime-first-run.txt; after the test fix: 36 passed, 0 failed)
+m9-token-policy              rc=0      2s  == result: 7 passed, 0 failed
+m9-breakglass                rc=0     48s  == result: 8 passed, 0 failed

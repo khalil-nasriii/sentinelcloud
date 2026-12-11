@@ -1,0 +1,9 @@
+before: employees:salary_sum:audit_rows = 20:1516500.00:9
+pod "hr-db-1" deleted from production namespace
+pod/hr-db-1 condition met
+recovery seconds (pod deleted -> API ready): 31
+after:  employees:salary_sum:audit_rows = 20:1516500.00:9
+PASS data unchanged after PostgreSQL primary deletion
+PASS same PVC reused
+PASS prod /readyz 200 after restart (app -> DB allowed by NetworkPolicy)
+cluster: Cluster in healthy state

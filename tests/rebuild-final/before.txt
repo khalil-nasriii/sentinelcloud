@@ -1,0 +1,8 @@
+### before the rebuild (2026-12-11T20:30:09Z), HEAD 30e36f8
+      3 Completed
+     41 Running
+WSL used MiB: 7386
+k3d-sentinel-serverlb 12.76MiB / 19.53GiB
+k3d-sentinel-agent-1 2.958GiB / 4GiB
+k3d-sentinel-agent-0 3.435GiB / 4GiB
+k3d-sentinel-server-0 3.612GiB / 4GiB

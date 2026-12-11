@@ -132,8 +132,14 @@ echo "== Kubernetes API audit log in Loki (job=kube-audit)"
 execs() { lq '{job="kube-audit", subresource="exec"} |= "lab-target"' lines | jq -c 'select(.objectRef.name // "" | startswith("lab-target"))'; }
 check "exec into lab-target recorded with the user" yes \
   "$(yesno 'execs | jq -e -s "length > 0 and all(.user.username | length > 0)" >/dev/null')"
-check "the stolen token's 403 on secrets recorded" yes \
-  "$(yesno 'lq "{job=\"kube-audit\", resource=\"secrets\"} |= \"system:serviceaccount:sec-lab:lab-target\"" lines | jq -e -s "any(.responseStatus.code == 403)" >/dev/null')"
+# Before the INC-2026-12-11-01 fix the target had a token and an API route: its request must be recorded (403).
+# After the fix it has neither: no request from it may reach the API at all.
+tokq='lq "{job=\"kube-audit\", resource=\"secrets\"} |= \"system:serviceaccount:sec-lab:lab-target\"" lines'
+if [ "$(kubectl -n sec-lab get deploy lab-target -o jsonpath='{.spec.template.spec.automountServiceAccountToken}')" = false ]; then
+  check "remediated target: no API request from its ServiceAccount" 0 "$(eval "$tokq" | grep -c .)"
+else
+  check "the stolen token's 403 on secrets recorded" yes "$(yesno "$tokq"' | jq -e -s "any(.responseStatus.code == 403)" >/dev/null')"
+fi
 echo "   who opened shells in lab-target:"
 execs | jq -r '"   \(.requestReceivedTimestamp) \(.user.username) groups=\(.user.groups | join(",")) \(.requestURI | split("?")[0])"' | sort -u | head -10
 

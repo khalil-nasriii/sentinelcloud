@@ -10,7 +10,7 @@ held real HR data, because that is what it demonstrates.
 | HR records, salaries, audit log | PostgreSQL (CloudNativePG) in `production` / `development` | confidentiality (salaries), integrity of the audit trail |
 | Identities and MFA seeds | Keycloak (`identity`) and its database | whoever controls them controls every role |
 | Database credentials, Vault unseal keys | Vault (`security`); unseal keys in `~/.sentinelcloud/vault/` (outside Git) | full data access |
-| Deployment authority | Git `main` -> in-cluster mirror -> Argo CD (`gitops`) | whatever is in Git runs in production |
+| Deployment authority | Git `main` on GitHub (khalil-nasriii/sentinelcloud) -> Argo CD (`gitops`), pulled over HTTPS | whatever is in Git runs in production; until branch protection is on, anyone with push rights to `main` deploys |
 | Cluster admin | break-glass certificate (`~/.sentinelcloud/personas`), k3d admin kubeconfig | everything |
 | Detection | Falco (`runtime-security`), audit shipper, Prometheus/Loki (`monitoring`) | blind spots hide everything else |
 
