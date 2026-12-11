@@ -13,3 +13,5 @@ tests/m3/e2e.sh:curl-auth-header:27
 tests/rebuild-final/m5-iam.txt:generic-api-key:61
 # Signature regression run 2026-12-11: same refused-token test, the other realm's public JWKS key ID (kid), not a secret.
 tests/github/regression-signatures/m5-iam.txt:generic-api-key:61
+# Public JWKS key id (kid) in the tampered-token refusal message of the final run, not a secret
+tests/final-run/m5-iam.txt:generic-api-key:61

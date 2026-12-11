@@ -1,0 +1,10 @@
+### after (2026-12-11T23:36:58Z), HEAD b857fe9
+      2 Completed
+     41 Running
+      1 Terminating
+APP             SYNC     HEALTH    REV
+hr-api-dev      Synced   Healthy   b857fe90d225b77d1d690cdf8e4fb0418d40c41d
+hr-api-prod     Synced   Healthy   b857fe90d225b77d1d690cdf8e4fb0418d40c41d
+sec-lab         Synced   Healthy   b857fe90d225b77d1d690cdf8e4fb0418d40c41d
+sentinel-root   Synced   Healthy   b857fe90d225b77d1d690cdf8e4fb0418d40c41d
+WSL used MiB: 7415

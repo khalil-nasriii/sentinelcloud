@@ -1,0 +1,27 @@
+### final run: every live suite (2026-12-11T23:18:55Z), HEAD b857fe9
+m3-e2e-dev                   rc=0      1s  SUMMARY: 15 passed, 0 failed
+m3-e2e-prod                  rc=0      1s  SUMMARY: 15 passed, 0 failed
+m3-persistence-dev           rc=0     51s  
+m4-persistence-prod          rc=0     31s  
+m4-kyverno-test              rc=0      0s  Test Summary: 44 tests passed and 0 tests failed
+m4-admission                 rc=0      4s  SUMMARY: 12 passed, 0 failed
+m4-netpol                    rc=0     17s  SUMMARY: 15 passed, 0 failed
+m4-rbac-matrix               rc=0      7s  SUMMARY: 38 passed, 0 failed
+m5-iam                       rc=0     39s  SUMMARY: 46 passed, 0 failed
+m5-vault                     rc=0    215s  SUMMARY: 33 passed, 0 failed
+m5-kubectl-oidc              rc=0    319s  SUMMARY: 25 passed, 0 failed
+m5-netpol                    rc=0      9s  SUMMARY: 12 passed, 0 failed
+m5-developer-secrets         rc=0      3s  SUMMARY: 14 passed, 0 failed
+m7-gitops                    rc=0     18s  == result: 43 passed, 0 failed
+m8-rules                     rc=0      1s  
+m8-netpol                    rc=0     55s  == result: 23 passed, 0 failed
+m9-rules                     rc=0      1s  
+m9-runtime                   rc=0    118s  
+m9-token-policy              rc=0      2s  == result: 7 passed, 0 failed
+m9-breakglass                rc=0     36s  == result: 8 passed, 0 failed
+image-signatures             rc=0     14s  == result: 11 passed, 0 failed
+github-state                 rc=0      3s  result: success
+demo-1                       rc=0      1s  
+demo-2                       rc=0      4s  
+demo-3                       rc=0      2s  
+demo-4                       rc=0     19s  

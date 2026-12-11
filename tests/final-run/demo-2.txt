@@ -1,0 +1,21 @@
+
+Scenario 2a: the CI security gate (Trivy) on the deliberately vulnerable demo image
+│                    │ CVE-2026-97689 │          │        │                   │ 2.8.0          │ urllib3: urllib3: Denial of Service via unbounded memory     │
+│                    │                │          │        │                   │                │ allocation in chunk parser...                                │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2026-97689                   │
+└────────────────────┴────────────────┴──────────┴────────┴───────────────────┴────────────────┴──────────────────────────────────────────────────────────────┘
+GATE FAILED: sentinel-gate-demo:vulnerable (exit 1)
+OK: the gate blocked the vulnerable image
+
+Scenario 2b: admission control (Kyverno), server-side dry run in production, nothing is created
+A fully hardened pod (passes Pod Security 'restricted' and every other policy); only the image differs:
+  ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e@sha256:0f4df38a68 ADMITTED
+  sentinel-registry:5000/hr-api:53c70c4f5d5e       REFUSED
+      Error from server: error when creating "STDIN": admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-verify-image-signatures-production" denied the request: Policy verify-image-signatures-production failed: image sentinel-registry:5000/hr-api:53c70c4f5d5e does not have a digest 
+
+  docker.io/library/python:3.14-slim               REFUSED
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-restrict-image-registries" denied the request: Policy restrict-image-registries failed: Image registry not allowed in production: docker.io/library/python:3.14-slim. Allowed prefixes: sentin
+
+  sentinel-registry:5000/hr-api:latest             REFUSED
+      Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-finegrained-disallow-latest-tag" denied the request: Policy disallow-latest-tag failed: Image uses the mutable :latest tag: sentinel-registry:5000/hr-api:latest 
+

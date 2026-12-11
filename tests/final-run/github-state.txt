@@ -1,0 +1,5 @@
+{"checks":["secret scan (gitleaks, full history)","lint (workflows, Dockerfiles, OpenTofu, Helm, Kyverno)","unit tests (ruff + pytest in the test image)","negative test (vulnerable image must be blocked)","build, scan, SBOM, publish, sign"],"force_pushes":false}
+{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}success b857fe9 https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48893090990
+success 040f125 https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48892476802
+success d3ff37f https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48891775077
+result: success
