@@ -254,9 +254,15 @@ grafana-password: ## Print the Grafana break-glass admin user name and where its
 STAGE70      := infrastructure/opentofu/70-gitops
 GIT_MIRROR   := ext::kubectl --context k3d-$(CLUSTER) -n gitops exec -i deploy/git-mirror -c git -- %S /srv/git/sentinelcloud.git
 
-.PHONY: gitops gitops-push gitops-bootstrap gitops-status gitops-repo argocd-password test-m7
+.PHONY: git-mirror-image gitops gitops-push gitops-bootstrap gitops-status gitops-repo argocd-password test-m7
+
+git-mirror-image: ## Build, Trivy-gate and push the Git mirror image (gitops/git-mirror) to the local registry
+	docker build -q -t 127.0.0.1:5001/git-mirror:2.49.1-r0 gitops/git-mirror
+	scripts/trivy-gate.sh 127.0.0.1:5001/git-mirror:2.49.1-r0
+	docker push -q 127.0.0.1:5001/git-mirror:2.49.1-r0
 
 gitops: ## Argo CD (https://argocd.localhost:8443) + in-cluster Git mirror; then Argo CD owns hr-api dev/prod (stage 70)
+	$(MAKE) --no-print-directory git-mirror-image
 	$(TOFU) -chdir=$(STAGE10) apply -input=false -auto-approve   # namespace gitops (quota, LimitRange, default deny)
 	$(TOFU) -chdir=$(STAGE70) init -input=false >/dev/null
 	$(TOFU) -chdir=$(STAGE70) apply -input=false -auto-approve

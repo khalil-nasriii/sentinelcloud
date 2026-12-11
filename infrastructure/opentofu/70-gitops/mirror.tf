@@ -7,7 +7,7 @@
 #            History is append-only: non-fast-forward pushes and branch deletion are refused.
 
 locals {
-  mirror_image = "docker.io/alpine/git:v2.56.1@sha256:e4b3f90659bd0bb4f68a3ebbefe976ec5d7b65e9299ec7f11448ecb876b719ec"
+  mirror_image = "sentinel-registry:5000/git-mirror:2.49.1-r0" # gitops/git-mirror/Dockerfile, `make git-mirror-image`
   mirror_url   = "git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git"
   mirror_labels = {
     "app.kubernetes.io/name"    = "git-mirror"
