@@ -12,7 +12,8 @@ home_archive="$HOME/.sentinelcloud/archive-$ts"
 mkdir -p "$state_archive" "$home_archive"
 chmod 700 "$state_archive" "$home_archive"
 shopt -s nullglob
-for f in .state/30-* .state/40-* .state/50-*; do mv "$f" "$state_archive/"; done
+# 60-80 (M8-M9): their state only describes objects inside the deleted cluster too.
+for f in .state/30-* .state/40-* .state/50-* .state/60-* .state/70-* .state/80-*; do mv "$f" "$state_archive/"; done
 for d in vault keycloak apiserver; do
   if [ -e "$HOME/.sentinelcloud/$d" ]; then mv "$HOME/.sentinelcloud/$d" "$home_archive/"; fi
 done

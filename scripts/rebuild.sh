@@ -43,4 +43,8 @@ stage vault-init+unseal         bash -c 'make vault-init && make vault-unseal'
 stage apps+vault-config         apps_and_vault
 stage seed-production           make seed ENV=prod
 stage personas                  make personas
+# M8-M9 (added 2026-12-11; M5's rebuild stopped at the apps). Argo CD adopts the HR releases deployed above.
+stage observability             make observability
+stage gitops                    make gitops
+stage runtime-security          make runtime-security
 printf 'TIMING %-26s %5ds\n' TOTAL $(( $(date +%s) - T0 ))
