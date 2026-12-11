@@ -1,0 +1,17 @@
+== setup
+== Keycloak (identity)
+PASS  prod hr-api -> keycloak:8080 (JWKS) (OPEN)
+PASS  dev hr-api -> keycloak:8080 (JWKS) (OPEN)
+PASS  prod other pod -> keycloak:8080 (BLOCKED)
+PASS  prod hr-api -> keycloak pod :9000 (management) (BLOCKED)
+PASS  prod hr-api -> keycloak-db:5432 (BLOCKED)
+== Vault (security)
+PASS  prod hr-api pod (agent) -> vault:8200 (OPEN)
+PASS  dev hr-api pod (agent) -> vault:8200 (OPEN)
+PASS  dev other pod -> vault:8200 (BLOCKED)
+PASS  prod other pod -> vault:8200 (BLOCKED)
+PASS  prod hr-api -> vault cluster port 8201 (BLOCKED)
+== still blocked: internet and the other environment
+PASS  prod hr-api -> 1.1.1.1:443 (BLOCKED)
+PASS  dev hr-api -> PROD database :5432 (BLOCKED)
+SUMMARY: 12 passed, 0 failed

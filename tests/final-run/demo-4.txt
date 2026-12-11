@@ -1,0 +1,64 @@
+
+Scenario 4: investigation (the same queries as Grafana 'SentinelCloud / Security investigation')
+Grafana: https://grafana.localhost:8443 -> Dashboards -> SentinelCloud / Security investigation
+## 1. Detection: Alertmanager, route security (alerts whose activity started after 2026-12-11T23:35:07Z)
+   2026-12-11T23:31:25Z BreakGlassExec  severity=warning receivers=security state=active
+   2026-12-11T23:32:24Z FalcoCriticalEvent Fileless execution via memfd_create severity=critical receivers=security state=active
+   2026-12-11T23:32:24Z FalcoSecurityEvent Search Private Keys or Passwords severity=warning receivers=security state=active
+   2026-12-11T23:32:24Z FalcoApiContactFromWorkload  severity=warning receivers=security state=active
+   2026-12-11T23:32:24Z FalcoShellInContainer  severity=warning receivers=security state=active
+   2026-12-11T23:32:55Z BreakGlassExec  severity=warning receivers=security state=active
+
+## 2. What happened in the container: Falco events (Loki), in order
+   query: {namespace="runtime-security", container="falco", rule=~".+"} |= "sec-lab"
+   23:34:57.708Z  Critical  Fileless execution via memfd_create
+        node=k3d-sentinel-server-0 pod=lab-target-7b895fbdd9-bc2v5 uid=10001 proc=3 parent=python
+        cmd=3 
+   23:34:57.493Z  Notice    Contact K8S API Server From Container
+        node=k3d-sentinel-server-0 pod=lab-target-7b895fbdd9-bc2v5 uid=10001 proc=python parent=null
+        cmd=python -c 
+import ssl, urllib.request, urllib.error
+sa = "/var/run/secrets/kubernetes.io/serviceaccount"
+headers, ctx = {}, ssl._create_unverified_context()
+try:
+    headers["Authorization"] = "Bearer " + open(sa + "/token").read()
+    ctx = ssl.create_default_context(cafile=sa + "/ca.crt")
+except OSError as e:
+    print("   no token mounted:", e.strerror, "- trying anonymously")
+req = urllib.request.Request("https://kubernetes.default.svc/api/v1/namespaces/sec-lab/secrets", headers=headers)
+try:
+    urllib.request.urlopen(req, context=ctx, timeout=5); print("   API answered 200 (unexpected)")
+except urllib.error.HTTPError as e:
+    print("   API answered", e.code, e.reason)
+except Exception as e:
+    print("   API not reachable:", type(e).__name__)
+ fd=10.42.2.13:46782->10.43.0.1:443
+   23:34:55.796Z  Notice    Terminal shell in container
+        node=k3d-sentinel-server-0 pod=lab-target-7b895fbdd9-bc2v5 uid=10001 proc=sh parent=runc
+        cmd=sh -c id; hostname; exit 
+   23:34:56.000Z  Warning   Search Private Keys or Passwords
+        node=k3d-sentinel-server-0 pod=lab-target-7b895fbdd9-bc2v5 uid=10001 proc=find parent=null
+        cmd=find / -xdev -maxdepth 4 -name id_rsa* 
+
+## 3. Who: Kubernetes API audit log (Loki, job=kube-audit)
+   query: {job="kube-audit", subresource="exec"} |= "lab-target"   (who opened processes in the pod)
+   23:35:07.447Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.6 cmd=sh
+   23:35:07.655Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.6 cmd=find
+   23:35:07.842Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.6 cmd=cat
+   23:35:08.022Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.6 cmd=python
+   23:35:09.344Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.6 cmd=python
+   query: {job="kube-audit"} |= "system:serviceaccount:sec-lab:lab-target"   (what the stolen token did)
+   query: {job="kube-audit"} |= "\"username\":\"admin.pat\""   (everything else admin.pat did in the window)
+   (nothing listed = no other audited action by admin.pat in the 10 minutes after 2026-12-11T23:35:07Z)
+
+## 4. Blast radius: what the workload and its identity can reach
+   pod lab-target-7b895fbdd9-bc2v5: automountServiceAccountToken(SA)=false runAsUser=10001 readOnlyRootFilesystem=true
+   RBAC of system:serviceaccount:sec-lab:lab-target in sec-lab (beyond discovery):
+     Resources                                       Non-Resource URLs                      Resource Names   Verbs
+   can list secrets in production: no
+   can list secrets in development: no
+   can list secrets in security: no
+   NetworkPolicies in sec-lab:
+     allow-dns-egress   <none>   3h2m
+     default-deny-all   <none>   3h2m
+   Argo CD: Synced/Healthy at b857fe90d225b77d1d690cdf8e4fb0418d40c41d

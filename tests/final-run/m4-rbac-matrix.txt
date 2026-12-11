@@ -1,0 +1,56 @@
+PERSONA    VERB     RESOURCE                             NAMESPACE    EXPECTED ACTUAL   RESULT
+== identities
+oidc:dana.dev groups=["sentinel:developers","system:authenticated"]
+oidc:sam.analyst groups=["sentinel:security-analysts","system:authenticated"]
+admin.pat groups=["sentinel:platform-admins","system:authenticated"]
+
+developer  create   deployments                          development  yes      yes      PASS
+developer  delete   pods                                 development  yes      yes      PASS
+developer  get      secrets                              development  no       no       PASS
+developer  create   pods/exec                            development  no       no       PASS
+developer  get      pods                                 production   yes      yes      PASS
+developer  get      pods/log                             production   yes      yes      PASS
+developer  get      secrets                              production   no       no       PASS
+developer  create   deployments                          production   no       no       PASS
+developer  delete   pods                                 production   no       no       PASS
+developer  create   pods/exec                            production   no       no       PASS
+developer  create   pods/portforward                     production   no       no       PASS
+developer  get      pods                                 kube-system  no       no       PASS
+developer  get      secrets                              security     no       no       PASS
+developer  list     nodes                                -            no       no       PASS
+developer  delete   validatingpolicies.policies.kyverno.io -            no       no       PASS
+developer  create   clusterrolebindings                  -            no       no       PASS
+developer  delete   networkpolicies                      development  no       no       PASS
+analyst    list     pods                                 *            yes      yes      PASS
+analyst    get      pods/log                             kube-system  yes      yes      PASS
+analyst    list     events                               production   yes      yes      PASS
+analyst    list     networkpolicies                      *            yes      yes      PASS
+analyst    list     policyreports.wgpolicyk8s.io         production   yes      yes      PASS
+analyst    list     validatingpolicies.policies.kyverno.io -            yes      yes      PASS
+analyst    get      secrets                              production   no       no       PASS
+analyst    get      secrets                              kube-system  no       no       PASS
+analyst    list     secrets                              *            no       no       PASS
+analyst    create   pods/exec                            production   no       no       PASS
+analyst    delete   pods                                 development  no       no       PASS
+analyst    update   validatingpolicies.policies.kyverno.io -            no       no       PASS
+analyst    get      configmaps                           production   no       no       PASS
+admin      *        *                                    *            yes      yes      PASS
+admin      get      secrets                              production   yes      yes      PASS
+hr-api-sa  get      secrets                              production   no       no       PASS
+hr-api-sa  list     pods                                 production   no       no       PASS
+hr-api-sa  get      configmaps                           production   no       no       PASS
+hr-api-sa  create   pods                                 development  no       no       PASS
+hr-api-sa  get      secrets                              development  no       no       PASS
+anon       list     pods                                 production   no       no       PASS
+
+== real requests (not just can-i): the exact denial messages
+Error from server (Forbidden): secrets "hr-db-app" is forbidden: User "oidc:dana.dev" cannot get resource "secrets" in API group "" in the namespace "production"
+Error from server (Forbidden): pods "hr-api-688cf6f7d-4pqjw" is forbidden: User "oidc:dana.dev" cannot delete resource "pods" in API group "" in the namespace "production"
+Error from server (Forbidden): secrets "hr-db-app" is forbidden: User "oidc:sam.analyst" cannot get resource "secrets" in API group "" in the namespace "production"
+pod/hr-api-79d9664976-nx4wz
+pod/hr-db-1
+analyst sees pods cluster-wide: 45
+
+== hr-api ServiceAccount has no bindings at all
+(none above = no bindings)
+SUMMARY: 38 passed, 0 failed

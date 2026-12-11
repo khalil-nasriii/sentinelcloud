@@ -1,0 +1,41 @@
+== TLS: certificate chain verifies against the lab root CA (no -k)
+tls_verify=0 http=200
+subject=
+issuer=O = SentinelCloud Lab, CN = SentinelCloud Lab Root CA
+Verify return code: 0 (ok)
+    Verify return code: 0 (ok)
+== health
+PASS  GET /healthz (got 200)
+PASS  GET /readyz (DB reachable) (got 200)
+PASS  GET /metrics is NOT exposed via ingress (got 404)
+PASS  plain HTTP has no route (port 8080) (got 404)
+== authentication
+PASS  no token -> 401 (got 401)
+PASS  garbage token -> 401 (got 401)
+== role matrix: admin-only audit log
+PASS  employee -> /admin/audit-log 403 (got 403)
+PASS  manager  -> /admin/audit-log 403 (got 403)
+PASS  hr-admin -> /admin/audit-log 200 (got 200)
+== role matrix: employees and salaries
+PASS  employee -> list employees 403 (got 403)
+PASS  manager  -> list employees 200 (got 200)
+PASS  employee -> own profile 200 (got 200)
+PASS  manager view contains no salaries (got false)
+PASS  employee -> change salary 403 (got 403)
+PASS  hr-admin -> change salary 200 (got 200)
+== audit trail recorded the denial and the salary change
+2026-12-11T23:18:57	hr.admin	salary.update	allowed		73500
+2026-12-11T23:18:57	alice.employee	salary.update	denied	403	
+2026-12-11T23:18:56	alice.employee	employees.list	denied	403	
+2026-12-11T23:18:56	hr.admin	audit.read	allowed		
+2026-12-11T23:18:56	bob.manager	audit.read	denied	403	
+2026-12-11T23:18:56	alice.employee	audit.read	denied	403	
+2026-12-11T23:18:56	anonymous	authenticate	denied	401	
+2026-12-11T23:18:56	anonymous	authenticate	denied	401	
+== append-only: UPDATE/DELETE on audit_log are rejected by PostgreSQL
+ERROR:  audit_log is append-only (DELETE blocked)
+ERROR:  audit_log is append-only (UPDATE blocked)
+== structured JSON log line for the denial
+Found 2 pods, using pod/hr-api-688cf6f7d-4pqjw
+{"ts": "2026-12-11T23:18:56.998+00:00", "level": "info", "logger": "hr.audit", "msg": "audit", "event": "audit", "actor": "alice.employee", "roles": ["employee"], "action": "salary.update", "resource": "/api/v1/employees/3/salary", "outcome": "denied", "request_id": "f048293019354e748fd4731ca275acd2", "reason": "requires one of ['hr-admin']", "status": 403, "client": "10.42.1.1", "method": "PUT", "path": "/api/v1/employees/3/salary"}
+SUMMARY: 15 passed, 0 failed

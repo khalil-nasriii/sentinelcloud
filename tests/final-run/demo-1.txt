@@ -1,0 +1,10 @@
+
+Scenario 1: production HR API, admin-only audit log (GET /api/v1/admin/audit-log)
+alice.employee roles: ["employee"]
+hr.admin roles:       ["employee","hr-admin"]  (logged in with password + TOTP)
+alice.employee -> HTTP 403
+hr.admin -> HTTP 200
+no token      -> HTTP 401
+
+The refusal is in the application audit log (Loki, last 2 minutes):
+{"ts":"2026-12-11T23:35:02.937+00:00","actor":"alice.employee","roles":["employee"],"action":"audit.read","resource":"/api/v1/admin/audit-log","outcome":"denied","status":403,"reason":"requires one of ['hr-admin']"}
