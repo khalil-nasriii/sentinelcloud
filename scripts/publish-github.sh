@@ -8,7 +8,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$PATH"
-NAME=${NAME:-sentinelcloud}
+# REPO_NAME, not NAME: WSL exports NAME=<hostname> in every shell, which made the first publish create
+# khalil-nasriii/PEXA instead of sentinelcloud (renamed afterwards, 2026-12-11).
+NAME=${REPO_NAME:-sentinelcloud}
 
 gh auth status >/dev/null 2>&1 || { echo "gh is not logged in: run 'gh auth login' first"; exit 2; }
 [ -z "$(git remote)" ] || { echo "a git remote already exists, stopping:"; git remote -v; exit 3; }
