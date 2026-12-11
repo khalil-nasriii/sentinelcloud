@@ -1,2 +1,9 @@
 ### branch protection on main (2026-12-11T21:28:17Z), read back with gh api
 {"admins_bypass":true,"approvals":0,"deletions":false,"force_pushes":false,"pull_request_required":true,"required_checks":["secret scan (gitleaks, full history)","lint (workflows, Dockerfiles, OpenTofu, Helm, Kyverno)","unit tests (ruff + pytest in the test image)","negative test (vulnerable image must be blocked)","build, scan, SBOM, publish, sign"],"up_to_date":true}
+
+### PR #1 (https://github.com/khalil-nasriii/sentinelcloud/pull/1)
+### I ran 'gh pr merge' right after opening it, expecting the rule to refuse it while the checks were pending.
+### It merged at 21:28:54Z: the owner's account is an admin and admin bypass is on (by design, see
+### docs/github-checklist.md step 3). The 5 checks then passed on the PR branch, and CI on main for the merge:
+### success https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48879618306
+### Not shown: a refusal for a non-admin (this repository has no other account to test with).
