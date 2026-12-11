@@ -7,7 +7,7 @@ metadata:
 spec:
   project: sentinel-apps
   source:
-    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+    repoURL: https://github.com/khalil-nasriii/sentinelcloud.git
     targetRevision: main
     path: applications/hr-api/chart
     helm:

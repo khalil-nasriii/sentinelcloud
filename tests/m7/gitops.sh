@@ -52,8 +52,13 @@ echo "== Git mirror: holds exactly the local main, read-only over git://, append
 head=$(git rev-parse main)
 mirror_head=$(git -c protocol.ext.allow=always ls-remote "$EXT" refs/heads/main 2>/dev/null | cut -f1)
 check "mirror main == local main"                   "$head" "$mirror_head"
-rs_head=$(kubectl -n gitops exec deploy/argocd-repo-server -c repo-server -- git ls-remote "$MIRROR" refs/heads/main 2>/dev/null | cut -f1)
-check "repo-server reads the mirror over git://"    "$head" "$rs_head"
+# Argo CD's source: the mirror until 2026-12-11, then GitHub (the mirror is kept in step as a fallback).
+SRC=$(yq '.configs.repositories.sentinelcloud.url' gitops/argocd/values.yaml)
+GH=no; case "$SRC" in https://github.com/*) GH=yes;; esac
+echo "   Argo CD source: $SRC"
+check "every Application uses that source"          0 "$(grep -rh 'repoURL:' gitops/apps gitops/bootstrap | grep -vcF "$SRC")"
+rs_head=$(kubectl -n gitops exec deploy/argocd-repo-server -c repo-server -- git ls-remote "$SRC" refs/heads/main 2>/dev/null | cut -f1)
+check "repo-server reads its source ($([ $GH = yes ] && echo GitHub over HTTPS || echo mirror over git://))" "$head" "$rs_head"
 out=$(kubectl -n gitops exec deploy/argocd-repo-server -c repo-server -- bash -c "
   cd \$(mktemp -d) && git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x &&
   git push $MIRROR HEAD:refs/heads/evil 2>&1" 2>&1)
@@ -74,7 +79,13 @@ check "dev pod -> argocd-server :8080 (only via Traefik)" BLOCKED "$(tcp develop
 check "dev pod -> argocd-repo-server :8081"         BLOCKED "$(tcp development netpol-probe argocd-repo-server.$GITOPS 8081)"
 check "gitops probe -> Kubernetes API"              BLOCKED "$(tcp gitops netpol-probe kubernetes.default.svc.cluster.local 443)"
 check "repo-server -> git mirror :9418"             OPEN    "$(rs_tcp git-mirror.$GITOPS 9418)"
-check "repo-server -> internet 1.1.1.1:443 (no GitHub yet)" BLOCKED "$(rs_tcp 1.1.1.1 443)"
+if [ $GH = yes ]; then
+  check "repo-server -> internet :443 (GitHub source)"   OPEN    "$(rs_tcp 1.1.1.1 443)"
+  check "repo-server -> internet :80 (HTTPS only)"       BLOCKED "$(rs_tcp 1.1.1.1 80)"
+  check "repo-server -> private range 10.42.0.1:443"     BLOCKED "$(rs_tcp 10.42.0.1 443)"
+else
+  check "repo-server -> internet 1.1.1.1:443 (no GitHub yet)" BLOCKED "$(rs_tcp 1.1.1.1 443)"
+fi
 check "repo-server -> Kubernetes API (renders only)" BLOCKED "$(rs_tcp 10.43.0.1 443)"
 
 echo "== Argo CD's Kubernetes rights: the two app namespaces, nothing else"

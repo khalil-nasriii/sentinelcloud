@@ -24,7 +24,7 @@ metadata:
 spec:
   description: App-of-apps root. Creates the Applications listed in gitops/apps, nothing else.
   sourceRepos:
-    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+    - https://github.com/khalil-nasriii/sentinelcloud.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: gitops
@@ -42,7 +42,7 @@ metadata:
 spec:
   description: HR API in development and production.
   sourceRepos:
-    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+    - https://github.com/khalil-nasriii/sentinelcloud.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: development
@@ -68,7 +68,7 @@ metadata:
 spec:
   description: Isolated workload for the controlled Falco tests (tests/m9).
   sourceRepos:
-    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+    - https://github.com/khalil-nasriii/sentinelcloud.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: sec-lab

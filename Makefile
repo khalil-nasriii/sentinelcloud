@@ -253,6 +253,10 @@ grafana-password: ## Print the Grafana break-glass admin user name and where its
 # ---------------------------------------------------------------- GitOps (M7)
 STAGE70      := infrastructure/opentofu/70-gitops
 GIT_MIRROR   := ext::kubectl --context k3d-$(CLUSTER) -n gitops exec -i deploy/git-mirror -c git -- %S /srv/git/sentinelcloud.git
+# The repository Argo CD reads (gitops/argocd/values.yaml). https://github.com/... since 2026-12-11; before that
+# the in-cluster mirror. The mirror stays deployed and is kept in step as a fallback.
+GITOPS_URL   = $(shell yq '.configs.repositories.sentinelcloud.url' gitops/argocd/values.yaml)
+GITOPS_GH    = $(if $(findstring https://github.com/,$(GITOPS_URL)),true,false)
 
 .PHONY: release git-mirror-image gitops gitops-push gitops-bootstrap gitops-status gitops-repo argocd-password test-m7
 
@@ -265,12 +269,15 @@ gitops: ## Argo CD (https://argocd.localhost:8443) + in-cluster Git mirror; then
 	$(MAKE) --no-print-directory git-mirror-image
 	$(TOFU) -chdir=$(STAGE10) apply -input=false -auto-approve   # namespace gitops (quota, LimitRange, default deny)
 	$(TOFU) -chdir=$(STAGE70) init -input=false >/dev/null
-	$(TOFU) -chdir=$(STAGE70) apply -input=false -auto-approve
+	$(TOFU) -chdir=$(STAGE70) apply -input=false -auto-approve -var allow_github_egress=$(GITOPS_GH)
 	scripts/argocd-admin.sh
 	$(MAKE) --no-print-directory gitops-push gitops-bootstrap
 
-gitops-push: ## Publish the committed main branch to the in-cluster mirror (needs pods/exec in gitops = platform-admin)
+gitops-push: ## Publish the committed main branch to Argo CD's source (GitHub origin, or the in-cluster mirror) and the mirror
 	@test -z "$$(git status --porcelain -- gitops applications/hr-api/chart)" || { echo "commit gitops/ and the chart first: Argo CD deploys commits, not files"; exit 1; }
+	@if [ "$(GITOPS_GH)" = true ]; then \
+	  for i in 1 2 3 4; do git push origin main:main && break; echo "push failed, retry $$i"; sleep $$((i * 2)); done; \
+	  test "$$(git ls-remote origin refs/heads/main | cut -f1)" = "$$(git rev-parse main)" || { echo "GitHub main != local main"; exit 1; }; fi
 	kubectl -n gitops rollout status deploy/git-mirror --timeout=2m
 	git -c protocol.ext.allow=always push "$(GIT_MIRROR)" main:main
 	-kubectl -n gitops annotate applications.argoproj.io --all argocd.argoproj.io/refresh=normal --overwrite >/dev/null 2>&1
@@ -290,7 +297,7 @@ gitops-repo: ## Point Argo CD at another Git URL: make gitops-repo URL=https://g
 	  grep -rlF "$$old" gitops/argocd/values.yaml gitops/bootstrap gitops/apps | xargs sed -i "s#$$old#$(URL)#g"; \
 	  echo "replaced $$old"
 	@git --no-pager diff --stat -- gitops
-	@echo "next: commit, push to $(URL), make gitops (stage 70 with -var allow_github_egress=true for github.com), make gitops-bootstrap"
+	@echo "next: commit, push to $(URL), make gitops (stage 70 opens HTTPS egress for github.com by itself), make gitops-bootstrap"
 
 release: ## GitOps release (Trivy gate, commit, push to Argo CD's source, wait): make release ENV=dev|prod TAG=<sha>
 	@test -n "$(ENV)" -a -n "$(TAG)" || { echo "usage: make release ENV=dev|prod TAG=<image tag>"; exit 1; }

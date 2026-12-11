@@ -51,7 +51,7 @@ configs:
       g, sentinel:security-analysts, role:security-analyst
   repositories:
     sentinelcloud:
-      url: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+      url: https://github.com/khalil-nasriii/sentinelcloud.git
       name: sentinelcloud
       type: git
 

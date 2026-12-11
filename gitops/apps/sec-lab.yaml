@@ -8,7 +8,7 @@ metadata:
 spec:
   project: sec-lab
   source:
-    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+    repoURL: https://github.com/khalil-nasriii/sentinelcloud.git
     targetRevision: main
     path: gitops/lab/sec-lab
   destination:

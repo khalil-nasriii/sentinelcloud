@@ -1,0 +1,25 @@
+### cosign verify from the PC (2026-12-11T20:26:22Z), anonymous (empty DOCKER_CONFIG: no registry login,
+### so the GHCR package is publicly pullable). Image from CI run
+### https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48867816289 (commit c01a76f)
+## signature
+  
+  Verification for ghcr.io/khalil-nasriii/hr-api@sha256:659694821908d69e803a6f17cadefbe67b8ea5a36515961c331cb76911386825 --
+  The following checks were performed on each of these signatures:
+    - The cosign claims were validated
+    - Existence of the claims in the transparency log was verified offline
+    - The code-signing certificate was verified using trusted certificate authority certificates
+  exit=0
+  identity: ghcr.io/khalil-nasriii/hr-api@sha256:659694821908d69e803a6f17cadefbe67b8ea5a36515961c331cb76911386825
+  issuer: null
+  subject: null
+## wrong identity must fail (another branch)
+  exit=1 (non-zero expected)
+## SBOM attestation (CycloneDX)
+  
+  Verification for ghcr.io/khalil-nasriii/hr-api@sha256:659694821908d69e803a6f17cadefbe67b8ea5a36515961c331cb76911386825 --
+  The following checks were performed on each of these signatures:
+    - The cosign claims were validated
+    - Existence of the claims in the transparency log was verified offline
+    - The code-signing certificate was verified using trusted certificate authority certificates
+  exit=0
+  predicateType=https://cyclonedx.org/bom components=116

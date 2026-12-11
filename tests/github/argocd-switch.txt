@@ -1,0 +1,11 @@
+### Argo CD source -> GitHub (2026-12-11T20:27:44Z)
+replaced git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+ gitops/apps/hr-api-dev.yaml    | 2 +-
+ gitops/apps/hr-api-prod.yaml   | 2 +-
+ gitops/apps/sec-lab.yaml       | 2 +-
+ gitops/argocd/values.yaml      | 2 +-
+ gitops/bootstrap/projects.yaml | 6 +++---
+ gitops/bootstrap/root.yaml     | 2 +-
+ 6 files changed, 8 insertions(+), 8 deletions(-)
+next: commit, push to https://github.com/khalil-nasriii/sentinelcloud.git, make gitops (stage 70 opens HTTPS egress for github.com by itself), make gitops-bootstrap
+5
