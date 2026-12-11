@@ -1,0 +1,44 @@
+{{- /*
+Browser convenience: "/" redirects to one fixed page (ingress.rootRedirect). Only the exact path "/" is routed
+here, the target is a constant path on the same host (no user input in it: not an open redirect), and nothing
+else becomes reachable: the paths in ingress.paths stay the only ones that reach the application.
+*/ -}}
+{{- if and .Values.ingress.enabled .Values.ingress.rootRedirect }}
+{{- if not (hasPrefix "/" .Values.ingress.rootRedirect) }}{{ fail "ingress.rootRedirect must be a path starting with /" }}{{ end }}
+{{- if not (has .Values.ingress.rootRedirect .Values.ingress.paths) }}{{ fail "ingress.rootRedirect must be one of ingress.paths" }}{{ end }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ include "hr.name" . }}-root-redirect
+  labels: {{- include "hr.labels" . | nindent 4 }}
+spec:
+  redirectRegex:
+    regex: "^https://[^/]+/$"
+    replacement: {{ .Values.ingress.rootRedirect | quote }}
+    permanent: false
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "hr.name" . }}-root
+  labels: {{- include "hr.labels" . | nindent 4 }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-{{ include "hr.name" . }}-root-redirect@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [{{ .Values.ingress.host }}]
+      secretName: {{ include "hr.name" . }}-tls
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "hr.name" . }}
+                port: { name: http }
+{{- end }}

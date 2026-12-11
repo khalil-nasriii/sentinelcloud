@@ -2,5 +2,5 @@ apiVersion: v2
 name: keycloak
 description: SentinelCloud Keycloak (official image, optimized build) with its own CloudNativePG database
 type: application
-version: 0.1.0
+version: 0.2.0   # 0.2.0: "/" redirects to the admin console
 appVersion: "26.8.2"

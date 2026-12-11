@@ -6,7 +6,9 @@ commands of scenario 3 inside the isolated lab pod). Scenarios 5 and 6 create co
 
 **Before you start** (lab running, ~7 GB RAM in WSL): `make status`; if Vault was restarted, `make vault-unseal`;
 `make gitops-status` shows all Applications Synced/Healthy. Open in the Windows browser (trust the lab CA once:
-`make ca`): Grafana https://grafana.localhost:8443, Argo CD https://argocd.localhost:8443.
+`make ca`): Grafana https://grafana.localhost:8443, Argo CD https://argocd.localhost:8443, Keycloak
+https://localhost:8443 (redirects to the admin console), HR dev https://hr-dev.localhost:8443 (redirects to `/docs`).
+All URLs and where each login is stored: README, "Installation".
 Time needed: about 15 minutes.
 
 | # | Scenario | Command | Evidence (real run) |
@@ -27,7 +29,9 @@ scripts/demo.sh 1
 `no token -> HTTP 401`, and the audit record:
 `{"actor":"alice.employee","roles":["employee"],"action":"audit.read","outcome":"denied","status":403,"reason":"requires one of ['hr-admin']"}`.
 In Grafana, *Security investigation* -> "Refused requests by actor and resource" shows the same refusal.
-Optional, in the browser: log in at https://hr.localhost:8443 as a manager to show the TOTP prompt.
+Optional, in the browser: log in at https://localhost:8443/realms/sentinel/account/ as `bob.manager` to show the
+TOTP prompt (password and TOTP seed in `~/.sentinelcloud/keycloak/users.json`). The HR app itself is an API:
+https://hr-dev.localhost:8443 opens its interactive page (`/docs`), https://hr.localhost:8443 its health check.
 
 ## 2. Vulnerable test image rejected
 *Say:* two independent layers. CI's Trivy gate fails the build; even if someone bypasses CI, Kyverno refuses
