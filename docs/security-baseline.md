@@ -44,6 +44,7 @@ The webhook order is: built-in PSA first, then Kyverno, so in production a pod m
 | `disallow-latest-tag` | all namespaces except kube-system and kyverno | Mutable images: what runs differs from what was reviewed, and rollbacks are unreliable |
 | `restrict-image-registries` | production, development | Typosquatted or attacker-controlled public images. Only `sentinel-registry:5000/`, `127.0.0.1:5001/`, `ghcr.io/<owner>/` and `ghcr.io/cloudnative-pg/` are allowed |
 | `require-labels` | production, development | Unowned workloads: NetworkPolicies, dashboards and incident response depend on `app.kubernetes.io/name` and `part-of` |
+| `restrict-sa-token-automount` (M9, after INC-2026-12-11-01) | production, development, sec-lab | A stolen Kubernetes API token: the pod must set `automountServiceAccountToken: false`, except ServiceAccount `hr-db` (CloudNativePG calls the API). A projected token for another audience (Vault Agent) is allowed |
 | `generate-default-deny` | new namespaces | See the network section |
 | `stubs/verify-image-signatures.yaml` | not applied | Image signing starts with CI in M6/M7 |
 
@@ -51,7 +52,7 @@ The webhook order is: built-in PSA first, then Kyverno, so in production a pod m
 Audit really reports (a bad pod was admitted and reported), then Enforce.
 
 **Tests:**
-- `make test-policies`: offline `kyverno test`, 36 good/bad fixtures, the same command CI will run. A mutation check
+- `make test-policies`: offline `kyverno test`, 36 good/bad fixtures in M4 (44 since the INC-2026-12-11-01 token policy), the same command CI will run. A mutation check
   proved it fails when an expectation is wrong.
 - `tests/m4/admission.sh`: live server-side dry runs against the real API server, 12/12. A rejection only counts if
   Kyverno or PSA produced it, not a YAML error.

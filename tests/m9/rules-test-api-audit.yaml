@@ -1,0 +1,45 @@
+# promtool unit tests for monitoring/prometheus/rules/api-audit.yaml (run by tests/m9/rules.sh)
+rule_files:
+  - ../../monitoring/prometheus/rules/api-audit.yaml
+evaluation_interval: 30s
+tests:
+  # First break-glass exec ever: the counter appears at 1 (no earlier sample). Must still alert.
+  - interval: 30s
+    input_series:
+      - series: 'loki_process_custom_breakglass_exec_total{user="admin.pat", subresource="exec", job="kube-audit"}'
+        values: '_ _ _ 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: BreakGlassExec
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: BreakGlassExec
+        exp_alerts:
+          - exp_labels: { severity: warning, category: security, user: admin.pat, subresource: exec }
+            exp_annotations:
+              summary: "Break-glass certificate used: admin.pat ran exec in a pod"
+              description: >-
+                A Kubernetes client certificate (not a Keycloak login) opened a process in a pod. Confirm with the person and the ticket; Loki: {job="kube-audit", subresource="exec", user="admin.pat"}. The lab's own test scripts use the k3d admin kubeconfig (system:admin), so they raise this alert too.
+              runbook: incident-response/playbooks/PB-01-shell-in-container.md
+      - eval_time: 11m                       # nothing new for more than 5 minutes: resolved
+        alertname: BreakGlassExec
+        exp_alerts: []
+
+  # A later use: the existing counter goes up.
+  - interval: 30s
+    input_series:
+      - series: 'loki_process_custom_breakglass_exec_total{user="system:admin", subresource="portforward", job="kube-audit"}'
+        values: '3x20 4x10'
+    alert_rule_test:
+      - eval_time: 9m                        # flat at 3 for 9 minutes: quiet
+        alertname: BreakGlassExec
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: BreakGlassExec
+        exp_alerts:
+          - exp_labels: { severity: warning, category: security, user: "system:admin", subresource: portforward }
+            exp_annotations:
+              summary: "Break-glass certificate used: system:admin ran portforward in a pod"
+              description: >-
+                A Kubernetes client certificate (not a Keycloak login) opened a process in a pod. Confirm with the person and the ticket; Loki: {job="kube-audit", subresource="portforward", user="system:admin"}. The lab's own test scripts use the k3d admin kubeconfig (system:admin), so they raise this alert too.
+              runbook: incident-response/playbooks/PB-01-shell-in-container.md

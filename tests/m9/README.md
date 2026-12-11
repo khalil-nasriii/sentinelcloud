@@ -12,9 +12,16 @@ comment lines in `apply.txt`.
 | `runtime-second-run.txt` | after the fixes: **36 passed, 0 failed** |
 | `incident-INC-2026-12-11-01.txt` | raw investigation queries, the Git fix and the verification for the worked incident |
 | `noise-review.txt` | Falco events outside the simulation in 40 minutes after tuning: none |
+| `token-policy-rollout.txt` | follow-up 3: `restrict-sa-token-automount` offline tests (8/8), applied in Audit, policy reports for every existing pod (all pass), switched to Deny with `make policies`, whole offline suite 44/44 |
+| `token-policy.txt` | follow-up 3 live: server-side dry runs, **7 passed, 0 failed** |
+| `breakglass.txt` | follow-up 4 live: exec with admin.pat's certificate counted and `BreakGlassExec` in Alertmanager (receiver `security`); exec with a ServiceAccount token not counted: **8 passed, 0 failed** |
+| `breakglass-cold.txt` | follow-up 4 again after the admin.pat alert had resolved (> 6 minutes without use) |
+| `regression-followups.txt` | after both follow-ups: M4 admission 12/12, M5 developer secrets 14/14 (first attempt 1/14: I ran it without the Keycloak token kubeconfig it needs; the script now says so instead of failing 13 checks), M7 40/40, M8 23/23, `make validate` |
+| `breakglass-invalid-runs.txt` | the four earlier runs of `breakglass.sh` and why each was wrong (see failures 8-10) |
 
 Scripts: `rules.sh` (offline), `runtime.sh` (live, runs `attack-sim.sh`), `incident.sh` (investigate / remediate /
-verify for the incident record). `make test-m9` runs `rules.sh` and `runtime.sh`.
+verify for the incident record), `token-policy.sh` and `breakglass.sh` (live, incident follow-ups 3 and 4).
+`make test-m9` runs `rules.sh` and `runtime.sh`.
 
 ## What `runtime.sh` checks (36)
 - **Kyverno exception boundary (12)**: exceptions enabled and honoured only in namespace `kyverno`; exactly one
@@ -53,6 +60,26 @@ verify for the incident record). `make test-m9` runs `rules.sh` and `runtime.sh`
    that the Alloy chart's `tpl` executed. Both rewritten; the failed Helm release was imported into OpenTofu.
 7. Tooling, not product: the Edit tool used from Windows drops the exec bit of shell scripts; `chmod +x` again
    before running (`tests/m9/*.sh`).
+8. **`breakglass.sh`, runs 1 and 2: false results.** Queries went through `kubectl exec` into the Prometheus
+   container (no `wget` there) and printed nothing; one check reported a *pass* because `jq length` of an error
+   string is not 0. Rewritten with a probe pod, as `runtime.sh` does (the API-server service proxy is blocked by
+   the NetworkPolicies, which is correct). Lesson: a check must compare against parsed data, not "non-empty".
+9. **Run 3: 7/8.** The counter was read 13 s after the exec, before the next 30 s scrape; the alert it found
+   was still firing from an earlier exec. The test now waits for the counter to go up, then looks for the alert.
+10. **Run 4: 3/8.** The previous run's probe pod was still terminating and was deleted under the new run. The test
+   now waits until the old probe is gone.
+
+Incident follow-ups (both done after the M9 commit):
+- **3, Kyverno `restrict-sa-token-automount`**: pods in production, development and sec-lab must set
+  `automountServiceAccountToken: false` on the pod, except ServiceAccount `hr-db` (CloudNativePG needs the API).
+  A projected token for another audience (the Vault Agent's) is allowed. Audit first: every existing pod passed,
+  so it went straight to Deny.
+- **4, `BreakGlassExec`**: the audit shipper counts exec/attach/port-forward authenticated by an X.509 client
+  certificate (`user.extra["authentication.kubernetes.io/credential-id"]` starts with `X509SHA256=`) into
+  `loki_process_custom_breakglass_exec_total{user, subresource}`; Prometheus scrapes it (new ServiceMonitor and
+  NetworkPolicies on port 12345 only from Prometheus). Keycloak users (`oidc:`) and ServiceAccounts are never
+  counted. Expected noise: the lab's own test scripts exec with the k3d admin kubeconfig, so `user="system:admin"`
+  fires during every test run.
 
 ## Not tested / known limits
 - The TOCTOU-mitigation tracepoints are missing on this kernel (Falco start log); no race test was attempted.

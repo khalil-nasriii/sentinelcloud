@@ -74,6 +74,35 @@ resource "kubernetes_network_policy_v1" "prometheus_to_falco" {
   }
 }
 
+# Follow-up 4 of INC-2026-12-11-01: Prometheus scrapes the audit shipper's break-glass counter. Port 12345 also
+# serves Alloy's read-only UI/API, so only Prometheus may reach it.
+resource "kubernetes_network_policy_v1" "prometheus_to_audit_shipper" {
+  metadata {
+    name      = "allow-prometheus-scrape-audit-shipper"
+    namespace = local.ns
+  }
+  spec {
+    pod_selector {
+      match_labels = { "app.kubernetes.io/name" = "audit-shipper" }
+    }
+    policy_types = ["Ingress"]
+    ingress {
+      from {
+        namespace_selector {
+          match_labels = { "kubernetes.io/metadata.name" = "monitoring" }
+        }
+        pod_selector {
+          match_labels = { "app.kubernetes.io/name" = "prometheus" }
+        }
+      }
+      ports {
+        port     = "12345"
+        protocol = "TCP"
+      }
+    }
+  }
+}
+
 resource "kubernetes_network_policy_v1" "audit_shipper_egress" {
   metadata {
     name      = "allow-audit-shipper-to-loki"

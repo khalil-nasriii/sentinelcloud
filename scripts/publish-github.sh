@@ -35,7 +35,11 @@ fi
 
 echo "== full-history secret scan (gitleaks), must be clean"
 gitleaks git --redact --no-banner --exit-code 1 --log-opts="--all" .
-gitleaks dir --redact --no-banner --exit-code 1 .
+# The files at HEAD, exactly as they will be pushed. Not `gitleaks dir .`: that also reads git-ignored local
+# state (.state/*.tfstate, provider caches), which holds lab secrets by design and is never pushed.
+# Scanned from inside the snapshot so the reviewed exceptions in .gitleaksignore (relative paths) apply.
+snap=$(mktemp -d); git archive HEAD | tar -x -C "$snap"
+(cd "$snap" && gitleaks dir --redact --no-banner --exit-code 1 .); rm -rf "$snap"
 
 gh repo create "$NAME" --public --source . --remote origin \
   --description "Local-first DevSecOps platform on one Windows 11 PC: k3d, OpenTofu, Keycloak MFA, Vault, Kyverno, Trivy, Argo CD, Prometheus/Grafana/Loki, Falco"

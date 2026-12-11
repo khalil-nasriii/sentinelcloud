@@ -7,9 +7,11 @@ Evidence: [`tests/m9/`](../tests/m9/README.md). Response: [`incident-response/`]
 | Component | Where | What it does |
 |---|---|---|
 | Falco 0.45.2 (DaemonSet, 3 pods) | `runtime-security`, one per node | modern eBPF probe; upstream rules + `security/falco/sentinel-rules.yaml`; JSON events on stdout; rule counters on `:8765/metrics` |
-| audit-shipper (Alloy) | `runtime-security`, server node | tails `/var/lib/rancher/k3s/server/logs/audit.log` (read-only), keeps investigation-relevant API events, writes to Loki as `job=kube-audit` |
+| audit-shipper (Alloy) | `runtime-security`, server node | tails `/var/lib/rancher/k3s/server/logs/audit.log` (read-only), keeps investigation-relevant API events, writes to Loki as `job=kube-audit`; counts exec/attach/port-forward made with a client certificate (`loki_process_custom_breakglass_exec_total{user}` on `:12345/metrics`, Prometheus only) |
 | PolicyException `runtime-security-agents` | `kyverno` | the single exception to `disallow-privileged-and-host`, for SAs `falco` and `audit-shipper` in `runtime-security`, with compensating checks, expires 2027-12-11 |
 | Alert rules `runtime.falco` | `monitoring/prometheus/rules/falco.yaml` | 6 alerts, `category: security` -> Alertmanager route `security`; each links its playbook |
+| Alert rule `runtime.api-audit` | `monitoring/prometheus/rules/api-audit.yaml` | `BreakGlassExec` (INC-2026-12-11-01 follow-up 4), route `security`, playbook PB-01 |
+| Kyverno `restrict-sa-token-automount` | `kubernetes/policies/` | INC follow-up 3: pods in production, development, sec-lab must not get a Kubernetes API token (allow-list: `hr-db`) |
 | Dashboard panels | *SentinelCloud / Security investigation* | Falco matches by rule, Falco events table, Falco log, Kubernetes API audit log |
 | `sec-lab` / `lab-target` | Argo CD Application `sec-lab` (own AppProject) | isolated target for the attack simulation, restricted PSA, default-deny network |
 
@@ -24,6 +26,7 @@ flowchart LR
   F -->|JSON stdout| A[Alloy] --> L[(Loki)]
   F -->|/metrics rule counters| P[Prometheus] -->|runtime.falco rules| AM[Alertmanager<br/>route security]
   API[kube-apiserver audit.log] --> S[audit-shipper] --> L
+  S -->|break-glass counter| P
   L --> G[Grafana: Security investigation]
   P --> G
   AM --> G

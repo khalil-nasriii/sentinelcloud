@@ -131,15 +131,17 @@ rollout. Rollback: `git revert <release commit>` and push. Details: [CI/CD](docs
 ## Monitoring and alerts
 Prometheus scrapes the HR API, Kubernetes, Argo CD and Falco; Alertmanager routes `category: security` alerts to
 receiver `security`. Rules (with promtool unit tests): HRApiDown, HRApiHighErrorRate, HRApiSlowRequests,
-HRApiAccessDeniedBurst, K3dNodeMemoryHigh, MonitoringQuotaNearlyFull, and the six Falco rules (critical/security
-events, shell, API contact, Falco down, dropped events). Dashboards: *HR API*, *Security investigation*.
+HRApiAccessDeniedBurst, K3dNodeMemoryHigh, MonitoringQuotaNearlyFull, the six Falco rules (critical/security
+events, shell, API contact, Falco down, dropped events) and BreakGlassExec (API audit log: exec, attach or
+port-forward with a client certificate instead of Keycloak). Dashboards: *HR API*, *Security investigation*.
 Guide: [observability](docs/observability.md), [runtime security](docs/runtime-security.md).
 
 ## Incident response
 [Playbooks](incident-response/README.md) for every security alert (PB-01 shell in container ... PB-05 detector
 blind) and the worked incident [INC-2026-12-11-01](incident-response/incidents/INC-2026-12-11-01.md): detected in
 32 s, investigated in Loki/Grafana (Falco + API audit log named the user), fixed by a Git commit that Argo CD
-applied in 3 s, verified on the new pod.
+applied in 3 s, verified on the new pod. Both of its open follow-ups are done: Kyverno now refuses application
+pods that would get a Kubernetes API token, and break-glass use raises `BreakGlassExec` on its own.
 
 ## Test evidence index
 | Area | Suite (re-run with) | Latest result | Evidence |
@@ -147,12 +149,13 @@ applied in 3 s, verified on the new pod.
 | Host, toolchain | `make doctor` | pass | [tests/m1](tests/m1), [tests/m2](tests/m2) |
 | eBPF on WSL2 | `tests/ebpf-gate/gate.sh` | Falco and Tetragon pass | [tests/ebpf-gate](tests/ebpf-gate) |
 | HR app, persistence, audit log | `tests/m3/e2e.sh`, unit tests (`make test`) | e2e 15/15; 43 unit tests (52 after the M7 fix) | [tests/m3](tests/m3), [tests/m7](tests/m7/security-fix-build.txt) |
-| Admission, NetworkPolicies, RBAC | `make test-policies test-netpol test-rbac`, `tests/m4/admission.sh` | 36/36 policy tests; all suites pass | [tests/m4](tests/m4) |
+| Admission, NetworkPolicies, RBAC | `make test-policies test-netpol test-rbac`, `tests/m4/admission.sh` | 44/44 policy tests (36 in M4, +8 token policy); all suites pass | [tests/m4](tests/m4), [token policy](tests/m9/token-policy-rollout.txt) |
 | IAM, MFA, Vault | `make test-m5` | 46/46 IAM, 33/33 Vault | [tests/m5](tests/m5), [rebuild](tests/m5-rebuild) |
 | CI pipeline (local) | `make ci` | pass; vulnerable image blocked | [tests/m6](tests/m6) |
 | GitOps | `make test-m7` | 40/40 | [tests/m7](tests/m7), [M9 regression](tests/m9/regression-m7.txt) |
 | Observability | `make test-m8` | 23/23 | [tests/m8](tests/m8), [M9 regression](tests/m9/regression-m8.txt) |
 | Runtime security | `make test-m9` | 36/36 (first run 31/35, kept) | [tests/m9](tests/m9/README.md) |
+| Incident follow-ups (token policy, break-glass alert) | `tests/m9/token-policy.sh`, `tests/m9/breakglass.sh` | 7/7, 8/8 (four broken test runs kept and explained) | [token](tests/m9/token-policy.txt), [break-glass](tests/m9/breakglass.txt) |
 | Demo scenarios 1-4 | `scripts/demo.sh 1..4` | as expected | [tests/m10](tests/m10) |
 
 ## Known limitations
@@ -164,8 +167,9 @@ applied in 3 s, verified on the new pod.
 - **Kubernetes Secrets are not encrypted at rest** (k3s default); the sensitive ones (DB credentials) come from Vault.
 - **Vault is unsealed by hand** from key shares on the same PC (`make vault-unseal`); no auto-unseal.
 - **Break-glass certificate** (7 days) cannot be revoked early; employees have no MFA (only privileged roles do).
-- **Falco on this kernel**: no TOCTOU-mitigation tracepoints; refused file reads are not detected; break-glass
-  use does not page on its own (INC-2026-12-11-01 follow-ups).
+- **Falco on this kernel**: no TOCTOU-mitigation tracepoints; refused file reads are not detected.
+- **BreakGlassExec noise**: the lab's test scripts exec with the k3d admin kubeconfig, so the alert fires for
+  `user="system:admin"` during every test run. A real cluster would give automation its own non-certificate identity.
 - **No node-exporter** (needs host access our policies forbid); host metrics come from Docker/WSL tools.
 - **Cilium/Hubble/Tetragon module** not built (Tetragon tested only in the eBPF gate).
 - **No demo video or screenshots yet** ([what to capture](screenshots/README.md)).

@@ -116,3 +116,18 @@ Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
                                           - alert       = "HRApiHighErrorRate"
                       - "alert": "HRApiHighErrorRate"
 Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+
+### follow-ups of INC-2026-12-11-01 (2026-12-11T19:54:47Z): break-glass counter in the audit shipper, its
+### scrape (ServiceMonitor + NetworkPolicies) and the BreakGlassExec rule
+## stage 60-observability
+  # helm_release.kps will be updated in-place
+                                          - alert       = "HRApiHighErrorRate"
+                      - "alert": "HRApiHighErrorRate"
+  # kubernetes_network_policy_v1.prometheus_scrape_egress will be updated in-place
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+   (15 s)
+## stage 80-runtime-security
+  # helm_release.audit_shipper will be updated in-place
+  # kubernetes_network_policy_v1.prometheus_to_audit_shipper will be created
+Apply complete! Resources: 1 added, 1 changed, 0 destroyed.
+   (9 s)

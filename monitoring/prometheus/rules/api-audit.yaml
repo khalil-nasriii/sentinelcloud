@@ -1,0 +1,25 @@
+# Alerts from the Kubernetes API audit log (INC-2026-12-11-01 follow-up 4).
+# Source: the audit shipper (security/falco/audit-shipper.yaml) counts exec/attach/port-forward requests made
+# with an X.509 client certificate, i.e. outside Keycloak: the break-glass persona certificates
+# (scripts/personas.sh) and the k3d admin kubeconfig (system:admin). People normally use kubectl through
+# Keycloak (OIDC, MFA, usernames "oidc:..."), so a certificate opening a process in a pod is break-glass use:
+# it must be seen even when Falco is down or the command looks harmless.
+# Metric: loki_process_custom_breakglass_exec_total{user, subresource, ...} (created at the first match, value 1).
+# Unit tests: tests/m9/rules-test-api-audit.yaml.
+groups:
+  - name: runtime.api-audit
+    rules:
+      - alert: BreakGlassExec
+        expr: |
+          sum by (user, subresource) (
+              increase(loki_process_custom_breakglass_exec_total[5m]) > 0
+            or (loki_process_custom_breakglass_exec_total unless loki_process_custom_breakglass_exec_total offset 5m)
+          ) > 0
+        labels: { severity: warning, category: security }
+        annotations:
+          summary: "Break-glass certificate used: {{ $labels.user }} ran {{ $labels.subresource }} in a pod"
+          description: >-
+            A Kubernetes client certificate (not a Keycloak login) opened a process in a pod. Confirm with the
+            person and the ticket; Loki: {job="kube-audit", subresource="{{ $labels.subresource }}", user="{{ $labels.user }}"}.
+            The lab's own test scripts use the k3d admin kubeconfig (system:admin), so they raise this alert too.
+          runbook: incident-response/playbooks/PB-01-shell-in-container.md

@@ -6,7 +6,7 @@ detection (Falco) and the Kubernetes API audit log in Loki, five playbooks and o
 ## Runtime-security playbooks (M9)
 | Alert | Playbook |
 |---|---|
-| FalcoShellInContainer | [PB-01 Interactive shell in a container](playbooks/PB-01-shell-in-container.md) |
+| FalcoShellInContainer, BreakGlassExec (audit log: exec with a client certificate) | [PB-01 Interactive shell in a container](playbooks/PB-01-shell-in-container.md) |
 | FalcoSecurityEvent (credential search, sensitive reads) | [PB-02 Credential access](playbooks/PB-02-credential-access.md) |
 | FalcoCriticalEvent (fileless execution, dropped binary, escape) | [PB-03 Fileless execution](playbooks/PB-03-fileless-execution.md) |
 | FalcoApiContactFromWorkload | [PB-04 API contact from a workload](playbooks/PB-04-api-contact-from-workload.md) |

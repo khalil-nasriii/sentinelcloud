@@ -28,7 +28,8 @@ locals {
     { namespace = "gitops", port = 8082 }, # M7: Argo CD controller, server, repo-server metrics
     { namespace = "gitops", port = 8083 },
     { namespace = "gitops", port = 8084 },
-    { namespace = "runtime-security", port = 8765 }, # M9: Falco rule-match counters
+    { namespace = "runtime-security", port = 8765 },  # M9: Falco rule-match counters
+    { namespace = "runtime-security", port = 12345 }, # M9 follow-up: audit shipper (break-glass counter)
   ]
 }
 

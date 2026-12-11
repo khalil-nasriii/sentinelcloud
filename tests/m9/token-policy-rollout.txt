@@ -1,0 +1,49 @@
+### restrict-sa-token-automount rollout (2026-12-11T19:51:49Z)
+## 1. offline tests
+│ 1  │ restrict-sa-token-automount │ validation │ v1/Pod/production/ok-opt-out                  │ Pass   │ Ok     │
+│ 2  │ restrict-sa-token-automount │ validation │ v1/Pod/production/ok-projected-other-audience │ Pass   │ Ok     │
+│ 3  │ restrict-sa-token-automount │ validation │ v1/Pod/development/ok-cnpg-instance           │ Pass   │ Ok     │
+│ 4  │ restrict-sa-token-automount │            │ v1/Pod/monitoring/ok-other-namespace          │ Pass   │ Ok     │
+│ 5  │ restrict-sa-token-automount │ validation │ v1/Pod/production/bad-unset                   │ Pass   │ Ok     │
+│ 6  │ restrict-sa-token-automount │ validation │ v1/Pod/sec-lab/bad-explicit-true              │ Pass   │ Ok     │
+│ 7  │ restrict-sa-token-automount │ validation │ v1/Pod/development/bad-default-sa             │ Pass   │ Ok     │
+│ 8  │ restrict-sa-token-automount │ validation │ v1/Pod/development/bad-cnpg-label-other-sa    │ Pass   │ Ok     │
+Test Summary: 8 tests passed and 0 tests failed
+## 2. applied alone in Audit mode
+validatingpolicy.policies.kyverno.io/restrict-sa-token-automount created
+POLICY                        ACTIONS   READY
+restrict-sa-token-automount   [Audit]   true
+## 3. background scan of existing pods (policy reports), waiting up to 3 minutes
+  development/hr-api pass success
+  development/hr-api-59779c6866-twhr8 pass success
+  development/hr-db-1 pass success
+  production/hr-api pass success
+  production/hr-api-859b964bd5-999dz pass success
+  production/hr-api-859b964bd5-x7l5x pass success
+  production/hr-db-1 pass success
+  sec-lab/lab-target-7b895fbdd9-m7gps pass success
+
+## 4. no violations in Audit -> Enforce, through make policies (all policies, MODE=Enforce)
+  before: disallow-latest-tag            [Deny]
+  before: disallow-privileged-and-host   [Deny]
+  before: require-labels                 [Deny]
+  before: require-pod-hardening          [Deny]
+  before: require-requests-limits        [Deny]
+  before: restrict-image-registries      [Deny]
+  before: restrict-sa-token-automount    [Audit]
+  before: restrict-secret-references     [Deny]
+  | ACTION=Deny yq '(select(.kind == "ValidatingPolicy") | .spec.validationActions) = [strenv(ACTION)]' \
+  | sed -e 's#ghcr.io/sentinelcloud-owner/#ghcr.io/sentinelcloud-owner/#g' \
+  | kubectl apply -f -
+validatingpolicy.policies.kyverno.io/restrict-sa-token-automount configured
+POLICY                         ACTIONS   READY
+disallow-latest-tag            [Deny]    true
+disallow-privileged-and-host   [Deny]    true
+require-labels                 [Deny]    true
+require-pod-hardening          [Deny]    true
+require-requests-limits        [Deny]    true
+restrict-image-registries      [Deny]    true
+restrict-sa-token-automount    [Deny]    true
+restrict-secret-references     [Deny]    true
+## 5. offline suite (all policies)
+Test Summary: 44 tests passed and 0 tests failed

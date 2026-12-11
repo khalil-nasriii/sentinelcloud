@@ -29,7 +29,8 @@
 - Isolate the workload (see PB-01, step 3).
 
 ## 4. Remediate (through Git)
-Remove what the workload did not need: token mounts (`automountServiceAccountToken: false`), Secret volumes,
+Remove what the workload did not need: token mounts (`automountServiceAccountToken: false` on the pod; Kyverno
+`restrict-sa-token-automount` refuses application pods without it since INC-2026-12-11-01), Secret volumes,
 tools in the image (`find`, shells) through a slimmer base image, and commit.
 
 ## 5. Verify and record

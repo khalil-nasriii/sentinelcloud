@@ -2,13 +2,19 @@
 
 | | |
 |---|---|
-| Alert | `FalcoShellInContainer` (warning, category security) |
+| Alert | `FalcoShellInContainer` (warning, category security); `BreakGlassExec` (warning) when the exec used a client certificate |
 | Falco rule | Terminal shell in container (Notice) |
 | Typical causes | an admin debugging (break-glass), stolen kubeconfig, an attacker with code execution spawning a TTY |
 | Worked example | [INC-2026-12-11-01](../incidents/INC-2026-12-11-01.md) |
 
 Nobody has a routine reason to open a shell in production: developers have no `pods/exec` anywhere (M5) and
 platform admins use it only as break-glass. **Every occurrence is investigated.**
+
+`BreakGlassExec` comes from the API audit log, not from Falco: it fires for any exec, attach or port-forward
+made with an X.509 client certificate (the persona certificates or the k3d admin kubeconfig) instead of a
+Keycloak login, even when the command is not a shell or Falco is down. Its `user` label is the certificate's
+name. `system:admin` is the k3d admin kubeconfig that the lab's own test scripts use: during a test run that
+alert is expected; outside one it is not. Start at step 1.2 with the user from the label.
 
 ## 1. Triage (first 5 minutes)
 1. Grafana *SentinelCloud / Security investigation*, panel **Falco events**: which pod, which node, which

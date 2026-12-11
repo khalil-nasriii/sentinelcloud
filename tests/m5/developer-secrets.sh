@@ -4,6 +4,7 @@
 set -u
 cd "$(dirname "$0")/../.."
 DEV=${DEV_KUBECONFIG:-$HOME/.sentinelcloud/personas/dev.dana.kubeconfig}   # since the rebuild: an OIDC token kubeconfig
+[ -f "$DEV" ] || { echo "missing $DEV: run with DEV_KUBECONFIG=<file from tests/m5/oidc-token-config.sh dana.dev <file>>"; exit 1; }
 k() { kubectl --kubeconfig "$DEV" -n development "$@"; }
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then printf 'PASS  %-60s %s\n' "$1" "$3"; pass=$((pass+1)); else printf 'FAIL  %-60s expected %s, got %s\n' "$1" "$2" "$3"; fail=$((fail+1)); fi; }

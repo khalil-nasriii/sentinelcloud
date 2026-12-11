@@ -37,6 +37,10 @@ mounted token used against the API, a binary run from memory. The eBPF gate (ADR
 6. **API audit log to Loki**: a second Alloy (`audit-shipper`) on the server node tails the k3s audit log
    (hostPath, read-only) and keeps what investigations need: exec/attach/port-forward, Secret access by humans and
    all Secret writes, RBAC/NetworkPolicy/Kyverno writes, every 401/403. The raw log is ~50 MB/hour.
+   Added after INC-2026-12-11-01: the same pipeline counts exec/attach/port-forward made with an X.509 client
+   certificate (break-glass), scraped by Prometheus, alert `BreakGlassExec`. A counter in the shipper rather than a
+   Loki ruler alert keeps every security alert on one path (Prometheus rules with promtool tests -> Alertmanager
+   route `security`); the counter's `user` label has few values (people with a certificate, plus `system:admin`).
 7. **A lab target managed by Argo CD** (`sec-lab`, own AppProject) for controlled tests, so the worked incident
    is remediated through Git like a real one.
 

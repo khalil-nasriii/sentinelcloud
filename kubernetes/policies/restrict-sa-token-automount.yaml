@@ -1,0 +1,45 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-sa-token-automount
+  annotations:
+    policies.kyverno.io/title: No Kubernetes API token in application pods unless they need one
+    policies.kyverno.io/category: Pod Security
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/description: >-
+      Follow-up 3 of INC-2026-12-11-01: the lab target had a ServiceAccount token it never used, and an
+      intruder used it against the API. Pods in the application namespaces must set
+      `automountServiceAccountToken: false` on the pod itself (the ServiceAccount setting alone is invisible at
+      admission and can be changed separately). Exception: ServiceAccounts in the allow-list, which call the API
+      by design (`hr-db`: the CloudNativePG instance manager watches its own Cluster object). An explicit
+      projected token with its own audience (the Vault Agent's `vault-token`) is a deliberate choice and is
+      allowed; it is not valid for the Kubernetes API.
+spec:
+  validationActions: [Deny]   # `make policies MODE=Audit` renders [Audit]
+  evaluation:
+    background: { enabled: true }
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: app-namespaces-only
+      expression: object.metadata.namespace in ["production", "development", "sec-lab"]
+  variables:
+    - name: allowedServiceAccounts
+      expression: '["hr-db"]'
+    - name: serviceAccount
+      expression: object.spec.?serviceAccountName.orValue("default")
+  validations:
+    - expression: >-
+        object.spec.?automountServiceAccountToken.orValue(true) == false ||
+        variables.serviceAccount in variables.allowedServiceAccounts
+      messageExpression: >-
+        "Pod would get a Kubernetes API token (ServiceAccount " + variables.serviceAccount +
+        "). Set spec.automountServiceAccountToken: false; only " + variables.allowedServiceAccounts.join(", ") +
+        " may mount one (see INC-2026-12-11-01)."

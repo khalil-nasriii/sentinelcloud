@@ -1,0 +1,67 @@
+# restrict-sa-token-automount: pods in production/development/sec-lab must opt out of the API token.
+apiVersion: v1
+kind: Pod
+metadata: { name: ok-opt-out, namespace: production }
+spec:
+  serviceAccountName: hr-api
+  automountServiceAccountToken: false
+  containers: [{ name: c, image: sentinel-registry:5000/hr-api:abc123 }]
+---
+# Vault Agent pattern: no API token, an explicit projected token for another audience
+apiVersion: v1
+kind: Pod
+metadata: { name: ok-projected-other-audience, namespace: production }
+spec:
+  serviceAccountName: hr-api
+  automountServiceAccountToken: false
+  containers: [{ name: c, image: sentinel-registry:5000/hr-api:abc123 }]
+  volumes:
+    - name: vault-token
+      projected:
+        sources: [{ serviceAccountToken: { audience: vault, path: token, expirationSeconds: 600 } }]
+---
+# CloudNativePG instance: needs the API, ServiceAccount on the allow-list
+apiVersion: v1
+kind: Pod
+metadata: { name: ok-cnpg-instance, namespace: development }
+spec:
+  serviceAccountName: hr-db
+  containers: [{ name: postgres, image: ghcr.io/cloudnative-pg/postgresql:18.7 }]
+---
+# Outside the application namespaces: not this policy's business
+apiVersion: v1
+kind: Pod
+metadata: { name: ok-other-namespace, namespace: monitoring }
+spec:
+  containers: [{ name: c, image: sentinel-registry:5000/hr-api:abc123 }]
+---
+# Field not set: the default is true, so the pod gets a token
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-unset, namespace: production }
+spec:
+  serviceAccountName: hr-api
+  containers: [{ name: c, image: sentinel-registry:5000/hr-api:abc123 }]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-explicit-true, namespace: sec-lab }
+spec:
+  serviceAccountName: lab-target
+  automountServiceAccountToken: true
+  containers: [{ name: c, image: sentinel-registry:5000/hr-api:abc123 }]
+---
+# No serviceAccountName = "default", which is not on the allow-list
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-default-sa, namespace: development }
+spec:
+  containers: [{ name: c, image: sentinel-registry:5000/hr-api:abc123 }]
+---
+# Allow-list is by ServiceAccount, not by image or label
+apiVersion: v1
+kind: Pod
+metadata: { name: bad-cnpg-label-other-sa, namespace: development, labels: { cnpg.io/cluster: hr-db } }
+spec:
+  serviceAccountName: default
+  containers: [{ name: postgres, image: ghcr.io/cloudnative-pg/postgresql:18.7 }]

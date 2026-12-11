@@ -1,0 +1,21 @@
+== wiring
+PASS  Prometheus scrapes the audit shipper (1)
+PASS  rule BreakGlassExec loaded (1)
+== negative: exec with a ServiceAccount token
+PASS  exec with the ServiceAccount token works (so the negative test means something) (0)
+== positive: exec with the break-glass certificate of admin.pat
+   cert exec exit=0 at 2026-12-11T20:02:19Z (counter before: 4)
+   waiting for the counter (scrape 30 s), then the alert (rule evaluation + Alertmanager); up to 3 minutes
+   counter and alert seen after 29 s
+PASS  counter for admin.pat went up (4 -> 5) (yes)
+PASS  BreakGlassExec{user=admin.pat} in Alertmanager (yes)
+PASS  routed to receiver security (security)
+PASS  the ServiceAccount exec was not counted (none)
+PASS  no ServiceAccount or Keycloak (oidc:) user in the break-glass counter (0)
+   series now:
+     user=admin.pat exec = 5
+     user=system:admin exec = 36
+== cleanup
+   temporary ServiceAccount, Role, RoleBinding deleted
+   probe pod deleted
+== result: 8 passed, 0 failed

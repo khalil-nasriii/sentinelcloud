@@ -43,7 +43,7 @@ Boundaries: host -> cluster (only 127.0.0.1 ports), namespace -> namespace (defa
 | **T**ampering | change the audit log; change production directly | audit table append-only at the database level (tests/m3); Argo CD self-heal reverts drift (tests/m7: 1-2 s); mirror refuses force-push and anonymous push | someone with platform-admin can push to the mirror; no branch protection until GitHub |
 | **T** | tampered dependency or image | hash-locked Python dependencies (tampering stops the build, tests/m6); Trivy gate; digest-pinned base images; Kyverno registry allow-list and no `:latest` | image **signature** check at admission not active until CI signs on GitHub |
 | **R**epudiation | "I did not open that shell" | Kubernetes API audit log in Loki with user and groups (tests/m9); app audit log with actor and request ID; Vault audit device | the API audit log on the node is root-only but local; no off-host copy |
-| **I**nformation disclosure | developer reads production secrets; app pod token used against the API; DB password in Git | RBAC matrix (tests/m4/m5: developers cannot read Secrets or exec); `automountServiceAccountToken: false`; Vault dynamic DB credentials (1 h prod, 2 min dev); gitleaks over full history; secrets only in `~/.sentinelcloud` | Kubernetes Secrets in etcd are not encrypted at rest (k3s default); Grafana/Argo CD break-glass passwords stored in files on the PC |
+| **I**nformation disclosure | developer reads production secrets; app pod token used against the API; DB password in Git | RBAC matrix (tests/m4/m5: developers cannot read Secrets or exec); `automountServiceAccountToken: false`, enforced by Kyverno `restrict-sa-token-automount` in the app namespaces and sec-lab (tests/m9); Vault dynamic DB credentials (1 h prod, 2 min dev); gitleaks over full history; secrets only in `~/.sentinelcloud` | Kubernetes Secrets in etcd are not encrypted at rest (k3s default); Grafana/Argo CD break-glass passwords stored in files on the PC |
 | **I** | lateral movement from a compromised pod | default-deny NetworkPolicies, explicit allow-lists (tests/m4, m5, m7, m8 netpol suites) | DNS egress is open to CoreDNS in every namespace |
 | **D**enial of service | runaway pod fills a node; request flood | ResourceQuotas, LimitRanges, requests/limits required by Kyverno; preStop drain for zero-downtime rollouts (tests/m7) | one PC, one kernel: a host or WSL failure stops everything; no rate limiting at Traefik |
 | **E**levation of privilege | privileged pod, hostPath, added capabilities; container escape | PSA `restricted` on app namespaces; Kyverno `disallow-privileged-and-host` everywhere except kube-system/kyverno; one audited exception for Falco with compensating checks and expiry (tests/m9: 12 boundary checks); non-root, read-only root FS, drop ALL | Falco runs with BPF/PERFMON/SYS_PTRACE/SYS_RESOURCE on every node; audit shipper runs as uid 0 (both inside the exception) |
@@ -52,8 +52,11 @@ Boundaries: host -> cluster (only 127.0.0.1 ports), namespace -> namespace (defa
 ## Detection coverage (M9)
 Runtime: interactive shell, credential search, sensitive-file reads (successful only), API contact from workloads,
 fileless execution, dropped binaries, plus the rest of the upstream Falco rules. API: exec/attach/port-forward,
-401/403, writes to Secrets, RBAC, NetworkPolicies and Kyverno objects. Gaps: refused file reads, TOCTOU races on this
-kernel, anything during a Falco outage (PB-05), and break-glass use does not page by itself (INC-2026-12-11-01 follow-up 4).
+401/403, writes to Secrets, RBAC, NetworkPolicies and Kyverno objects; exec/attach/port-forward with a client
+certificate (break-glass) alerts on its own (`BreakGlassExec`, INC-2026-12-11-01 follow-up 4), independent of Falco.
+Gaps: refused file reads, TOCTOU races on this kernel, anything Falco would see during a Falco outage (PB-05), and
+break-glass actions other than exec/attach/port-forward (for example reading Secrets with the certificate) are
+logged but do not alert.
 
 ## Out of scope
 Physical access to the PC, Windows host compromise, Docker Desktop vulnerabilities, a malicious platform owner.

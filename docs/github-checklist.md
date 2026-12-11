@@ -4,7 +4,10 @@ State on 2026-12-11: everything is committed locally (no remote). GitHub is not 
 was pushed and no repository was created. These steps are for the owner.
 
 ## Already done (verified locally)
-- [x] gitleaks over the full history and the working tree: no leaks (`make secrets-scan`, after every commit).
+- [x] gitleaks over the full history and the files at HEAD: no leaks (`make secrets-scan`, after every commit).
+  `scripts/publish-github.sh` scans a `git archive HEAD` snapshot, not the folder: the folder also holds
+  git-ignored state (`.state/*.tfstate`) with lab secrets that are never pushed, and a folder scan stopped on
+  them (found 2026-12-11 before the first publish; fixed).
 - [x] No secrets in the repository: generated passwords, unseal keys, kubeconfigs and certificates live in
   `~/.sentinelcloud/` (mode 0600); `.gitignore` blocks `*.env`, keys, certificates, kubeconfigs, tfstate.
 - [x] CI workflow linted (actionlint), actions pinned to commit SHAs, the whole pipeline run locally (`make ci`).

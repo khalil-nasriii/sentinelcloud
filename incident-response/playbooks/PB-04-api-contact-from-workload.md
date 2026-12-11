@@ -6,7 +6,9 @@
 | Falco rule | Contact K8S API Server From Container (Notice), tuned in `security/falco/sentinel-rules.yaml` |
 | Expected sources (not alerted) | platform namespaces (kube-system, kyverno, cert-manager, cnpg-system, monitoring, gitops, security) and the CloudNativePG instance manager |
 
-Application pods do not call the API: hr-api runs with `automountServiceAccountToken: false`. A connection from
+Application pods do not call the API: hr-api runs with `automountServiceAccountToken: false`, and since
+INC-2026-12-11-01 Kyverno (`restrict-sa-token-automount`) refuses any pod in production, development or sec-lab
+that would get an API token, except the CloudNativePG instances (ServiceAccount `hr-db`). A connection from
 anywhere else means a stolen or unexpected token is being tried.
 
 ## 1. Triage
@@ -29,7 +31,9 @@ anywhere else means a stolen or unexpected token is being tried.
 - Delete the pod (its projected token dies with it).
 - In Git: `automountServiceAccountToken: false` on the ServiceAccount **and** the pod template, remove any
   egress rule to the API server, and remove RoleBindings the workload does not need. Commit, push, wait for the
-  new pod.
+  new pod. (In the application namespaces Kyverno already refuses a pod template without the pod-level setting;
+  if a token was mounted anyway, check the policy is in `Deny` mode and whether the ServiceAccount is on its
+  allow-list.)
 
 ## 4. Verify and record
 No token in the new pod (`ls /var/run/secrets/kubernetes.io/serviceaccount` fails), TCP to the API blocked,

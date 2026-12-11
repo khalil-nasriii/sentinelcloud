@@ -2,8 +2,14 @@
 Checking monitoring/prometheus/rules/falco.yaml
   SUCCESS: 6 rules found
 
+Checking monitoring/prometheus/rules/api-audit.yaml
+  SUCCESS: 1 rules found
+
 == promtool test rules
 Processing test file: tests/m9/rules-test.yaml
+  SUCCESS
+
+Processing test file: tests/m9/rules-test-api-audit.yaml
   SUCCESS
 
 == falco rules validation (falcosecurity/falco:0.45.2)

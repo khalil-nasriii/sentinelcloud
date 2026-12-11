@@ -1,0 +1,9 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata: { name: restrict-sa-token-automount }
+policies: [../../restrict-sa-token-automount.yaml]
+resources: [resources.yaml]
+results:
+  - { isValidatingPolicy: true, policy: restrict-sa-token-automount, kind: Pod, resources: [ok-opt-out, ok-projected-other-audience, ok-cnpg-instance], result: pass }
+  - { isValidatingPolicy: true, policy: restrict-sa-token-automount, kind: Pod, resources: [ok-other-namespace], result: skip }
+  - { isValidatingPolicy: true, policy: restrict-sa-token-automount, kind: Pod, resources: [bad-unset, bad-explicit-true, bad-default-sa, bad-cnpg-label-other-sa], result: fail }

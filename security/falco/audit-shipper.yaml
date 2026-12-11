@@ -77,6 +77,7 @@ alloy:
             code        = "responseStatus.code",
             user        = "user.username",
             stage       = "stage",
+            cred        = "user.extra.\"authentication.kubernetes.io/credential-id\"[0]",
           }
         }
         // Long-running requests (exec) are logged at ResponseStarted and ResponseComplete: keep one.
@@ -91,6 +92,29 @@ alloy:
         }
         stage.labels {
           values = { verb = "", resource = "", subresource = "", code = "", sys = "" }
+        }
+        // Break-glass use (INC-2026-12-11-01 follow-up 4): exec/attach/port-forward with an X.509 client
+        // certificate instead of a Keycloak login. Counted here, alerted by Prometheus (rules/api-audit.yaml).
+        // Processes opened in pods get a "user" label (few distinct values: people and the admin cert).
+        stage.match {
+          selector = "{job=\"kube-audit\", subresource=~\"exec|attach|portforward\"}"
+          stage.regex {
+            source     = "cred"
+            expression = "^(?P<x509>X509SHA256)="
+          }
+          stage.labels {
+            values = { user = "" }
+          }
+          stage.metrics {
+            metric.counter {
+              name              = "breakglass_exec_total"
+              description       = "exec/attach/port-forward requests authenticated with an X.509 client certificate"
+              source            = "x509"
+              value             = "X509SHA256"
+              action            = "inc"
+              max_idle_duration = "168h"
+            }
+          }
         }
         // Keep exec/attach/port-forward and every 401/403; of the rest, drop:
         //  1. anything that is not a Secret, RBAC, NetworkPolicy or Kyverno policy/exception
@@ -133,4 +157,5 @@ configReloader:
     seccompProfile: { type: RuntimeDefault }
 
 serviceMonitor:
-  enabled: false
+  enabled: true                  # the break-glass counter (Prometheus -> BreakGlassExec)
+  interval: 30s
