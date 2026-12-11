@@ -1,0 +1,15 @@
+### after the suites (2026-12-11T22:26:18Z)
+      2 Completed
+     41 Running
+      1 Terminating
+monitoring         bg-probe                                                1/1   Terminating   0              35s
+APP             SYNC     HEALTH    REPO                                                  REV
+hr-api-dev      Synced   Healthy   https://github.com/khalil-nasriii/sentinelcloud.git   ea1b15cc20590eb344cd8de00d8d76f446e09fb9
+hr-api-prod     Synced   Healthy   https://github.com/khalil-nasriii/sentinelcloud.git   ea1b15cc20590eb344cd8de00d8d76f446e09fb9
+sec-lab         Synced   Healthy   https://github.com/khalil-nasriii/sentinelcloud.git   ea1b15cc20590eb344cd8de00d8d76f446e09fb9
+sentinel-root   Synced   Healthy   https://github.com/khalil-nasriii/sentinelcloud.git   ea1b15cc20590eb344cd8de00d8d76f446e09fb9
+WSL used MiB: 7266
+k3d-sentinel-serverlb 15.8MiB / 19.53GiB
+k3d-sentinel-agent-1 3.336GiB / 4GiB
+k3d-sentinel-agent-0 3.027GiB / 4GiB
+k3d-sentinel-server-0 3.257GiB / 4GiB

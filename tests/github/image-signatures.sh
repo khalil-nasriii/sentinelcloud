@@ -59,7 +59,7 @@ expect() { # description want(admitted|denied) policy-name-fragment generator ar
     if grep -q "$pol" <<<"$out"; then got=denied; else got="error: $(tr -s '\n ' ' ' <<<"$out" | head -c 220)"; fi; }
   local ms=$(( ($(date +%s%N) - t0) / 1000000 ))
   check "$desc -> $got [${ms} ms]" "$want" "$got"
-  [ "$got" = denied ] && tr -s '\n ' ' ' <<<"$out" | grep -o 'verify-image-signatures[^"]*' | head -1 | cut -c1-260 | sed 's/^/      /'
+  [ "$got" = denied ] && tr -s '\n ' ' ' <<<"$out" | sed -E 's/.*(denied the request|denied):? ?//' | cut -c1-900 | sed 's/^/      reason: /'
   grep -i warning <<<"$out" | head -1 | cut -c1-200 | sed 's/^/      /'
   return 0
 }

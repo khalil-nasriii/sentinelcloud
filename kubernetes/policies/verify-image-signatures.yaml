@@ -6,7 +6,7 @@
 # by restrict-image-registries and digest pinning, not by this policy.
 # The owner placeholder "sentinelcloud-owner" is replaced by `make policies` (GHCR_OWNER).
 # Kyverno fetches signatures from ghcr.io and the Sigstore trust root (TUF) and Rekor over HTTPS: the kyverno
-# namespace has no egress NetworkPolicy (docs/supply-chain.md). failurePolicy Fail: if Sigstore or GHCR is
+# namespace has no egress NetworkPolicy (docs/cicd.md, "Signature check at admission"). failurePolicy Fail: if Sigstore or GHCR is
 # unreachable, new production pods are refused (fail closed); running pods are not affected.
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy

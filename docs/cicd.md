@@ -64,6 +64,26 @@ Accepted risks: `security/trivy/trivyignore.yaml` (empty today). Each entry need
    (the verification above ran anonymously, `tests/github/cosign-verify.txt`), so the cluster needs no pull secret.
    Done 2026-12-11 for https://github.com/khalil-nasriii/sentinelcloud (run 48867816289).
 
+## Signature check at admission (since 2026-12-11)
+The cluster runs the CI image, pinned by digest (`image.repository/tag/digest` in `values-{dev,prod}.yaml`), and
+Kyverno checks the signature again on every pod create/update in production:
+- Policy `kubernetes/policies/verify-image-signatures.yaml` (two `ImageValidatingPolicy` objects). Trusted signer:
+  issuer `https://token.actions.githubusercontent.com`, subject
+  `https://github.com/<owner>/sentinelcloud/.github/workflows/ci.yml@refs/heads/main`, Rekor `rekor.sigstore.dev`.
+  A digest is required (`verifyDigest`); Kyverno does not rewrite images (`mutateDigest: false`), so Argo CD sees
+  no drift.
+- Production: Deny, `failurePolicy: Fail`. Development: Audit only (local test builds stay possible there; they
+  show up in policy reports).
+- Locally built `sentinel-registry:5000/hr-api` / `127.0.0.1:5001/hr-api` images are matched as well: they have no
+  signature, so production refuses them.
+- Network: Kyverno reaches `ghcr.io` (signatures), the Sigstore TUF root and `rekor.sigstore.dev` over HTTPS. The
+  `kyverno` namespace has no NetworkPolicy, so no egress rule had to be opened; it is not restricted either
+  (a possible hardening step: egress 443 only + DNS). The nodes pull the image from `ghcr.io` directly.
+- Release: `make release ENV=prod TAG=<12-char sha>` resolves the digest on GHCR, runs `cosign verify` with the
+  same identity, then commits repository + tag + digest. An image CI did not sign is never written to Git.
+- Tests: `tests/github/image-signatures.sh` (11 checks: signed admitted; tag-only, unsigned, unsigned by digest,
+  Deployment autogen, wrong signer refused; development admits in Audit; running pods use the signed digest).
+
 ## Troubleshooting
 | Symptom | Cause / fix |
 |---|---|
@@ -72,3 +92,5 @@ Accepted risks: `security/trivy/trivyignore.yaml` (empty today). Each entry need
 | Trivy DB download rate-limited in CI | Re-run the job. Trivy pulls its DB from `mirror.gcr.io` by default. |
 | SARIF upload fails | Code scanning needs a public repo (or GHAS). The step is `continue-on-error`. |
 | `cosign verify` fails with identity mismatch | The image was signed by another workflow/branch, or not by this repo. That is the check working. |
+| Production pod refused: `verify-image-signatures-production ... does not have a digest` / `no signatures found` | Release with `make release` (signed GHCR image by digest), not a local build. |
+| Production pods refused with a timeout or TUF/Rekor error | GHCR or Sigstore unreachable (offline PC). The policy fails closed; running pods are unaffected. In an emergency: `kubectl patch imagevalidatingpolicy verify-image-signatures-production --type merge -p '{"spec":{"validationActions":["Audit"]}}'`, and back with `make policies`. |
