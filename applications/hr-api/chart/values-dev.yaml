@@ -10,3 +10,4 @@ seedOnInstall: true
 ingress:
   host: hr-dev.localhost
   paths: [/api, /healthz, /readyz, /docs, /openapi.json]
+  rootRedirect: /docs # dev only: the interactive API page (production does not route /docs)

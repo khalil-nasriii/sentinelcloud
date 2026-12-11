@@ -32,3 +32,37 @@ spec:
           - { path: /admin, pathType: Prefix, backend: { service: { name: keycloak, port: { name: http } } } }
           - { path: /js, pathType: Prefix, backend: { service: { name: keycloak, port: { name: http } } } }
     {{- end }}
+---
+# Browser convenience: exactly "/" redirects to the admin console login. Constant target on the same host (not an
+# open redirect); nothing else is routed (the admin console itself still needs the admin login).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: keycloak-root-redirect
+  labels: {{- include "kc.labels" . | nindent 4 }}
+spec:
+  redirectRegex:
+    regex: "^https://[^/]+/$"
+    replacement: /admin/
+    permanent: false
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak-root
+  labels: {{- include "kc.labels" . | nindent 4 }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-keycloak-root-redirect@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: {{ toJson .Values.ingressHosts }}
+      secretName: keycloak-tls
+  rules:
+    {{- range .Values.ingressHosts }}
+    - host: {{ . }}
+      http:
+        paths:
+          - { path: /, pathType: Exact, backend: { service: { name: keycloak, port: { name: http } } } }
+    {{- end }}

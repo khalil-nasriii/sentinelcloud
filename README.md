@@ -93,9 +93,18 @@ After a PC restart: `make start` then `make vault-unseal`. Stop: `make down` (ke
 > Proven 2026-12-11: `make destroy` (3 min 41 s), then `make lab` (14 min 20 s, no manual step), then every
 > live suite: [tests/rebuild-final](tests/rebuild-final/README.md).
 
-URLs (all 127.0.0.1): HR prod https://hr.localhost:8443, HR dev https://hr-dev.localhost:8443, Keycloak
-https://localhost:8443, Vault https://vault.localhost:8443, Grafana https://grafana.localhost:8443, Argo CD
-https://argocd.localhost:8443. Kubernetes API 127.0.0.1:6550, registry 127.0.0.1:5001.
+Browser URLs (all 127.0.0.1; "/" redirects to the page in brackets):
+| What | URL | Login |
+|---|---|---|
+| HR API, production | https://hr.localhost:8443 (`/healthz`; the API is `/api/v1/...` with a Keycloak token) | `scripts/demo.sh 1` shows it |
+| HR API, development | https://hr-dev.localhost:8443 (`/docs`, the interactive API page; production does not route it) | |
+| Keycloak admin console | https://localhost:8443 (`/admin/`) | `~/.sentinelcloud/keycloak/bootstrap-admin.env` |
+| Keycloak account page (demo users) | https://localhost:8443/realms/sentinel/account/ | `~/.sentinelcloud/keycloak/users.json` (password, TOTP seed) |
+| Grafana | https://grafana.localhost:8443 | `make grafana-password` (where it is stored) |
+| Argo CD | https://argocd.localhost:8443 | `make argocd-password` |
+| Vault | https://vault.localhost:8443 | |
+
+Kubernetes API 127.0.0.1:6550, registry 127.0.0.1:5001. Passwords are never printed; read the file in Ubuntu.
 
 ## Configuration
 | What | Where |

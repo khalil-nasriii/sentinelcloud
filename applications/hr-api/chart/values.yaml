@@ -42,6 +42,7 @@ ingress:
   host: hr.localhost
   clusterIssuer: sentinel-ca
   paths: [/api, /healthz, /readyz]   # /metrics is deliberately NOT routed; Prometheus scrapes in-cluster
+  rootRedirect: /healthz             # "/" in a browser redirects here (must be one of the paths above)
 
 proxy:
   trustedCIDRs: "10.42.0.0/16"   # k3s pod network; only Traefik can reach the pods (see networkPolicy)
