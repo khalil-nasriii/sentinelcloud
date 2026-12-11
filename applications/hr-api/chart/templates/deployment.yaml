@@ -84,6 +84,11 @@ spec:
           env: {{- include "hr.env" . | nindent 12 }}
           securityContext: {{- include "hr.containerSecurity" . | nindent 12 }}
           resources: {{- toYaml .Values.resources | nindent 12 }}
+          # M7: a rolling update returned 2 x 502 (tests/m7/demo-release-rollback.txt): the old pod exited before
+          # Traefik dropped it from its endpoints. Keep serving a few seconds after removal starts.
+          lifecycle:
+            preStop:
+              sleep: { seconds: {{ .Values.preStopSleepSeconds }} }
           startupProbe:
             httpGet: { path: /healthz, port: http }
             periodSeconds: 2

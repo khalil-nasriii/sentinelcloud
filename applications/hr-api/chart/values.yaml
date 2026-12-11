@@ -29,6 +29,9 @@ vault:
   dbTemplate: '{{- with secret "database/creds/%s" -}}postgresql://{{ .Data.username }}:{{ .Data.password }}@%s:5432/app?sslmode=require{{- end -}}'
   configTemplate: '{{- with secret "%s" -}}{{ .Data.data | toJSON }}{{- end -}}'
 
+# Seconds a terminating pod keeps serving so Traefik can drop it from its endpoints first (M7).
+preStopSleepSeconds: 5
+
 resources:
   requests: { cpu: 50m, memory: 128Mi }
   limits: { cpu: 500m, memory: 384Mi }
