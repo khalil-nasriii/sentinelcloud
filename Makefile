@@ -254,7 +254,7 @@ grafana-password: ## Print the Grafana break-glass admin user name and where its
 STAGE70      := infrastructure/opentofu/70-gitops
 GIT_MIRROR   := ext::kubectl --context k3d-$(CLUSTER) -n gitops exec -i deploy/git-mirror -c git -- %S /srv/git/sentinelcloud.git
 
-.PHONY: git-mirror-image gitops gitops-push gitops-bootstrap gitops-status gitops-repo argocd-password test-m7
+.PHONY: release git-mirror-image gitops gitops-push gitops-bootstrap gitops-status gitops-repo argocd-password test-m7
 
 git-mirror-image: ## Build, Trivy-gate and push the Git mirror image (gitops/git-mirror) to the local registry
 	docker build -q -t 127.0.0.1:5001/git-mirror:2.49.1-r0 gitops/git-mirror
@@ -287,6 +287,10 @@ gitops-repo: ## Point Argo CD at another Git URL: make gitops-repo URL=https://g
 	yq -i '.configs.repositories.sentinelcloud.url = "$(URL)"' gitops/argocd/values.yaml
 	@git --no-pager diff --stat -- gitops
 	@echo "next: commit, push to $(URL), make gitops (stage 70 with -var allow_github_egress=true for github.com), make gitops-bootstrap"
+
+release: ## GitOps release (Trivy gate, commit, push to Argo CD's source, wait): make release ENV=dev|prod TAG=<sha>
+	@test -n "$(ENV)" -a -n "$(TAG)" || { echo "usage: make release ENV=dev|prod TAG=<image tag>"; exit 1; }
+	scripts/gitops-release.sh $(ENV) $(TAG)
 
 argocd-password: ## Print where the Argo CD break-glass admin password is stored (not the password)
 	@echo "user: admin   password: in $(HOME)/.sentinelcloud/argocd/admin.env (ARGOCD_PASSWORD)"
