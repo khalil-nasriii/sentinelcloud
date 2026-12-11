@@ -24,7 +24,7 @@ fmt: ## Check OpenTofu formatting
 	$(TOFU) fmt -check -recursive infrastructure/opentofu
 
 validate: ## tofu validate both stages
-	@for s in $(STAGE00) $(STAGE10) $(STAGE20) $(STAGE30) infrastructure/opentofu/40-realm infrastructure/opentofu/50-vault infrastructure/opentofu/60-observability; do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
+	@for s in $(STAGE00) $(STAGE10) $(STAGE20) $(STAGE30) infrastructure/opentofu/40-realm infrastructure/opentofu/50-vault infrastructure/opentofu/60-observability $(STAGE70); do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
 
 up: ## Create the cluster, namespace baseline and platform operators (idempotent)
 	@mkdir -p $(TOFU_STATE)
@@ -95,11 +95,13 @@ dev-issuer: ## DEV ONLY: create the dev JWT key pair outside the repo (~/.sentin
 token: ## DEV ONLY: mint a token: make token USER=alice.employee ROLES="employee"
 	@$(DEVTOOL) -v $(DEV_ISSUER):/keys:ro hr-api:test /venv/bin/python -m tools.dev_token mint $(USER) $(ROLES)
 
-deploy-dev: ## Deploy to the development namespace (Keycloak OIDC, Vault DB credentials, seeded)
+deploy-dev: ## Deploy to the development namespace (Keycloak OIDC, Vault DB credentials, seeded); before M7 only
+	@! kubectl -n gitops get applications.argoproj.io hr-api-dev >/dev/null 2>&1 || { echo "hr-api-dev is managed by Argo CD (M7): change image.tag in $(CHART)/values-dev.yaml, commit, make gitops-push"; exit 1; }
 	helm upgrade --install hr-api $(CHART) -n $(NS_dev) -f $(CHART)/values-dev.yaml \
 	  --set image.tag=$(TAG) --wait --timeout 10m
 
-deploy-prod: ## Deploy to the production namespace (OIDC only)
+deploy-prod: ## Deploy to the production namespace (OIDC only); before M7 only
+	@! kubectl -n gitops get applications.argoproj.io hr-api-prod >/dev/null 2>&1 || { echo "hr-api-prod is managed by Argo CD (M7): change image.tag in $(CHART)/values-prod.yaml, commit, make gitops-push"; exit 1; }
 	helm upgrade --install hr-api $(CHART) -n $(NS_prod) -f $(CHART)/values-prod.yaml \
 	  --set image.tag=$(TAG) --wait --timeout 10m
 
@@ -247,6 +249,44 @@ test-m8: ## Alert rule unit tests (promtool) + live monitoring tests (NetworkPol
 grafana-password: ## Print the Grafana break-glass admin user name and where its password is stored (not the password)
 	@grep '^GRAFANA_USER=' $(HOME)/.sentinelcloud/grafana/admin.env | cut -d= -f2
 	@echo "password: in $(HOME)/.sentinelcloud/grafana/admin.env (GRAFANA_PASSWORD)"
+
+# ---------------------------------------------------------------- GitOps (M7)
+STAGE70      := infrastructure/opentofu/70-gitops
+GIT_MIRROR   := ext::kubectl --context k3d-$(CLUSTER) -n gitops exec -i deploy/git-mirror -c git -- %S /srv/git/sentinelcloud.git
+
+.PHONY: gitops gitops-push gitops-bootstrap gitops-status gitops-repo argocd-password test-m7
+
+gitops: ## Argo CD (https://argocd.localhost:8443) + in-cluster Git mirror; then Argo CD owns hr-api dev/prod (stage 70)
+	$(TOFU) -chdir=$(STAGE10) apply -input=false -auto-approve   # namespace gitops (quota, LimitRange, default deny)
+	$(TOFU) -chdir=$(STAGE70) init -input=false >/dev/null
+	$(TOFU) -chdir=$(STAGE70) apply -input=false -auto-approve
+	scripts/argocd-admin.sh
+	$(MAKE) --no-print-directory gitops-push gitops-bootstrap
+
+gitops-push: ## Publish the committed main branch to the in-cluster mirror (needs pods/exec in gitops = platform-admin)
+	@test -z "$$(git status --porcelain -- gitops applications/hr-api/chart)" || { echo "commit gitops/ and the chart first: Argo CD deploys commits, not files"; exit 1; }
+	kubectl -n gitops rollout status deploy/git-mirror --timeout=2m
+	git -c protocol.ext.allow=always push "$(GIT_MIRROR)" main:main
+	-kubectl -n gitops annotate applications.argoproj.io --all argocd.argoproj.io/refresh=normal --overwrite >/dev/null 2>&1
+
+gitops-bootstrap: ## Apply the Argo CD projects (security boundary) and the root app-of-apps (admin, not from Git)
+	kubectl apply -f gitops/bootstrap/projects.yaml -f gitops/bootstrap/root.yaml
+
+gitops-status: ## Applications: sync status, health, deployed revision and image
+	@kubectl -n gitops get applications.argoproj.io -o custom-columns='APP:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision,IMAGES:.status.summary.images'
+
+gitops-repo: ## Point Argo CD at another Git URL: make gitops-repo URL=https://github.com/<user>/sentinelcloud.git
+	@test -n "$(URL)" || { echo "usage: make gitops-repo URL=<git url>"; exit 1; }
+	yq -i '(.spec.source.repoURL | select(. != null)) = "$(URL)" | (.spec.sourceRepos[]? ) = "$(URL)"' gitops/bootstrap/projects.yaml gitops/bootstrap/root.yaml gitops/apps/*.yaml
+	yq -i '.configs.repositories.sentinelcloud.url = "$(URL)"' gitops/argocd/values.yaml
+	@git --no-pager diff --stat -- gitops
+	@echo "next: commit, push to $(URL), make gitops (stage 70 with -var allow_github_egress=true for github.com), make gitops-bootstrap"
+
+argocd-password: ## Print where the Argo CD break-glass admin password is stored (not the password)
+	@echo "user: admin   password: in $(HOME)/.sentinelcloud/argocd/admin.env (ARGOCD_PASSWORD)"
+
+test-m7: ## Live GitOps tests: mirror read-only, NetworkPolicies, Argo CD RBAC boundary, apps synced and healthy
+	tests/m7/gitops.sh
 
 ci: ## Run the whole CI pipeline locally (everything except publish and signing, which need GitHub)
 	$(MAKE) --no-print-directory secrets-scan lint-ci test

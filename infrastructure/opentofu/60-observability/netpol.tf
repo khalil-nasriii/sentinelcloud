@@ -25,6 +25,9 @@ locals {
     { namespace = "kube-system", port = 9153 }, # CoreDNS
     { namespace = "production", port = 8000 },  # hr-api /metrics
     { namespace = "development", port = 8000 },
+    { namespace = "gitops", port = 8082 }, # M7: Argo CD controller, server, repo-server metrics
+    { namespace = "gitops", port = 8083 },
+    { namespace = "gitops", port = 8084 },
   ]
 }
 

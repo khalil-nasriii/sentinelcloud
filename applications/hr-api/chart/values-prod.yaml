@@ -1,4 +1,6 @@
 env: production
+image:
+  tag: a0823ad962e1         # GitOps (M7): the release in this environment. Argo CD deploys what is here.
 replicas: 2
 auth:
   mode: oidc               # Keycloak realm "sentinel"

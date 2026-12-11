@@ -32,6 +32,11 @@ locals {
       purpose = "prometheus-grafana-loki"
       quota   = { req_cpu = "1500m", req_mem = "2560Mi", lim_cpu = "4", lim_mem = "4Gi", pods = "20", pvcs = "5", storage = "20Gi" }
     }
+    gitops = { # M7: Argo CD and the in-cluster read-only Git mirror
+      psa     = "restricted"
+      purpose = "argocd-git-mirror"
+      quota   = { req_cpu = "1", req_mem = "1536Mi", lim_cpu = "3", lim_mem = "3Gi", pods = "15", pvcs = "2", storage = "2Gi" }
+    }
   }
 }
 

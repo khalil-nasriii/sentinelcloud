@@ -1,0 +1,30 @@
+# HR API, production. Promotion = a commit that copies the tested tag from values-dev.yaml to values-prod.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hr-api-prod
+  namespace: gitops
+spec:
+  project: sentinel-apps
+  source:
+    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+    targetRevision: main
+    path: applications/hr-api/chart
+    helm:
+      releaseName: hr-api
+      valueFiles: [values-prod.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: production
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - ApplyOutOfSyncOnly=true
+      - PruneLast=true
+    retry:
+      limit: 3
+      backoff: { duration: 10s, factor: 2, maxDuration: 2m }
+  revisionHistoryLimit: 10

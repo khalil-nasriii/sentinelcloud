@@ -1,0 +1,121 @@
+# Argo CD (chart argo-cd 10.20.9, Argo CD v3.6.6), installed by OpenTofu stage 70 (M7).
+# Decisions: docs/adr/0007-gitops.md. Every container has explicit requests/limits (namespace quota + Kyverno),
+# runs non-root with a read-only root filesystem (PSA "restricted" in namespace gitops), and stays on the agents.
+
+
+global:
+  domain: argocd.localhost
+  revisionHistoryLimit: 3
+  affinity:
+    podAntiAffinity: none
+    nodeAffinity:
+      type: hard
+      matchExpressions:
+        - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+  logging:
+    format: json          # Loki/Alloy parse it like the HR API logs
+
+crds:
+  install: true
+  keep: true              # deleting the release must not delete every Application with it
+
+# Least privilege on the cluster: no ClusterRoles at all. Stage 70 gives the controller Roles in exactly
+# the namespaces it deploys to, and registers the in-cluster cluster with a namespace list (rbac.tf).
+createClusterRoles: false
+
+configs:
+  params:
+    server.insecure: true                 # TLS terminates at Traefik (lab CA); pod-to-pod is cluster-internal
+    application.namespaces: ""            # Applications live only in the gitops namespace
+  cm:
+    admin.enabled: true                   # break-glass account; password copied to ~/.sentinelcloud/argocd/admin.env
+    exec.enabled: false                   # no web terminal into pods
+    statusbadge.enabled: false
+    users.anonymous.enabled: false
+    application.resourceTrackingMethod: annotation   # do not rewrite the chart's app.kubernetes.io/instance labels
+    timeout.reconciliation: 60s
+    # SSO with Keycloak is prepared (client "argocd" exists in realm sentinel) but not enabled: see ADR 0007.
+  rbac:
+    policy.default: ""                    # no implicit read access
+    scopes: "[groups]"
+    # Ready for SSO: Keycloak groups -> Argo CD roles. Today only the break-glass admin can log in.
+    policy.csv: |
+      p, role:platform-admin, *, *, */*, allow
+      p, role:developer, applications, get, sentinel-apps/*, allow
+      p, role:developer, applications, sync, sentinel-apps/hr-api-dev, allow
+      p, role:developer, logs, get, sentinel-apps/hr-api-dev, allow
+      p, role:security-analyst, applications, get, */*, allow
+      p, role:security-analyst, projects, get, *, allow
+      g, sentinel:platform-admins, role:platform-admin
+      g, sentinel:developers, role:developer
+      g, sentinel:security-analysts, role:security-analyst
+  repositories:
+    sentinelcloud:
+      url: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+      name: sentinelcloud
+      type: git
+
+controller:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }
+
+repoServer:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }
+
+server:
+  replicas: 1
+  resources:
+    requests: { cpu: 25m, memory: 96Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hostname: argocd.localhost
+    annotations:
+      cert-manager.io/cluster-issuer: sentinel-ca
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      traefik.ingress.kubernetes.io/router.tls: "true"
+    tls: true
+
+redis:
+  enabled: true
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+  exporter:
+    enabled: false
+
+redisSecretInit:
+  enabled: true
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 64Mi }
+
+dex:
+  enabled: false            # no Dex: SSO, when enabled, goes straight to Keycloak (OIDC)
+
+notifications:
+  enabled: false            # alerting goes through Prometheus/Alertmanager (argocd_app_info metrics)
+
+applicationSet:
+  replicas: 0               # not used: three hand-written Applications
+  resources:                # still rendered as a Deployment, which Kyverno checks (autogen) even at 0 replicas
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+
+commitServer:
+  enabled: false

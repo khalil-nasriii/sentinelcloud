@@ -1,0 +1,19 @@
+# App of apps: Argo CD syncs gitops/apps from Git, which holds one Application per environment.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sentinel-root
+  namespace: gitops
+spec:
+  project: bootstrap
+  source:
+    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+    targetRevision: main
+    path: gitops/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gitops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

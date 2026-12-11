@@ -5,6 +5,9 @@ kind: Cluster
 metadata:
   name: {{ include "hr.db" . }}
   labels: {{- include "hr.labels" . | nindent 4 }}
+  annotations:
+    # M7: Argo CD never prunes or deletes the database, even if it vanishes from Git or the Application is deleted.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   instances: {{ .Values.database.instances }}
   imageName: {{ .Values.database.image }}

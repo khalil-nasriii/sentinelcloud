@@ -1,4 +1,6 @@
 env: development
+image:
+  tag: a0823ad962e1         # GitOps (M7): the release in this environment. Argo CD deploys what is here.
 replicas: 1
 auth:
   mode: oidc               # same Keycloak realm as production since M5 (the dev-jwt stub is unit-test only)

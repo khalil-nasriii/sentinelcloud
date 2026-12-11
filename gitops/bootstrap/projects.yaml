@@ -1,0 +1,59 @@
+# Argo CD projects = the security boundary of what Git may change.
+# Applied by a platform admin (`make gitops-bootstrap`), NOT synced from Git: a commit must not be able to
+# widen its own boundary. Repo URL: change it with `make gitops-repo URL=...` (docs/gitops.md).
+---
+# The built-in "default" project, locked: no source, no destination. Anything not explicitly placed in a
+# project below cannot deploy.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: gitops
+spec:
+  sourceRepos: []
+  destinations: []
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist: []
+---
+# The root Application may only manage Application objects in namespace gitops.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: bootstrap
+  namespace: gitops
+spec:
+  description: App-of-apps root. Creates the Applications listed in gitops/apps, nothing else.
+  sourceRepos:
+    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gitops
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: Application
+---
+# The HR application, development and production.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: sentinel-apps
+  namespace: gitops
+spec:
+  description: HR API in development and production.
+  sourceRepos:
+    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: development
+    - server: https://kubernetes.default.svc
+      namespace: production
+  clusterResourceWhitelist: []          # no cluster-scoped object, ever (the controller has no rights there anyway)
+  namespaceResourceBlacklist:           # owned by the platform baseline (OpenTofu stage 10), not by the app team
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: LimitRange }
+    - { group: rbac.authorization.k8s.io, kind: Role }
+    - { group: rbac.authorization.k8s.io, kind: RoleBinding }
+  orphanedResources:
+    warn: true                          # flag objects in the namespace that Git does not know about
+  syncWindows: []
