@@ -9,7 +9,7 @@ kind: ServiceAccount
 metadata:
   name: lab-target
   namespace: sec-lab
-automountServiceAccountToken: true   # mistake 1
+automountServiceAccountToken: false  # INC-2026-12-11-01: was true; the tool never calls the API
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -31,6 +31,7 @@ spec:
         app.kubernetes.io/part-of: sentinelcloud
     spec:
       serviceAccountName: lab-target
+      automountServiceAccountToken: false   # INC-2026-12-11-01 (also forces a new pod)
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
@@ -53,22 +54,4 @@ spec:
       volumes:
         - name: tmp
           emptyDir: { sizeLimit: 16Mi }
----
-# mistake 2: egress to the Kubernetes API (service IP and the k3d node network, as in stages 30/60/70).
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-api-egress
-  namespace: sec-lab
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: lab-target
-  policyTypes: [Egress]
-  egress:
-    - to:
-        - ipBlock: { cidr: 10.43.0.1/32 }
-        - ipBlock: { cidr: 172.18.0.0/16 }
-      ports:
-        - { port: 443, protocol: TCP }
-        - { port: 6443, protocol: TCP }
+# INC-2026-12-11-01: the NetworkPolicy allow-api-egress (mistake 2) was removed; Argo CD prunes it.
