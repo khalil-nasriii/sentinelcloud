@@ -57,3 +57,25 @@ spec:
   orphanedResources:
     warn: true                          # flag objects in the namespace that Git does not know about
   syncWindows: []
+---
+# M9: the attack-simulation target. Its own project so the lab can never deploy into the HR namespaces,
+# and the HR project can never deploy into the lab.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: sec-lab
+  namespace: gitops
+spec:
+  description: Isolated workload for the controlled Falco tests (tests/m9).
+  sourceRepos:
+    - git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: sec-lab
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:           # allow-list: exactly what the lab needs
+    - { group: "", kind: ServiceAccount }
+    - { group: apps, kind: Deployment }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+  orphanedResources:
+    warn: true

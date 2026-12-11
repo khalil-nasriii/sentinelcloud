@@ -1,0 +1,23 @@
+# M9: the isolated target of the controlled attack simulation (tests/m9/attack-sim.sh).
+# Plain manifests in gitops/lab/sec-lab. The incident record INC-2026-12-11-01 remediates it through Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sec-lab
+  namespace: gitops
+spec:
+  project: sec-lab
+  source:
+    repoURL: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+    targetRevision: main
+    path: gitops/lab/sec-lab
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sec-lab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+  revisionHistoryLimit: 10

@@ -1,0 +1,74 @@
+# M9 attack-simulation target: an "internal tool" that runs the HR API image but does nothing (it sleeps).
+# tests/m9/attack-sim.sh plays an attacker who got a shell in it. Hardened like every workload
+# (PSA restricted, read-only root, no capabilities), with two deliberate configuration mistakes that the
+# incident INC-2026-12-11-01 finds and fixes through Git (incident-response/incidents/):
+#   1. the ServiceAccount token is mounted although the tool never calls the Kubernetes API;
+#   2. a NetworkPolicy lets it reach the API server.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lab-target
+  namespace: sec-lab
+automountServiceAccountToken: true   # mistake 1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-target
+  namespace: sec-lab
+  labels:
+    app.kubernetes.io/name: lab-target
+    app.kubernetes.io/part-of: sentinelcloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lab-target
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lab-target
+        app.kubernetes.io/part-of: sentinelcloud
+    spec:
+      serviceAccountName: lab-target
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: sentinel-registry:5000/hr-api:06956de77e3d
+          command: ["python", "-c", "import signal; signal.pause()"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }
+---
+# mistake 2: egress to the Kubernetes API (service IP and the k3d node network, as in stages 30/60/70).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-egress
+  namespace: sec-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lab-target
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: { cidr: 10.43.0.1/32 }
+        - ipBlock: { cidr: 172.18.0.0/16 }
+      ports:
+        - { port: 443, protocol: TCP }
+        - { port: 6443, protocol: TCP }
