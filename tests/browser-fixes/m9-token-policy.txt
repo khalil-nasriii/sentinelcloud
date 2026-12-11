@@ -1,0 +1,12 @@
+== policy state
+   restrict-sa-token-automount actions=["Deny"] ready=true
+== admission (server-side dry run)
+PASS  production, SA hr-api, automount false -> admitted
+PASS  production, SA hr-api, field not set -> denied
+PASS  development, SA default, automount true -> denied
+PASS  sec-lab, SA lab-target, automount true (the INC mistake) -> denied
+PASS  development, SA hr-db (CNPG allow-list), not set -> admitted
+PASS  monitoring is out of scope, not set -> admitted
+== existing workloads still compliant (background scan)
+PASS  no violations in policy reports
+== result: 7 passed, 0 failed

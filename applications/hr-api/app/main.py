@@ -11,6 +11,7 @@ from sqlalchemy import text
 from .api import router
 from .config import get_settings
 from .db import get_engine, init_engine
+from .docs_ui import DOCS_CSP, is_docs_path, register_docs
 from .logging_setup import configure_logging
 
 log = logging.getLogger("hr.http")
@@ -41,10 +42,12 @@ def create_app() -> FastAPI:
         from .seed import seed
         seed()
 
-    app = FastAPI(title="SentinelCloud HR API", version="0.5.1",
-                  docs_url=None if settings.env == "production" else "/docs",
-                  redoc_url=None, openapi_url=None if settings.env == "production" else "/openapi.json")
+    docs_enabled = settings.env != "production"
+    # FastAPI's own /docs is off everywhere: it loads Swagger UI from a CDN. docs_ui serves a self-hosted copy.
+    app = FastAPI(title="SentinelCloud HR API", version="0.5.2", docs_url=None, redoc_url=None,
+                  openapi_url="/openapi.json" if docs_enabled else None)
     app.include_router(router)
+    register_docs(app, docs_enabled)
 
     @app.middleware("http")
     async def observe(request: Request, call_next):
@@ -64,6 +67,8 @@ def create_app() -> FastAPI:
         HTTP_LATENCY.labels(request.method, route).observe(elapsed)
         response.headers["x-request-id"] = rid
         response.headers.update(SECURITY_HEADERS)
+        if docs_enabled and is_docs_path(request.url.path):
+            response.headers["content-security-policy"] = DOCS_CSP
         if route not in ("/healthz", "/readyz", "/metrics"):
             principal = getattr(request.state, "principal", None)
             log.info("request", extra={"fields": {
