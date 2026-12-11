@@ -1,0 +1,29 @@
+### Lab addresses tested from Windows with curl.exe, TLS verified against the lab root CA (--cacert + --ssl-no-revoke, not -k: the chain and host name are checked; the lab CA publishes no revocation list), 2026-12-11T22:51:06Z
+CHECK                                    URL                                                            GOT                                                  RESULT
+HR prod /                                https://hr.localhost:8443/                                     302 https://hr.localhost:8443/healthz                PASS
+HR prod /healthz                         https://hr.localhost:8443/healthz                              200                                                  PASS
+HR prod /api/v1/employees (no login)     https://hr.localhost:8443/api/v1/employees                     401                                                  PASS
+HR prod /docs (hidden)                   https://hr.localhost:8443/docs                                 404                                                  PASS
+HR dev /                                 https://hr-dev.localhost:8443/                                 302 https://hr-dev.localhost:8443/docs               PASS
+HR dev /docs                             https://hr-dev.localhost:8443/docs                             200                                                  PASS
+Keycloak /                               https://localhost:8443/                                        302 https://localhost:8443/admin/                    PASS
+Keycloak /admin/                         https://localhost:8443/admin/                                  302 https://localhost:8443/admin/master/console/     PASS
+Keycloak admin console                   https://localhost:8443/admin/master/console/                   200                                                  PASS
+Keycloak account page                    https://localhost:8443/realms/sentinel/account/                200                                                  PASS
+Grafana /                                https://grafana.localhost:8443/                                302 https://grafana.localhost:8443/login             PASS
+Grafana login page                       https://grafana.localhost:8443/login                           200                                                  PASS
+Grafana /api/health                      https://grafana.localhost:8443/api/health                      200                                                  PASS
+Argo CD                                  https://argocd.localhost:8443/                                 200                                                  PASS
+### Negative: same request without the lab CA (system trust only): exit code 60 (60 = certificate not trusted, as expected while Windows does not trust the lab CA)
+### result: 14 passed, 0 failed
+### scripts/demo.sh 1 (role check through Keycloak tokens), 2026-12-11T22:51:13Z
+
+Scenario 1: production HR API, admin-only audit log (GET /api/v1/admin/audit-log)
+alice.employee roles: ["employee"]
+hr.admin roles:       ["employee","hr-admin"]  (logged in with password + TOTP)
+alice.employee -> HTTP 403
+hr.admin -> HTTP 200
+no token      -> HTTP 401
+
+The refusal is in the application audit log (Loki, last 2 minutes):
+{"ts":"2026-12-11T22:51:13.422+00:00","actor":"alice.employee","roles":["employee"],"action":"audit.read","resource":"/api/v1/admin/audit-log","outcome":"denied","status":403,"reason":"requires one of ['hr-admin']"}
