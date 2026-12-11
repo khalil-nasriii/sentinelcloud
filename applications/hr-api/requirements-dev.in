@@ -1,0 +1,6 @@
+# Test and lint tools (INPUT file; requirements-dev.txt is the hash-locked output of `make lock`).
+# Constrained to the runtime lock, so tests run against exactly the versions that ship in the image.
+-c requirements.txt
+pytest==9.2.0
+httpx==0.29.0
+ruff==0.17.6

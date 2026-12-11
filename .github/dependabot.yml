@@ -1,0 +1,17 @@
+# Dependabot keeps the pins fresh: it opens a PR for each update, and the PR must pass the full CI gate.
+# SHA-pinned actions are updated SHA-for-SHA (the "# vX.Y.Z" comment is kept in sync).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: pip          # requirements.in -> hash-locked requirements.txt (pip-compile)
+    directory: /applications/hr-api
+    schedule: { interval: weekly }
+
+  - package-ecosystem: docker       # the digest-pinned Python base image
+    directory: /applications/hr-api
+    schedule: { interval: weekly }

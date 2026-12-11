@@ -1,0 +1,14 @@
+# Accepted vulnerability risks for the Trivy gate (scripts/trivy-gate.sh).
+# Empty on purpose: the gate only blocks on HIGH/CRITICAL findings that HAVE a fix, and the HR image has none.
+#
+# Rules for adding an entry (reviewed in the pull request like any other code change):
+#   - one CVE per entry, scoped to the package (purls) where possible
+#   - a statement explaining why it is not exploitable here, or why the fix cannot ship yet
+#   - an expiry date no more than 30 days out; after it, the gate blocks again
+# Example:
+#   vulnerabilities:
+#     - id: CVE-2026-00000
+#       purls: ["pkg:pypi/example@1.2.3"]
+#       statement: "Vulnerable function is never called; upgrade blocked by X (issue #12)"
+#       expired_at: 2027-01-10
+vulnerabilities: []

@@ -7,8 +7,11 @@ ARG PYTHON_IMAGE=python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930
 FROM ${PYTHON_IMAGE} AS builder
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /venv
+# requirements.txt is a lock file: every package, transitive ones included, is pinned with its sha256
+# (generated from requirements.in by `make lock`). --require-hashes refuses any download whose hash differs,
+# and --no-deps refuses anything the lock does not list.
 COPY requirements.txt /tmp/requirements.txt
-RUN /venv/bin/pip install -r /tmp/requirements.txt
+RUN /venv/bin/pip install --require-hashes --no-deps -r /tmp/requirements.txt
 
 # Same dependencies minus the installer: pip/setuptools are not needed at runtime (Trivy flagged setuptools).
 FROM builder AS venv-clean
@@ -16,7 +19,7 @@ RUN /venv/bin/pip uninstall -y pip setuptools
 
 FROM builder AS test
 COPY requirements-dev.txt /tmp/requirements-dev.txt
-RUN /venv/bin/pip install -r /tmp/requirements-dev.txt
+RUN /venv/bin/pip install --require-hashes --no-deps -r /tmp/requirements-dev.txt
 WORKDIR /src
 COPY . .
 RUN /venv/bin/ruff check app tools tests && /venv/bin/pytest -p no:cacheprovider

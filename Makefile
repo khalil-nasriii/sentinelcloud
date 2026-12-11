@@ -84,8 +84,8 @@ build: test ## Build the runtime image, tagged with the git SHA (refuses uncommi
 push: build ## Push the image to the k3d local registry
 	docker push $(IMAGE):$(TAG)
 
-scan: ## Trivy scan of the image (report only; the CI gate arrives in M6)
-	trivy image --scanners vuln,secret,misconfig $(IMAGE):$(TAG)
+scan: ## Trivy security gate on the image (same script as CI; fails on fixable HIGH/CRITICAL)
+	scripts/trivy-gate.sh $(IMAGE):$(TAG)
 
 dev-issuer: ## DEV ONLY: create the dev JWT key pair outside the repo (~/.sentinelcloud/dev-issuer)
 	@mkdir -p $(DEV_ISSUER) && chmod 700 $(DEV_ISSUER)
@@ -191,3 +191,40 @@ vault-config: ## Apply Vault configuration as code (stage 50); first run also re
 test-m5: ## Live M5 tests: MFA, role matrix with real tokens, Vault credentials and rotation
 	tests/m5/iam.sh
 	tests/m5/vault.sh
+
+# ---------------------------------------------------------------- CI/CD and supply chain (M6)
+PY_IMAGE     := python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+PIP_TOOLS    := 7.7.0
+LOCAL_BIN    := $(HOME)/.local/bin
+
+.PHONY: lock ci-tools lint-ci secrets-scan gate-demo ci
+
+lock: ## Re-generate the hash-locked requirements*.txt from requirements*.in (pip-compile in the pinned Python image)
+	docker run --rm --user $$(id -u):$$(id -g) -e HOME=/tmp -v $(CURDIR)/$(APP_DIR):/w -w /w $(PY_IMAGE) bash -c '\
+	  python -m venv /tmp/v && /tmp/v/bin/pip -q install pip-tools==$(PIP_TOOLS) && \
+	  for f in requirements requirements-dev; do \
+	    /tmp/v/bin/pip-compile -q --generate-hashes --allow-unsafe --strip-extras --no-emit-index-url -o $$f.txt $$f.in; done'
+
+ci-tools: ## Install the CI-only linters (actionlint, hadolint) into ~/.local/bin, sha256-verified, no sudo
+	scripts/ci-tools.sh $(LOCAL_BIN) actionlint hadolint
+
+lint-ci: ## The CI "lint" job, locally: actionlint, hadolint, tofu fmt/validate, helm lint, kyverno test
+	actionlint
+	hadolint $(APP_DIR)/Dockerfile infrastructure/platform/keycloak/Dockerfile
+	$(MAKE) --no-print-directory fmt validate
+	for env in dev prod; do helm lint $(CHART) -f $(CHART)/values-$$env.yaml --set image.tag=ci-lint; done
+	$(MAKE) --no-print-directory test-policies
+
+secrets-scan: ## gitleaks over the WHOLE git history (the CI "secrets" job)
+	gitleaks git --redact --no-banner --exit-code 1 --log-opts="--all" .
+
+gate-demo: ## Negative test: the deliberately vulnerable image MUST fail the Trivy gate
+	docker build -q -t sentinel-gate-demo:vulnerable security/trivy/demo-vulnerable
+	@if scripts/trivy-gate.sh sentinel-gate-demo:vulnerable; then echo "PROBLEM: the gate let a vulnerable image through"; exit 1; \
+	 else echo "OK: the gate blocked the vulnerable image"; fi
+
+ci: ## Run the whole CI pipeline locally (everything except publish and signing, which need GitHub)
+	$(MAKE) --no-print-directory secrets-scan lint-ci test
+	docker build -q --target runtime -t hr-api:ci-local $(APP_DIR)
+	scripts/trivy-gate.sh hr-api:ci-local out/ci-local
+	$(MAKE) --no-print-directory gate-demo

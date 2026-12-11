@@ -104,6 +104,20 @@ tools:
     format: archive
     path_in_archive: gitleaks
 
+  # M6: linters for the CI pipeline itself. CI installs these same pinned files with scripts/ci-tools.sh.
+  - name: actionlint                 # GitHub Actions workflow linter (incl. shellcheck of run: blocks when present)
+    version: v1.7.12
+    url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+    sha256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    format: archive
+    path_in_archive: actionlint
+
+  - name: hadolint                   # Dockerfile linter
+    version: v2.16.1
+    url: https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-x86_64
+    sha256: a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244
+    format: binary
+
 # Python CLIs, installed with pipx so each one gets its own isolated virtualenv (pinned).
 pipx_tools:
   - name: pre-commit

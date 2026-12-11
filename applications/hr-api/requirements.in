@@ -1,0 +1,14 @@
+# Runtime dependencies: the direct pins (looked up 2026-12-10).
+# This is the INPUT file. requirements.txt is generated from it with every transitive dependency pinned and
+# sha256-hashed (`make lock`), and the image installs it with pip --require-hashes.
+fastapi==0.166.0
+uvicorn==0.56.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+alembic==1.20.1
+pyjwt[crypto]==2.15.1
+cryptography==51.0.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
+prometheus-client==0.26.0
+faker==40.69.0

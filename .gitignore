@@ -22,6 +22,9 @@ crash.log
 # Ansible
 *.retry
 
+# CI outputs (Trivy reports, SBOMs) from `make ci`; CI keeps its own as run artifacts
+out/
+
 # Python / app
 __pycache__/
 *.pyc
