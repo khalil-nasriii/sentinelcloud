@@ -7,3 +7,5 @@ tests/m5-rebuild/m5-iam.txt:generic-api-key:62
 e7cf6441d97cd85fa4f4bcbeec2abd18c587ae95:tests/m5-rebuild/m5-iam.txt:generic-api-key:62
 # M8: the same public JWKS key ID (kid) in the M5 regression output re-run with M8 in place.
 tests/m8/regression-m5-iam.txt:generic-api-key:61
+# Same dummy token as file:rule:line, so the entry survives an author-email rewrite (new commit SHAs).
+tests/m3/e2e.sh:curl-auth-header:27
