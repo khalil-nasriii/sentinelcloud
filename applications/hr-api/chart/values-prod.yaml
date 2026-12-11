@@ -1,9 +1,9 @@
 env: production
 image:
-  tag: a0823ad962e1         # GitOps (M7): the release in this environment. Argo CD deploys what is here.
+  tag: 06956de77e3d # GitOps (M7): the release in this environment. Argo CD deploys what is here.
 replicas: 2
 auth:
-  mode: oidc               # Keycloak realm "sentinel"
+  mode: oidc # Keycloak realm "sentinel"
 seedOnInstall: false
 ingress:
   host: hr.localhost
@@ -13,8 +13,8 @@ database:
   storage:
     size: 4Gi
   resources:
-    requests: { cpu: 100m, memory: 384Mi }
-    limits: { cpu: "1", memory: 768Mi }
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {cpu: "1", memory: 768Mi}
   parameters:
     shared_buffers: 96MB
     max_connections: "50"
