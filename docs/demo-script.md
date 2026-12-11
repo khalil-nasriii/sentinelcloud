@@ -36,9 +36,10 @@ images from unapproved registries and mutable tags at admission.
 scripts/demo.sh 2
 ```
 *Expect:* `GATE FAILED: sentinel-gate-demo:vulnerable (exit 1)` (fixable HIGH findings in jinja2/urllib3/setuptools),
-then three dry-run pods that differ only by image: our registry with a commit tag **ADMITTED**,
-`docker.io/library/python` **REFUSED** by `restrict-image-registries`, `:latest` **REFUSED** by `disallow-latest-tag`.
-*Limitation to state:* signature verification at admission (cosign) is a stub until images are signed on GitHub.
+then four dry-run pods that differ only by image: the CI-signed GHCR image by digest **ADMITTED**; the same code
+built locally **REFUSED** by `verify-image-signatures-production` (no signature, no digest);
+`docker.io/library/python` **REFUSED** by `restrict-image-registries`; `:latest` **REFUSED** by `disallow-latest-tag`.
+Wrong-signer refusal: `tests/github/image-signatures.sh` (a copy of the policy that trusts another branch).
 
 ## 3. Controlled suspicious activity triggers an alert
 *Say:* Falco watches syscalls with eBPF on every node. The target is an isolated pod (`sec-lab`, restricted

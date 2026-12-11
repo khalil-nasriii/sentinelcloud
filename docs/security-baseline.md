@@ -46,7 +46,7 @@ The webhook order is: built-in PSA first, then Kyverno, so in production a pod m
 | `require-labels` | production, development | Unowned workloads: NetworkPolicies, dashboards and incident response depend on `app.kubernetes.io/name` and `part-of` |
 | `restrict-sa-token-automount` (M9, after INC-2026-12-11-01) | production, development, sec-lab | A stolen Kubernetes API token: the pod must set `automountServiceAccountToken: false`, except ServiceAccount `hr-db` (CloudNativePG calls the API). A projected token for another audience (Vault Agent) is allowed |
 | `generate-default-deny` | new namespaces | See the network section |
-| `stubs/verify-image-signatures.yaml` | not applied | Image signing starts with CI in M6/M7 |
+| `verify-image-signatures` (ImageValidatingPolicy, 2026-12-11) | production (Deny, fail closed), development (Audit) | A tampered or foreign HR API image, or one built outside CI: it must carry the cosign keyless signature of this repository's `ci.yml` on `main` (Fulcio certificate, Rekor log) and be pinned by digest. Locally built `hr-api` images are matched too, so they cannot bypass it. Rollout: Audit (reports flagged the then-running local images), signed image rolled out, Enforce ([evidence](../tests/github/image-signatures-rollout.txt)) |
 
 **Rollout path used:** Audit (the background scan found 0 violations in existing workloads), then a check that
 Audit really reports (a bad pod was admitted and reported), then Enforce.

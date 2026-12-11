@@ -1,7 +1,8 @@
 # GitHub checklist
 
 State on 2026-12-11, evening: the repository is public at **https://github.com/khalil-nasriii/sentinelcloud**,
-CI has run green on GitHub, and Argo CD deploys from it. Steps 1, 2, 4, 5 and 6 are done; 3, 7 and 8 are open.
+CI has run green on GitHub, Argo CD deploys from it, and Kyverno admits only CI-signed HR images in production.
+Steps 1-7 are done; 8 (video, screenshots) is open.
 
 ## Before the push (verified locally)
 - [x] gitleaks over the full history and the files at HEAD: no leaks (`make secrets-scan`, after every commit).
@@ -32,8 +33,9 @@ the docs (e.g. the incident fix `41dbe60`) are valid on GitHub.
    (`enforce_admins: false`), so the owner cannot lock themselves out; the cost is that an admin push
    (including `make gitops-push` / `make release`, which push to `main` directly) skips the checks. For a team,
    turn on "Do not allow bypassing" and release through pull requests.
-   [ ] Still for the owner: Actions -> General -> Workflow permissions: read (the workflow requests
-   `packages: write` and `id-token: write` itself). Dependabot already runs.
+   [x] Actions -> General -> Workflow permissions: read (set by the owner, read back in
+   [tests/github/workflow-permissions.txt](../tests/github/workflow-permissions.txt); the workflow requests
+   `packages: write` and `id-token: write` itself, and CI stayed green). Dependabot already runs.
 4. [x] First CI run: the run for the first push was cancelled by the next push (`concurrency: cancel-in-progress`,
    by design); the run for `c01a76f` passed all five jobs, including GHCR push, cosign keyless signing and the
    SBOM attestation: https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48867816289
@@ -43,8 +45,9 @@ the docs (e.g. the incident fix `41dbe60`) are valid on GitHub.
    itself when the source is GitHub; `make gitops-push` pushes to GitHub and keeps the in-cluster mirror in step
    as a fallback. `make test-m7`: 43/43 ([tests/github](../tests/github)). The full rebuild then installed Argo CD
    straight from GitHub ([tests/rebuild-final](../tests/rebuild-final/README.md)).
-7. [ ] Activate image-signature admission: run the GHCR images in the cluster (values `image.repository`), then
-   turn `kubernetes/policies/stubs/verify-image-signatures.yaml` into a real policy for
-   `ghcr.io/khalil-nasriii/hr-api` and test that an unsigned image is refused.
+7. [x] Image-signature admission (2026-12-11, PR #3): the HR API runs
+   `ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e@sha256:0f4df38a…` (CI-signed); `verify-image-signatures-production`
+   (Kyverno, cosign keyless) went Audit -> Enforce; signed admitted, tag-only / unsigned / wrong signer refused
+   ([tests/github/image-signatures.txt](../tests/github/image-signatures.txt)). Details: [CI/CD](cicd.md).
 8. [ ] Record a demo video following [docs/demo-script.md](demo-script.md) and add screenshots
    ([screenshots/README.md](../screenshots/README.md)).

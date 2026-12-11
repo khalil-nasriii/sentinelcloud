@@ -1,0 +1,27 @@
+== policy state
+   POLICY                                ACTIONS   FAILURE   READY
+   verify-image-signatures-development   [Audit]   Ignore    true
+   verify-image-signatures-production    [Deny]    Fail      true
+   signed image under test: ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e@sha256:0f4df38a680b948f28227e834a58faf15e34feab790a58ef60db7d8b143d4777
+== production (Deny)
+PASS  signed by our CI, pinned by digest -> admitted [177 ms] (admitted)
+PASS  same signed image by tag only (no digest) -> denied [180 ms] (denied)
+      reason: Policy verify-image-signatures-production failed: image ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e does not have a digest 
+PASS  same code built locally, unsigned (by tag) -> denied [174 ms] (denied)
+      reason: Policy verify-image-signatures-production failed: image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest 
+PASS  same code built locally, unsigned, by digest -> denied [1324 ms] (denied)
+      reason: Policy verify-image-signatures-production failed: HR API image is not signed by github.com/khalil-nasriii/sentinelcloud CI on main (cosign keyless), or is not pinned by digest. Release with `make release` (it uses the signed GHCR image).; verification details: image "sentinel-registry:5000/hr-api:06956de77e3d@sha256:903435eddb211d033678d2658b1128663f33fafa77d92492638cea6bfeea8f5f", attestor "ci": failed to verify cosign signatures: no signatures found 
+PASS  Deployment with the unsigned image (autogen) -> denied [160 ms] (denied)
+      reason: Policy verify-image-signatures-production failed: image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest 
+PASS  Deployment with the signed image -> admitted [160 ms] (admitted)
+== development (Audit only: admitted, reported)
+PASS  unsigned local image in development -> admitted [438 ms] (admitted)
+== wrong signer: a copy of the production policy that trusts another identity (temporary namespace sig-test)
+   trusted identity in the copy: https://github.com/khalil-nasriii/sentinelcloud/.github/workflows/ci.yml@refs/heads/release
+PASS  our signed image, but signer is not the trusted identity -> denied [4674 ms] (denied)
+      reason: Policy sig-test-wrong-signer failed: HR API image is not signed by github.com/khalil-nasriii/sentinelcloud CI on main (cosign keyless), or is not pinned by digest. Release with `make release` (it uses the signed GHCR image).; verification details: image "ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e@sha256:0f4df38a680b948f28227e834a58faf15e34feab790a58ef60db7d8b143d4777", attestor "ci": failed to verify cosign signatures: no matching attestations: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/khalil-nasriii/sentinelcloud/.github/workflows/ci.yml@refs/heads/release", got "https://github.com/khalil-nasriii/sentinelcloud/.github/workflows/ci.yml@refs/heads/main" failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/khalil-nasriii/sentinel
+== what runs
+PASS  production hr-api pods run only the signed digest (ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e@sha256:0f4df38a680b948f28227e834a58faf15e34feab790a58ef60db7d8b143d4777)
+PASS  development hr-api pods run only the signed digest (ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e@sha256:0f4df38a680b948f28227e834a58faf15e34feab790a58ef60db7d8b143d4777)
+PASS  policy reports: no failing signature results (7 passing) (0)
+== result: 11 passed, 0 failed

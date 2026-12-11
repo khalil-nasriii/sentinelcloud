@@ -1,0 +1,8 @@
+== promtool check rules
+Checking monitoring/prometheus/rules/sentinel.yaml
+  SUCCESS: 6 rules found
+
+== promtool test rules
+Processing test file: tests/m8/rules-test.yaml
+  SUCCESS
+

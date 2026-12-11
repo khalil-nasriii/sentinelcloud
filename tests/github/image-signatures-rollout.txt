@@ -1,0 +1,86 @@
+### Rollout of verify-image-signatures (2026-12-11T21:57:50Z). Step 1: Audit, while production still runs the local unsigned image
+generatingpolicy.policies.kyverno.io/generate-default-deny unchanged
+imagevalidatingpolicy.policies.kyverno.io/verify-image-signatures-development created
+imagevalidatingpolicy.policies.kyverno.io/verify-image-signatures-production created
+validatingpolicy.policies.kyverno.io/disallow-latest-tag configured
+validatingpolicy.policies.kyverno.io/disallow-privileged-and-host configured
+validatingpolicy.policies.kyverno.io/require-labels configured
+validatingpolicy.policies.kyverno.io/require-pod-hardening configured
+validatingpolicy.policies.kyverno.io/require-requests-limits configured
+validatingpolicy.policies.kyverno.io/restrict-image-registries configured
+validatingpolicy.policies.kyverno.io/restrict-sa-token-automount configured
+validatingpolicy.policies.kyverno.io/restrict-secret-references configured
+POLICY                                ACTIONS   READY
+disallow-latest-tag                   [Audit]   true
+disallow-privileged-and-host          [Audit]   true
+require-labels                        [Audit]   true
+require-pod-hardening                 [Audit]   true
+require-requests-limits               [Audit]   true
+restrict-image-registries             [Audit]   true
+restrict-sa-token-automount           [Audit]   true
+restrict-secret-references            [Audit]   true
+verify-image-signatures-development   [Audit]   true
+verify-image-signatures-production    [Audit]   true
+### policies applied; wait 90 s for the background scan
+      2 verify-image-signatures-development fail / image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest
+      1 verify-image-signatures-development pass / success
+      3 verify-image-signatures-production fail / image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest
+      1 verify-image-signatures-production pass / success
+verify-image-signatures-development fail Deployment development/hr-api image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest
+verify-image-signatures-development fail Pod development/hr-api-59779c6866-v9n25 image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest
+verify-image-signatures-development pass Pod development/hr-db-1 success
+verify-image-signatures-production fail Deployment production/hr-api image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest
+verify-image-signatures-production fail Pod production/hr-api-6f67464777-9l9gt image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest
+verify-image-signatures-production fail Pod production/hr-api-6f67464777-w7h64 image sentinel-registry:5000/hr-api:06956de77e3d does not have a digest
+verify-image-signatures-production pass Pod production/hr-db-1 success
+### The existing policies go straight back to Deny; only the new production signature policy stays in Audit until the signed image runs
+  | ACTION=Deny yq '(select((.kind == "ValidatingPolicy" or .kind == "ImageValidatingPolicy") and .metadata.annotations."sentinelcloud.io/always-audit" != "true") | .spec.validationActions) = [strenv(ACTION)]' \
+POLICY                                ACTIONS   READY
+disallow-latest-tag                   [Deny]    true
+disallow-privileged-and-host          [Deny]    true
+require-labels                        [Deny]    true
+require-pod-hardening                 [Deny]    true
+require-requests-limits               [Deny]    true
+restrict-image-registries             [Deny]    true
+restrict-sa-token-automount           [Deny]    true
+restrict-secret-references            [Deny]    true
+verify-image-signatures-development   [Audit]   true
+verify-image-signatures-production    [Deny]    true
+imagevalidatingpolicy.policies.kyverno.io/verify-image-signatures-production patched
+POLICY                                ACTIONS
+disallow-latest-tag                   [Deny]
+disallow-privileged-and-host          [Deny]
+require-labels                        [Deny]
+require-pod-hardening                 [Deny]
+require-requests-limits               [Deny]
+restrict-image-registries             [Deny]
+restrict-sa-token-automount           [Deny]
+restrict-secret-references            [Deny]
+verify-image-signatures-development   [Audit]
+verify-image-signatures-production    [Audit]
+### Step 2: PR #3 merged (2026-12-11T22:03:18Z); Argo CD rolls out the signed image (policy still Audit)
+  +164s Argo CD synced hr-api-prod to ea1b15c
+  +191s rollout complete: production runs ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e@sha256:0f4df38a680b948f28227e834a58faf15e34feab790a58ef60db7d8b143d4777 (2/2 ready), app Synced/Healthy
+  +0s Argo CD synced hr-api-dev to ea1b15c
+  +0s rollout complete: development runs ghcr.io/khalil-nasriii/hr-api:53c70c4f5d5e@sha256:0f4df38a680b948f28227e834a58faf15e34feab790a58ef60db7d8b143d4777 (1/1 ready), app Synced/Healthy
+### Step 3: background scan in Audit after the rollout (wait 120 s)
+verify-image-signatures-development pass Deployment development/hr-api success
+verify-image-signatures-development pass Pod development/hr-api-79d9664976-68r5m success
+verify-image-signatures-development pass Pod development/hr-db-1 success
+verify-image-signatures-production pass Deployment production/hr-api success
+verify-image-signatures-production pass Pod production/hr-api-688cf6f7d-4pqjw success
+verify-image-signatures-production pass Pod production/hr-api-688cf6f7d-ht2fw success
+verify-image-signatures-production pass Pod production/hr-db-1 success
+### Step 4: Enforce (make policies): production Deny, development stays Audit (2026-12-11T22:08:46Z)
+  | ACTION=Deny yq '(select((.kind == "ValidatingPolicy" or .kind == "ImageValidatingPolicy") and .metadata.annotations."sentinelcloud.io/always-audit" != "true") | .spec.validationActions) = [strenv(ACTION)]' \
+POLICY                                ACTIONS   READY
+disallow-latest-tag                   [Deny]    true
+disallow-privileged-and-host          [Deny]    true
+require-labels                        [Deny]    true
+require-pod-hardening                 [Deny]    true
+require-requests-limits               [Deny]    true
+restrict-image-registries             [Deny]    true
+restrict-sa-token-automount           [Deny]    true
+restrict-secret-references            [Deny]    true
+verify-image-signatures-development   [Audit]   true
+verify-image-signatures-production    [Deny]    true

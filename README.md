@@ -9,9 +9,10 @@ with incident-response playbooks and a fully worked incident.
 > https://github.com/khalil-nasriii/sentinelcloud. GitHub Actions builds, scans, signs (cosign keyless) and
 > publishes `ghcr.io/khalil-nasriii/hr-api`; Argo CD deploys from this GitHub repository. The whole lab was
 > destroyed and rebuilt from code in 14 minutes, then every suite re-run ([`tests/rebuild-final`](tests/rebuild-final/README.md)).
-> Not done yet: image-signature checks at admission (the cluster still runs locally built images); the
-> demonstration video and screenshots. Everything claimed below has raw evidence in [`tests/`](tests/); failures
-> are kept there too.
+> The HR API runs that CI-signed image, pinned by digest; Kyverno refuses unsigned or wrongly signed HR images
+> in production ([`tests/github`](tests/github/image-signatures.txt)). `main` is branch-protected.
+> Not done yet: the demonstration video and screenshots. Everything claimed below has raw evidence in
+> [`tests/`](tests/); failures are kept there too.
 
 ## Executive summary
 | Question | Answer |
@@ -119,7 +120,8 @@ Layers, each tested by trying to break it:
 4. **Workloads**: PSA restricted, Kyverno (no privileged/host access, hardening, limits, registries, no `:latest`),
    non-root, read-only root filesystem ([baseline](docs/security-baseline.md), `tests/m4`).
 5. **Network**: default-deny in every namespace, explicit allow-lists, tested for lateral movement and egress.
-6. **Supply chain**: hash-locked dependencies, Trivy gate, SBOM, digest-pinned bases ([CI/CD](docs/cicd.md), `tests/m6`).
+6. **Supply chain**: hash-locked dependencies, Trivy gate, SBOM, digest-pinned bases, cosign keyless signing in CI
+   and signature verification at admission ([CI/CD](docs/cicd.md), `tests/m6`, `tests/github`).
 7. **Delivery**: only Argo CD changes workloads, limited by AppProjects and RBAC; drift reverted (`tests/m7`).
 8. **Detection and response**: Prometheus alerts, Loki logs, Falco runtime events, API audit log, playbooks and
    a worked incident ([incident response](incident-response/README.md), `tests/m8`, `tests/m9`).
@@ -128,8 +130,8 @@ Layers, each tested by trying to break it:
 `make ci` (and `.github/workflows/ci.yml`, SHA-pinned actions): gitleaks over the whole history -> actionlint,
 hadolint, tofu fmt/validate, helm lint, Kyverno tests -> unit tests -> build -> Trivy gate + SBOM -> negative gate
 test -> (GitHub only) push to GHCR, cosign keyless signing, SBOM attestation.
-Release: `make release ENV=prod TAG=<sha>` = gate again, commit the tag, push to Argo CD's source, wait for the
-rollout. Rollback: `git revert <release commit>` and push. Details: [CI/CD](docs/cicd.md), [GitOps](docs/gitops.md).
+Release: `make release ENV=prod TAG=<sha>` = find the GHCR image CI published for that commit, check its signature
+with cosign, commit repository + tag + digest, push, wait for the rollout (Kyverno checks the signature again). Rollback: `git revert <release commit>` and push. Details: [CI/CD](docs/cicd.md), [GitOps](docs/gitops.md).
 
 ## Monitoring and alerts
 Prometheus scrapes the HR API, Kubernetes, Argo CD and Falco; Alertmanager routes `category: security` alerts to
@@ -157,6 +159,7 @@ pods that would get a Kubernetes API token, and break-glass use raises `BreakGla
 | CI pipeline (local) | `make ci` | pass; vulnerable image blocked | [tests/m6](tests/m6) |
 | CI pipeline (GitHub) | push to `main` | all 5 jobs green ([run](https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48867816289)); signature + SBOM verified with cosign | [tests/github](tests/github) |
 | GitOps | `make test-m7` | 43/43 with the GitHub source (40/40 with the mirror) | [tests/m7](tests/m7), [GitHub source](tests/github/test-m7-github-source.txt) |
+| Image signatures at admission | `tests/github/image-signatures.sh` | 11/11: signed admitted; tag-only, unsigned, wrong signer refused; Audit -> Enforce rollout | [tests/github](tests/github/image-signatures.txt), [rollout](tests/github/image-signatures-rollout.txt), [regression](tests/github/regression-signatures/suites.txt) |
 | Full rebuild from scratch | `make destroy`, `make lab`, every suite | see the rebuild README | [tests/rebuild-final](tests/rebuild-final/README.md) |
 | Observability | `make test-m8` | 23/23 | [tests/m8](tests/m8), [M9 regression](tests/m9/regression-m8.txt) |
 | Runtime security | `make test-m9` | 36/36 (first run 31/35, kept) | [tests/m9](tests/m9/README.md) |
@@ -164,9 +167,11 @@ pods that would get a Kubernetes API token, and break-glass use raises `BreakGla
 | Demo scenarios 1-4 | `scripts/demo.sh 1..4` | as expected | [tests/m10](tests/m10) |
 
 ## Known limitations
-- **Image signatures are not checked at admission**: CI signs every GHCR image, but the cluster still runs the
-  locally built images from the lab registry, so the Kyverno signature policy stays a stub (a registry allow-list
-  and tag rules are enforced instead). Next step in [the checklist](docs/github-checklist.md).- **Single machine, single kernel**: no high availability; three k3d nodes share one kernel (Falco de-duplicates,
+- **Signature checks need the internet**: Kyverno fetches signatures from GHCR and the Sigstore trust root and
+  Rekor log; offline, new production HR pods are refused (fail closed; running pods continue). Only HR API images
+  are signature-checked; CloudNativePG and Vault images are digest-pinned and registry-restricted, not verified.
+  Development checks in Audit only, so local builds still run there.
+- **Single machine, single kernel**: no high availability; three k3d nodes share one kernel (Falco de-duplicates,
   ADR 0008). A Windows or WSL failure stops everything.
 - **Kubernetes Secrets are not encrypted at rest** (k3s default); the sensitive ones (DB credentials) come from Vault.
 - **Vault is unsealed by hand** from key shares on the same PC (`make vault-unseal`); no auto-unseal.
@@ -188,7 +193,7 @@ pods that would get a Kubernetes API token, and break-glass use raises `BreakGla
 | `infrastructure/ansible/` | workstation toolchain (pinned, sha256-verified) |
 | `infrastructure/k3d/` | cluster shape (`sentinel.yaml`), API-server audit policy and OIDC authentication template |
 | `infrastructure/opentofu/00-cluster` ... `80-runtime-security` | one stage per layer: cluster, baseline, platform, identity, realm, Vault, observability, GitOps, runtime security |
-| `kubernetes/policies/` | Kyverno policies (CEL), offline tests, the single exception, stubs |
+| `kubernetes/policies/` | Kyverno policies (CEL), offline tests, the single exception |
 | `applications/hr-api/` | FastAPI HR service, Dockerfile, hash-locked requirements, migrations, Helm chart |
 | `gitops/` | Argo CD values, AppProjects + root app, Applications, sec-lab target, mirror image |
 | `monitoring/` | alert rules, dashboards (JSON), Loki/Alloy configuration |
