@@ -1,9 +1,10 @@
 # M9 attack-simulation target: an "internal tool" that runs the HR API image but does nothing (it sleeps).
 # tests/m9/attack-sim.sh plays an attacker who got a shell in it. Hardened like every workload
 # (PSA restricted, read-only root, no capabilities), with two deliberate configuration mistakes that the
-# incident INC-2026-12-11-01 finds and fixes through Git (incident-response/incidents/):
-#   1. the ServiceAccount token is mounted although the tool never calls the Kubernetes API;
-#   2. a NetworkPolicy lets it reach the API server.
+# incident INC-2026-12-11-01 found and fixed through Git (incident-response/incidents/):
+#   1. the ServiceAccount token was mounted although the tool never calls the Kubernetes API;
+#   2. a NetworkPolicy let it reach the API server.
+# (To replay the exercise, revert the fix commit 41dbe60.)
 apiVersion: v1
 kind: ServiceAccount
 metadata:
