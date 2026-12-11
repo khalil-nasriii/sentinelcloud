@@ -24,7 +24,7 @@ fmt: ## Check OpenTofu formatting
 	$(TOFU) fmt -check -recursive infrastructure/opentofu
 
 validate: ## tofu validate both stages
-	@for s in $(STAGE00) $(STAGE10) $(STAGE20) $(STAGE30) infrastructure/opentofu/40-realm infrastructure/opentofu/50-vault; do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
+	@for s in $(STAGE00) $(STAGE10) $(STAGE20) $(STAGE30) infrastructure/opentofu/40-realm infrastructure/opentofu/50-vault infrastructure/opentofu/60-observability; do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
 
 up: ## Create the cluster, namespace baseline and platform operators (idempotent)
 	@mkdir -p $(TOFU_STATE)
@@ -44,8 +44,9 @@ plan: ## Show pending changes for both stages
 down: ## Stop the cluster; keeps all data and volumes
 	k3d cluster stop $(CLUSTER)
 
-start: ## Start a stopped cluster
-	k3d cluster start $(CLUSTER) --wait
+start: ## Start a stopped cluster (refreshes Docker Desktop bind mounts first: needed after a WSL/Windows restart)
+	scripts/k3d-refresh-binds.sh $(CLUSTER)
+	k3d cluster start $(CLUSTER) --wait --timeout 6m
 
 destroy: ## Delete the cluster and ALL its data (asks for confirmation)
 	@read -r -p "This deletes cluster '$(CLUSTER)' and all its volumes. Type the cluster name to confirm: " ans; \
@@ -214,6 +215,7 @@ lint-ci: ## The CI "lint" job, locally: actionlint, hadolint, tofu fmt/validate,
 	$(MAKE) --no-print-directory fmt validate
 	for env in dev prod; do helm lint $(CHART) -f $(CHART)/values-$$env.yaml --set image.tag=ci-lint; done
 	$(MAKE) --no-print-directory test-policies
+	tests/m8/rules.sh
 
 secrets-scan: ## gitleaks over the WHOLE git history (the CI "secrets" job)
 	gitleaks git --redact --no-banner --exit-code 1 --log-opts="--all" .
@@ -222,6 +224,29 @@ gate-demo: ## Negative test: the deliberately vulnerable image MUST fail the Tri
 	docker build -q -t sentinel-gate-demo:vulnerable security/trivy/demo-vulnerable
 	@if scripts/trivy-gate.sh sentinel-gate-demo:vulnerable; then echo "PROBLEM: the gate let a vulnerable image through"; exit 1; \
 	 else echo "OK: the gate blocked the vulnerable image"; fi
+
+# ---------------------------------------------------------------- Observability (M8)
+STAGE60      := infrastructure/opentofu/60-observability
+
+.PHONY: observability observability-metrics test-m8 grafana-password
+
+observability: ## Prometheus, Alertmanager, Grafana (https://grafana.localhost:8443), Loki and Alloy (stage 60)
+	scripts/grafana-admin.sh
+	$(TOFU) -chdir=$(STAGE60) init -input=false >/dev/null
+	$(TOFU) -chdir=$(STAGE60) apply -input=false -auto-approve
+
+observability-metrics: ## Stage A only: metrics without Loki/Alloy (saves ~0.5 GB RAM)
+	scripts/grafana-admin.sh
+	$(TOFU) -chdir=$(STAGE60) init -input=false >/dev/null
+	$(TOFU) -chdir=$(STAGE60) apply -input=false -auto-approve -var enable_logs=false
+
+test-m8: ## Alert rule unit tests (promtool) + live monitoring tests (NetworkPolicies, targets, Grafana, Loki)
+	tests/m8/rules.sh
+	tests/m8/netpol.sh
+
+grafana-password: ## Print the Grafana break-glass admin user name and where its password is stored (not the password)
+	@grep '^GRAFANA_USER=' $(HOME)/.sentinelcloud/grafana/admin.env | cut -d= -f2
+	@echo "password: in $(HOME)/.sentinelcloud/grafana/admin.env (GRAFANA_PASSWORD)"
 
 ci: ## Run the whole CI pipeline locally (everything except publish and signing, which need GitHub)
 	$(MAKE) --no-print-directory secrets-scan lint-ci test

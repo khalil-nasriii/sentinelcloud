@@ -1,0 +1,37 @@
+### right-size Grafana from the stage-B measurement: make observability (2026-12-11T17:38:51Z)
+                                  [31m-[0m[0m secretName = "grafana-tls"
+                        secretName: grafana-tls
+                      - "alert": "HRApiHighErrorRate"
+[31m│[0m [0m[1m[31mError: [0m[0m[1mError upgrading chart[0m
+make: *** [Makefile:236: observability] Error 1
+error: deployment "kps-grafana" exceeded its progress deadline
+### idempotency: second plan must show no changes
+
+Note: You didn't use the -out option to save this plan, so OpenTofu can't
+guarantee to take exactly these actions if you run "tofu apply" now.
+plan exit=2 (0 = no changes)
+
+### attempt 1 result: RollingUpdate blocked by quota (old + new Grafana pod > limits.memory 4Gi)
+REVISION	UPDATED                 	STATUS  	CHART                       	APP VERSION	DESCRIPTION                                    
+3       	Fri Dec 11 18:34:15 2026	deployed	kube-prometheus-stack-96.2.1	v0.95.2    	Upgrade complete                               
+4       	Fri Dec 11 18:39:02 2026	failed  	kube-prometheus-stack-96.2.1	v0.95.2    	Upgrade "kps" failed: context deadline exceeded
+(combined from similar events): Error creating: pods "kps-grafana-8cd65f845-q7786" is forbidden: exceeded quota: monitoring-quota, requested: limits.memory=832Mi, used: limits.memory=3456Mi, limited: limits.memory=4Gi
+
+### attempt 2: deploymentStrategy Recreate (2026-12-11T17:54:15Z)
+                                          [31m-[0m[0m alert       = "HRApiHighErrorRate"
+                      - "alert": "HRApiHighErrorRate"
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+deployment "kps-grafana" successfully rolled out
+REVISION	UPDATED                 	STATUS  	CHART                       	APP VERSION	DESCRIPTION     
+5       	Fri Dec 11 18:54:26 2026	deployed	kube-prometheus-stack-96.2.1	v0.95.2    	Upgrade complete
+strategy=Recreate grafana resources={"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"25m","memory":"320Mi"}}
+### idempotency: second plan must show no changes
+[0m[1m[32mNo changes.[0m[1m Your infrastructure matches the configuration.[0m
+[0mplan exit=0 (0 = no changes)
+### quota after right-sizing
+limits.cpu              3050m   4
+limits.memory           3648Mi  4Gi
+persistentvolumeclaims  3       5
+requests.cpu            260m    1500m
+requests.memory         1376Mi  2560Mi
+requests.storage        8704Mi  20Gi

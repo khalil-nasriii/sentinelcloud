@@ -1,0 +1,16 @@
+### RBAC: who can touch the monitoring namespace (2026-12-11T18:01:16Z)
+sentinel:developers          create pods                                   no
+sentinel:developers          get secrets                                   no
+sentinel:developers          get pods                                      no
+sentinel:developers          delete prometheuses.monitoring.coreos.com     no
+sentinel:developers          create pods/portforward                       no
+sentinel:security-analysts   create pods                                   no
+sentinel:security-analysts   get secrets                                   no
+sentinel:security-analysts   get pods                                      yes
+sentinel:security-analysts   delete prometheuses.monitoring.coreos.com     no
+sentinel:security-analysts   create pods/portforward                       no
+sentinel:platform-admins     create pods                                   yes
+sentinel:platform-admins     get secrets                                   yes
+sentinel:platform-admins     get pods                                      yes
+sentinel:platform-admins     delete prometheuses.monitoring.coreos.com     yes
+sentinel:platform-admins     create pods/portforward                       yes

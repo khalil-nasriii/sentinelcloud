@@ -1,0 +1,58 @@
+# promtool unit tests for monitoring/prometheus/rules/sentinel.yaml (run by tests/m8/rules.sh).
+rule_files:
+  - ../../monitoring/prometheus/rules/sentinel.yaml
+evaluation_interval: 30s
+
+tests:
+  # 1. A burst of refused requests fires the security alert; normal traffic does not.
+  - interval: 30s
+    input_series:
+      # production: +3 refusals every 30 s = 30 per 5 min (above the threshold of 20)
+      - series: 'hr_http_requests_total{namespace="production", job="hr-api", method="GET", route="/api/v1/admin/audit-log", status="403"}'
+        values: '0+3x40'
+      # development: +1 refusal every 30 s = 10 per 5 min (below the threshold)
+      - series: 'hr_http_requests_total{namespace="development", job="hr-api", method="GET", route="/api/v1/me", status="401"}'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HRApiAccessDeniedBurst
+        exp_alerts:
+          - exp_labels: { namespace: production, severity: warning, category: security }
+            exp_annotations:
+              summary: "More than 20 refused HR API requests in 5 minutes in production"
+              description: "Check the audit log in Grafana (Loki: {namespace=\"production\"} | json | outcome=\"denied\")."
+              runbook: incident-response/README.md
+
+  # 2. All targets down for 2 minutes fires HRApiDown (critical); up targets do not.
+  - interval: 30s
+    input_series:
+      - series: 'up{job="hr-api", namespace="production", pod="a"}'
+        values: '1 1 0 0 0 0 0 0 0 0'
+      - series: 'up{job="hr-api", namespace="development", pod="b"}'
+        values: '1 1 1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: HRApiDown
+        exp_alerts: []          # down for 30 s only: still pending
+      - eval_time: 4m
+        alertname: HRApiDown
+        exp_alerts:
+          - exp_labels: { namespace: production, severity: critical }
+            exp_annotations:
+              summary: "HR API has no healthy scrape target in production"
+              runbook: incident-response/README.md
+
+  # 3. 10% errors for 5+ minutes fires HRApiHighErrorRate.
+  - interval: 1m
+    input_series:
+      - series: 'hr_http_requests_total{namespace="production", status="200"}'
+        values: '0+90x15'
+      - series: 'hr_http_requests_total{namespace="production", status="500"}'
+        values: '0+10x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: HRApiHighErrorRate
+        exp_alerts:
+          - exp_labels: { namespace: production, severity: warning }
+            exp_annotations:
+              summary: "More than 5% of HR API requests fail with 5xx in production"

@@ -20,9 +20,16 @@ spec:
             matchLabels: {{- toYaml $np.ingressController.podLabels | nindent 14 }}
       ports:
         - { protocol: TCP, port: 8000 }
-    # M8 placeholder: Prometheus in "monitoring" scraping /metrics on 8000.
-    # - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
-    #   ports: [{ protocol: TCP, port: 8000 }]
+    {{- if .Values.metrics.serviceMonitor.enabled }}
+    # M8: Prometheus (only the Prometheus pods of the monitoring namespace) scrapes /metrics on 8000.
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ $np.prometheus.namespace }} }
+          podSelector:
+            matchLabels: {{- toYaml $np.prometheus.podLabels | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 8000 }
+    {{- end }}
   egress:
     - to:
         - podSelector:

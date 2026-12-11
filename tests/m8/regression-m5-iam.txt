@@ -1,0 +1,70 @@
+== discovery (what the API trusts)
+{"issuer":"https://localhost:8443/realms/sentinel","jwks_uri":"https://localhost:8443/realms/sentinel/protocol/openid-connect/certs","id_token_signing_alg_values_supported":["PS384","RS384","EdDSA","ES384","HS256","HS512","ES256","RS256","HS384","ES512","PS256","PS512","RS512"]}
+
+== 1. MFA matrix (password grant on the lab test client; the browser flow uses the same condition)
+PASS  alice.employee: password only -> token (no MFA role)           token
+PASS  carol.employee: password only -> token (no MFA role)           token
+PASS  dana.dev: password only -> token (no MFA role)                 token
+PASS  bob.manager: password only -> refused                          invalid_grant: Invalid user credentials
+PASS  bob.manager: password + wrong TOTP -> refused                  invalid_grant: Invalid user credentials
+PASS  bob.manager: password + TOTP -> token                          yes
+PASS  dave.manager: password only -> refused                         invalid_grant: Invalid user credentials
+PASS  dave.manager: password + wrong TOTP -> refused                 invalid_grant: Invalid user credentials
+PASS  dave.manager: password + TOTP -> token                         yes
+PASS  hr.admin: password only -> refused                             invalid_grant: Invalid user credentials
+PASS  hr.admin: password + wrong TOTP -> refused                     invalid_grant: Invalid user credentials
+PASS  hr.admin: password + TOTP -> token                             yes
+PASS  sam.analyst: password only -> refused                          invalid_grant: Invalid user credentials
+PASS  sam.analyst: password + wrong TOTP -> refused                  invalid_grant: Invalid user credentials
+PASS  sam.analyst: password + TOTP -> token                          yes
+PASS  pat.admin: password only -> refused                            invalid_grant: Invalid user credentials
+PASS  pat.admin: password + wrong TOTP -> refused                    invalid_grant: Invalid user credentials
+PASS  pat.admin: password + TOTP -> token                            yes
+PASS  alice.employee: wrong password -> refused                      invalid_grant
+
+== 2. token properties
+PASS  issuer                                                         https://localhost:8443/realms/sentinel
+PASS  audience contains hr-api                                       true
+PASS  access token lifetime (s)                                      300
+PASS  signing algorithm                                              RS256
+PASS  hr.admin roles include hr-admin                                true
+PASS  sam.analyst has no HR role                                     false
+   alice:  {"preferred_username":"alice.employee","roles":["employee"],"azp":"hr-test-cli"}
+   hr:     {"preferred_username":"hr.admin","roles":["mfa-required","hr-admin","employee"],"azp":"hr-test-cli"}
+
+== 3. role matrix through the ingress (Scenario 1: employee 403, hr-admin with MFA 200)
+-- production (hr.localhost)
+PASS  production employee  GET /admin/audit-log                      403
+PASS  production hr-admin  GET /admin/audit-log                      200
+PASS  production manager   GET /admin/audit-log                      403
+PASS  production employee  GET /me                                   200
+PASS  production employee  GET /employees                            403
+PASS  production manager   GET /employees                            200
+PASS  production hr-admin  GET /employees                            200
+PASS  production analyst   GET /me (no HR role)                      403
+-- development (hr-dev.localhost)
+PASS  development employee  GET /admin/audit-log                     403
+PASS  development hr-admin  GET /admin/audit-log                     200
+PASS  development manager   GET /admin/audit-log                     403
+PASS  development employee  GET /me                                  200
+PASS  development employee  GET /employees                           403
+PASS  development manager   GET /employees                           200
+PASS  development hr-admin  GET /employees                           200
+PASS  development analyst   GET /me (no HR role)                     403
+
+== 4. tokens the API refuses
+PASS  no token                                                       401
+PASS  valid token from another realm (master admin)                  401
+PASS  hr-admin token with a tampered signature                       401
+   API audit log (production) for the refusals:
+      1 401	anonymous	invalid token: jwks: Invalid crypto padding
+      1 401	anonymous	invalid token: jwks: Unable to find a signing key that matches: "bpaFEePvZQQXtazDyvm1gc9Co5Hx6NYxZVYFgIxSUQk"
+      1 401	anonymous	missing bearer token
+      1 403	sam.analyst	requires one of ['employee', 'hr-admin', 'manager']
+
+== 5. brute-force protection (5 failures, spaced 2 s apart -> temporary lockout)
+PASS  carol.employee: correct password while locked -> refused       invalid_grant: Invalid user credentials
+   attack-detection status: {"disabled":true,"numFailures":5}
+PASS  carol.employee: after admin unlock -> token                    token
+
+SUMMARY: 46 passed, 0 failed

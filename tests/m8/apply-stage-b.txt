@@ -1,0 +1,37 @@
+### tofu apply stage 60 with logs (Loki + Alloy) (2026-12-11T17:34:05Z)
+                                          [31m-[0m[0m alert       = "HRApiHighErrorRate"
+                      - "alert": "HRApiHighErrorRate"
+[0m[1mhelm_release.kps: Modifications complete after 4s [id=kps][0m
+[0m[1mhelm_release.loki[0]: Creation complete after 58s [id=loki][0m
+[0m[1mhelm_release.alloy[0]: Creation complete after 46s [id=alloy][0m
+Apply complete! Resources: 2 added, 1 changed, 0 destroyed.
+
+real	1m59.526s
+user	0m12.199s
+sys	0m2.126s
+exit=0
+NAME                                                    READY   STATUS    RESTARTS   AGE     IP           NODE                   NOMINATED NODE   READINESS GATES
+alertmanager-kps-kube-prometheus-stack-alertmanager-0   2/2     Running   0          5m40s   10.42.0.41   k3d-sentinel-agent-0   <none>           <none>
+alloy-7dcffc8764-lkxt2                                  2/2     Running   0          42s     10.42.0.44   k3d-sentinel-agent-0   <none>           <none>
+kps-grafana-8bb4d8669-lpgsl                             3/3     Running   0          8m3s    10.42.0.39   k3d-sentinel-agent-0   <none>           <none>
+kps-kube-prometheus-stack-operator-57c89cc64-m2fsp      1/1     Running   0          8m3s    10.42.0.38   k3d-sentinel-agent-0   <none>           <none>
+kps-kube-state-metrics-766cfb5cdf-j887s                 1/1     Running   0          8m3s    10.42.0.37   k3d-sentinel-agent-0   <none>           <none>
+loki-0                                                  1/1     Running   0          103s    10.42.0.43   k3d-sentinel-agent-0   <none>           <none>
+prometheus-kps-kube-prometheus-stack-prometheus-0       2/2     Running   0          7m44s   10.42.1.19   k3d-sentinel-agent-1   <none>           <none>
+{"limits.cpu":"3050m","limits.memory":"3456Mi","persistentvolumeclaims":"3","pods":"7","requests.cpu":"260m","requests.memory":"1120Mi","requests.storage":"8704Mi"}
+### alloy log (last lines)
+ts=2026-12-11T17:36:03.134821651Z level=info msg="opened log stream" component_path=/ component_id=loki.source.kubernetes.pods target=cert-manager/cert-manager-webhook-7dd95d9bf8-6zr5p:cert-manager-webhook start_time=0001-01-01T00:00:00.000Z
+ts=2026-12-11T17:36:03.330857509Z level=info msg="opened log stream" component_path=/ component_id=loki.source.kubernetes.pods target=monitoring/alertmanager-kps-kube-prometheus-stack-alertmanager-0:init-config-reloader start_time=0001-01-01T00:00:00
+ts=2026-12-11T17:36:03.529221586Z level=info msg="opened log stream" component_path=/ component_id=loki.source.kubernetes.pods target=development/hr-db-1:bootstrap-controller start_time=0001-01-01T00:00:00.000Z
+ts=2026-12-11T17:36:03.734504225Z level=info msg="opened log stream" component_path=/ component_id=loki.source.kubernetes.pods target=identity/keycloak-557bfc7f66-srb7k:keycloak start_time=0001-01-01T00:00:00.000Z
+ts=2026-12-11T17:36:03.934099318Z level=info msg="opened log stream" component_path=/ component_id=loki.source.kubernetes.pods target=cnpg-system/cnpg-cloudnative-pg-9bb68db5c-zrb5g:manager start_time=0001-01-01T00:00:00.000Z
+ts=2026-12-11T17:36:04.130328245Z level=info msg="opened log stream" component_path=/ component_id=loki.source.kubernetes.pods target=kube-system/traefik-56c89576bd-4m9hz:traefik start_time=0001-01-01T00:00:00.000Z
+ts=2026-12-11T17:36:04.334055874Z level=info msg="opened log stream" component_path=/ component_id=loki.source.kubernetes.pods target=production/hr-api-bc6f9986f-lqt5b:api start_time=0001-01-01T00:00:00.000Z
+ts=2026-12-11T17:36:04.529313441Z level=info msg="container finished, stopping tailer" component_path=/ component_id=loki.source.kubernetes.pods target=development/hr-api-767f88fff5-8h7pd:seed
+ts=2026-12-11T17:36:04.52939905Z level=info msg="tailer exited" component_path=/ component_id=loki.source.kubernetes.pods target=development/hr-api-767f88fff5-8h7pd:seed
+ts=2026-12-11T17:36:04.72603166Z level=info msg="container finished, stopping tailer" component_path=/ component_id=loki.source.kubernetes.pods target=production/hr-api-bc6f9986f-lqt5b:vault-agent-init
+ts=2026-12-11T17:36:04.726075177Z level=info msg="tailer exited" component_path=/ component_id=loki.source.kubernetes.pods target=production/hr-api-bc6f9986f-lqt5b:vault-agent-init
+ts=2026-12-11T17:36:04.926498505Z level=info msg="container finished, stopping tailer" component_path=/ component_id=loki.source.kubernetes.pods target=kyverno/kyverno-admission-controller-5f59f9c8c5-lm8f5:kyverno-pre
+ts=2026-12-11T17:36:04.926533581Z level=info msg="tailer exited" component_path=/ component_id=loki.source.kubernetes.pods target=kyverno/kyverno-admission-controller-5f59f9c8c5-lm8f5:kyverno-pre
+ts=2026-12-11T17:36:05.12632101Z level=info msg="container finished, stopping tailer" component_path=/ component_id=loki.source.kubernetes.pods target=development/hr-api-767f88fff5-8h7pd:migrate
+ts=2026-12-11T17:36:05.126356624Z level=info msg="tailer exited" component_path=/ component_id=loki.source.kubernetes.pods target=development/hr-api-767f88fff5-8h7pd:migrate

@@ -1,0 +1,75 @@
+### grafana admin secret
+created /home/nasri/.sentinelcloud/grafana/admin.env
+secret monitoring/grafana-admin in sync with /home/nasri/.sentinelcloud/grafana/admin.env
+### tofu apply stage 60 with enable_logs=false (2026-12-11T17:25:11Z)
+                }
+            }
+        }
+    }
+
+[1mPlan:[0m 5 to add, 0 to change, 0 to destroy.
+[0m
+Changes to Outputs:
+  [32m+[0m[0m grafana_url = "https://grafana.localhost:8443"
+[0m[1mkubernetes_network_policy_v1.monitoring_internal: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.grafana_ingress: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.prometheus_scrape_egress: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.kube_api_egress: Creating...[0m[0m
+[0m[1mkubernetes_network_policy_v1.kube_api_egress: Creation complete after 0s [id=monitoring/allow-kube-api-egress][0m
+[0m[1mkubernetes_network_policy_v1.grafana_ingress: Creation complete after 0s [id=monitoring/allow-traefik-to-grafana][0m
+[0m[1mkubernetes_network_policy_v1.prometheus_scrape_egress: Creation complete after 0s [id=monitoring/allow-prometheus-scrape-egress][0m
+[0m[1mkubernetes_network_policy_v1.monitoring_internal: Creation complete after 0s [id=monitoring/allow-monitoring-internal][0m
+[0m[1mhelm_release.kps: Creating...[0m[0m
+[0m[1mhelm_release.kps: Creation complete after 1m24s [id=kps][0m
+[0m[1m[32m
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+[0m[0m[1m[32m
+Outputs:
+
+[0mgrafana_url = "https://grafana.localhost:8443"
+
+real	1m28.065s
+user	0m6.038s
+sys	0m1.179s
+exit=0
+NAME                                                    READY   STATUS    RESTARTS   AGE   IP           NODE                    NOMINATED NODE   READINESS GATES
+alertmanager-kps-kube-prometheus-stack-alertmanager-0   2/2     Running   0          67s   10.42.2.27   k3d-sentinel-server-0   <none>           <none>
+kps-grafana-55dc7b6fd5-2ndlf                            3/3     Running   0          78s   10.42.2.25   k3d-sentinel-server-0   <none>           <none>
+kps-kube-prometheus-stack-operator-bff77bdfd-wsm6j      1/1     Running   0          78s   10.42.2.24   k3d-sentinel-server-0   <none>           <none>
+kps-kube-state-metrics-6c658964b9-gxsrs                 1/1     Running   0          78s   10.42.2.23   k3d-sentinel-server-0   <none>           <none>
+
+### FIRST APPLY RESULT: Prometheus pod refused by the namespace quota:
+###   exceeded quota: monitoring-quota, requested: limits.cpu=1, used: limits.cpu=3500m, limited: limits.cpu=4
+### cause: containers without a CPU limit get the LimitRange default (500m each). Fix: explicit CPU limits
+### on every container, and agent-node affinity (all pods had landed on the server node).
+### second apply (2026-12-11T17:27:51Z)
+                                          [31m-[0m[0m alert       = "HRApiHighErrorRate"
+                      - "alert": "HRApiHighErrorRate"
+[0m[1mkubernetes_config_map_v1.dashboards["hr-api.json"]: Creation complete after 0s [id=monitoring/dashboard-hr-api][0m
+[0m[1mkubernetes_config_map_v1.dashboards["security-investigation.json"]: Creation complete after 0s [id=monitoring/dashboard-security-investigation][0m
+[0m[1mhelm_release.kps: Modifications complete after 2m13s [id=kps][0m
+Apply complete! Resources: 2 added, 1 changed, 0 destroyed.
+
+real	2m18.151s
+user	0m6.550s
+sys	0m1.392s
+exit=0
+statefulset rolling update complete 1 pods at revision prometheus-kps-kube-prometheus-stack-prometheus-5d656fc7d...
+NAME                                                    READY   STATUS    RESTARTS   AGE    IP           NODE                   NOMINATED NODE   READINESS GATES
+alertmanager-kps-kube-prometheus-stack-alertmanager-0   0/2     Pending   0          119s   <none>       <none>                 <none>           <none>
+kps-grafana-8bb4d8669-lpgsl                             3/3     Running   0          2m9s   10.42.0.39   k3d-sentinel-agent-0   <none>           <none>
+kps-kube-prometheus-stack-operator-57c89cc64-m2fsp      1/1     Running   0          2m9s   10.42.0.38   k3d-sentinel-agent-0   <none>           <none>
+kps-kube-state-metrics-766cfb5cdf-j887s                 1/1     Running   0          2m9s   10.42.0.37   k3d-sentinel-agent-0   <none>           <none>
+prometheus-kps-kube-prometheus-stack-prometheus-0       2/2     Running   0          110s   10.42.1.19   k3d-sentinel-agent-1   <none>           <none>
+{"limits.cpu":"2200m","limits.memory":"2240Mi","persistentvolumeclaims":"2","pods":"5","requests.cpu":"185m","requests.memory":"816Mi","requests.storage":"4608Mi"}
+### Alertmanager Pending: its 3-minute-old, empty PVC was provisioned on the server node during the first apply; local-path volumes are node-bound, so with agent-only affinity it cannot schedule. Deleted that PVC and pod (no data yet) so it re-provisions on an agent.
+persistentvolumeclaim "alertmanager-kps-kube-prometheus-stack-alertmanager-db-alertmanager-kps-kube-prometheus-stack-alertmanager-0" deleted from monitoring namespace
+pod "alertmanager-kps-kube-prometheus-stack-alertmanager-0" deleted from monitoring namespace
+Waiting for 1 pods to be ready...
+statefulset rolling update complete 1 pods at revision alertmanager-kps-kube-prometheus-stack-alertmanager-5fb4bb5476...
+NAME                                                    READY   STATUS    RESTARTS   AGE     IP           NODE                   NOMINATED NODE   READINESS GATES
+alertmanager-kps-kube-prometheus-stack-alertmanager-0   2/2     Running   0          20s     10.42.0.41   k3d-sentinel-agent-0   <none>           <none>
+kps-grafana-8bb4d8669-lpgsl                             3/3     Running   0          2m43s   10.42.0.39   k3d-sentinel-agent-0   <none>           <none>
+kps-kube-prometheus-stack-operator-57c89cc64-m2fsp      1/1     Running   0          2m43s   10.42.0.38   k3d-sentinel-agent-0   <none>           <none>
+kps-kube-state-metrics-766cfb5cdf-j887s                 1/1     Running   0          2m43s   10.42.0.37   k3d-sentinel-agent-0   <none>           <none>
+prometheus-kps-kube-prometheus-stack-prometheus-0       2/2     Running   0          2m24s   10.42.1.19   k3d-sentinel-agent-1   <none>           <none>

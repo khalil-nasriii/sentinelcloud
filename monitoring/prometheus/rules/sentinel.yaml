@@ -1,0 +1,65 @@
+# SentinelCloud alert rules (M8). Loaded into Prometheus through kube-prometheus-stack
+# (additionalPrometheusRulesMap) and unit-tested offline with promtool (tests/m8/rules-test.yaml).
+# Labels:
+#   severity: critical | warning   -> Alertmanager routing and inhibition
+#   category: security             -> the "security" route (M9 incident receiver)
+groups:
+  - name: sentinel.hr-api
+    rules:
+      - alert: HRApiDown
+        expr: sum by (namespace) (up{job="hr-api"}) == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "HR API has no healthy scrape target in {{ $labels.namespace }}"
+          runbook: incident-response/README.md
+
+      - alert: HRApiHighErrorRate
+        expr: |
+          sum by (namespace) (rate(hr_http_requests_total{status=~"5.."}[5m]))
+            / sum by (namespace) (rate(hr_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 5% of HR API requests fail with 5xx in {{ $labels.namespace }}"
+
+      - alert: HRApiSlowRequests
+        expr: |
+          histogram_quantile(0.95, sum by (namespace, le) (rate(hr_http_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "HR API p95 latency above 1 s in {{ $labels.namespace }}"
+
+      # Security signal: many refused requests (401 = bad/missing token, 403 = valid token, wrong role).
+      # Normal use produces a few; a burst means credential stuffing, token replay or privilege probing.
+      - alert: HRApiAccessDeniedBurst
+        expr: sum by (namespace) (rate(hr_http_requests_total{status=~"401|403"}[5m])) * 300 > 20
+        for: 1m
+        labels: { severity: warning, category: security }
+        annotations:
+          summary: "More than 20 refused HR API requests in 5 minutes in {{ $labels.namespace }}"
+          description: "Check the audit log in Grafana (Loki: {namespace=\"{{ $labels.namespace }}\"} | json | outcome=\"denied\")."
+          runbook: incident-response/README.md
+
+  - name: sentinel.platform
+    rules:
+      # k3d nodes are containers capped at 4 GiB (infrastructure/k3d/sentinel.yaml); cAdvisor's root cgroup
+      # ("/") is the whole node.
+      - alert: K3dNodeMemoryHigh
+        expr: |
+          max by (node) (container_memory_working_set_bytes{job="kubelet", metrics_path="/metrics/cadvisor", id="/"})
+            / max by (node) (machine_memory_bytes) > 0.85
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Node {{ $labels.node }} uses more than 85% of its memory cap"
+
+      - alert: MonitoringQuotaNearlyFull
+        expr: |
+          max by (resource) (kube_resourcequota{namespace="monitoring", type="used"})
+            / max by (resource) (kube_resourcequota{namespace="monitoring", type="hard"}) > 0.9
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "monitoring namespace uses more than 90% of its {{ $labels.resource }} quota"

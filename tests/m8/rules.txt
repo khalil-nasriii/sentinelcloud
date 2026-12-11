@@ -1,0 +1,40 @@
+== promtool check rules
+Unable to find image 'quay.io/prometheus/prometheus:v3.17.0' locally
+v3.17.0: Pulling from prometheus/prometheus
+cba082523f98: Pulling fs layer
+7d12e10ee59f: Pulling fs layer
+6fa09a2d8ed2: Pulling fs layer
+40a98125ba83: Pulling fs layer
+9eca71c0f77f: Pulling fs layer
+bd967acb2cc4: Pulling fs layer
+1af5edfc63ab: Pulling fs layer
+ae21cfdeed2e: Pulling fs layer
+6bbab6c6ff5b: Pulling fs layer
+e848be34e9f3: Download complete
+9eca71c0f77f: Download complete
+7d12e10ee59f: Download complete
+6bbab6c6ff5b: Download complete
+6fa09a2d8ed2: Download complete
+cba082523f98: Download complete
+ae21cfdeed2e: Download complete
+40a98125ba83: Download complete
+40a98125ba83: Pull complete
+9eca71c0f77f: Pull complete
+1af5edfc63ab: Download complete
+bd967acb2cc4: Download complete
+bd967acb2cc4: Pull complete
+1af5edfc63ab: Pull complete
+7d12e10ee59f: Pull complete
+6bbab6c6ff5b: Pull complete
+6fa09a2d8ed2: Pull complete
+cba082523f98: Pull complete
+ae21cfdeed2e: Pull complete
+Digest: sha256:6f3b8b7ead4fb2d146b89503b5d244ee51dfa58316badee0fabbbca78c141438
+Status: Downloaded newer image for quay.io/prometheus/prometheus:v3.17.0
+Checking monitoring/prometheus/rules/sentinel.yaml
+  SUCCESS: 6 rules found
+
+== promtool test rules
+Processing test file: tests/m8/rules-test.yaml
+  SUCCESS
+

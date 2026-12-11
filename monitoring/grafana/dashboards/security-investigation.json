@@ -1,0 +1,44 @@
+{
+  "uid": "sentinel-security",
+  "title": "SentinelCloud / Security investigation",
+  "description": "Starting point for incident investigation: refused requests and the audit trail (Loki), firing alerts, and Kubernetes events.",
+  "tags": ["sentinelcloud", "security"],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "HR API audit outcomes (log lines / 5 min)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [{ "refId": "A", "expr": "sum by (namespace, outcome) (count_over_time({app=\"hr-api\", container=\"api\", logger=\"hr.audit\"} [5m]))", "legendFormat": "{{namespace}} {{outcome}}" }]
+    },
+    {
+      "id": 2, "type": "table", "title": "Refused requests by actor and resource (selected range)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum by (namespace, actor, resource, status) (count_over_time({app=\"hr-api\", container=\"api\", outcome=\"denied\"} | json actor, resource, status [$__range]))" }]
+    },
+    {
+      "id": 3, "type": "logs", "title": "Audit trail: denied (raw JSON lines)",
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 10 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [{ "refId": "A", "expr": "{app=\"hr-api\", container=\"api\", outcome=\"denied\"}" }]
+    },
+    {
+      "id": 4, "type": "table", "title": "Firing alerts",
+      "gridPos": { "x": 0, "y": 18, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "queryType": "instant", "instant": true, "format": "table", "expr": "ALERTS{alertstate=\"firing\", alertname!=\"Watchdog\"}" }]
+    },
+    {
+      "id": 5, "type": "logs", "title": "Kubernetes warning events (all namespaces)",
+      "gridPos": { "x": 12, "y": 18, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [{ "refId": "A", "expr": "{job=\"kubernetes-events\"} |= \"Warning\"" }]
+    }
+  ]
+}

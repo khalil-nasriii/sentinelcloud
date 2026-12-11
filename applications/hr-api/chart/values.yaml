@@ -59,10 +59,20 @@ networkPolicy:
     namespace: security
     podLabels: { app.kubernetes.io/name: vault, component: server }
     port: 8200
+  prometheus:                   # M8: who may scrape /metrics
+    namespace: monitoring
+    podLabels: { app.kubernetes.io/name: prometheus }
   apiServer:                    # CNPG instance managers talk to the Kubernetes API
     # Service VIP (443) and, after kube-proxy DNAT, the k3d node network (6443).
     cidrs: ["10.43.0.1/32", "172.18.0.0/16"]
     ports: [443, 6443]
+
+# M8: Prometheus scrapes /metrics in-cluster (never routed through the ingress). Needs the ServiceMonitor CRD
+# (OpenTofu stage 60); without it the template renders nothing.
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
 
 podDisruptionBudget:
   enabled: false

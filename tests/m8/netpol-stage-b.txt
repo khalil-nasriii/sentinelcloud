@@ -1,0 +1,43 @@
+== setup: probe pods in monitoring and development (image sentinel-registry:5000/hr-api:a0823ad962e1)
+== nothing outside the namespace reaches the monitoring backends
+PASS  dev pod -> Prometheus :9090 (BLOCKED)
+PASS  dev pod -> Alertmanager :9093 (BLOCKED)
+PASS  dev pod -> Grafana :80 (only via Traefik) (BLOCKED)
+PASS  dev pod -> Loki :3100 (cannot inject logs) (BLOCKED)
+== inside monitoring: components talk, but a random pod gets no cluster-wide access
+PASS  monitoring pod -> Prometheus :9090 (OPEN)
+PASS  monitoring probe -> prod hr-api :8000 (not Prometheus) (BLOCKED)
+PASS  monitoring probe -> Kubernetes API (not an API client) (BLOCKED)
+PASS  monitoring probe -> internet 1.1.1.1:443 (BLOCKED)
+== a pod with Prometheus' label gets Prometheus' paths, and nothing more
+PASS  prometheus-labelled -> prod hr-api :8000 (scrape) (OPEN)
+PASS  prometheus-labelled -> CoreDNS metrics :9153 (OPEN)
+PASS  prometheus-labelled -> prod database :5432 (BLOCKED)
+PASS  prometheus-labelled -> Vault :8200 (BLOCKED)
+PASS  prometheus-labelled -> internet 1.1.1.1:443 (BLOCKED)
+== positive controls: every scrape target is up
+      23 active targets:
+        alloy: 1 (up)
+        apiserver: 1 (up)
+        coredns: 1 (up)
+        hr-api: 3 (up)
+        kps-grafana: 1 (up)
+        kps-kube-prometheus-stack-alertmanager: 2 (up)
+        kps-kube-prometheus-stack-operator: 1 (up)
+        kps-kube-prometheus-stack-prometheus: 2 (up)
+        kube-state-metrics: 1 (up)
+        kubelet: 9 (up)
+        monitoring/loki: 1 (up)
+PASS  all scrape targets healthy (0)
+PASS  hr-api scraped in production (1)
+PASS  hr-api scraped in development (1)
+PASS  SentinelCloud rules loaded (6)
+== Grafana over HTTPS through Traefik (lab CA)
+PASS  GET /api/health (200)
+PASS  GET /api/datasources without login (401)
+PASS  plain HTTP :8080 has no Grafana route (404)
+== logs: Loki has recent HR API lines and Kubernetes events
+PASS  HR API log lines in the last 30 min > 0 (yes)
+PASS  Kubernetes events in the last 30 min > 0 (yes)
+PASS  denied audit lines are labelled outcome=denied (yes)
+== result: 23 passed, 0 failed

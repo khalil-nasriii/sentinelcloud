@@ -1,0 +1,21 @@
+### helm upgrade hr-api in development, chart change only (ServiceMonitor + Prometheus ingress rule), image tag kept: a0823ad962e1
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+### helm upgrade hr-api in production, chart change only (ServiceMonitor + Prometheus ingress rule), image tag kept: a0823ad962e1
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+NAMESPACE     NAME                                     AGE
+development   hr-api                                   1s
+monitoring    kps-grafana                              5m33s
+monitoring    kps-kube-prometheus-stack-alertmanager   5m33s
+monitoring    kps-kube-prometheus-stack-apiserver      5m33s
+monitoring    kps-kube-prometheus-stack-coredns        5m33s
+monitoring    kps-kube-prometheus-stack-kubelet        5m33s
+monitoring    kps-kube-prometheus-stack-operator       5m33s
+monitoring    kps-kube-prometheus-stack-prometheus     5m33s
+monitoring    kps-kube-state-metrics                   5m33s
+production    hr-api                                   0s
+[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"kube-system"}},"podSelector":{"matchLabels":{"app.kubernetes.io/name":"traefik"}}}]
+[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"monitoring"}},"podSelector":{"matchLabels":{"app.kubernetes.io/name":"prometheus"}}}]

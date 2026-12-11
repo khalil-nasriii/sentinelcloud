@@ -1,0 +1,237 @@
+# kube-prometheus-stack values for SentinelCloud (M8). Applied by OpenTofu stage 60-observability.
+# Sizing: measured, see tests/m8/ram.txt. The monitoring namespace quota (stage 10) caps the total.
+#
+# k3s/k3d notes:
+# - etcd, scheduler, controller-manager and kube-proxy run inside the k3s process and expose no separate
+#   scrape endpoints here, so their ServiceMonitors and alert rules are off (they would only fire "target down").
+# - node-exporter is off: it needs hostNetwork/hostPID/hostPath, which PSA "baseline" on this namespace and the
+#   Kyverno policy disallow-privileged-and-host forbid. On k3d the "nodes" are containers sharing one WSL VM,
+#   so node-exporter would report the same VM three times. Node and container usage comes from the kubelet's
+#   cAdvisor endpoint instead (ADR 0006).
+# - Every workload sets explicit CPU limits: otherwise the namespace LimitRange default (500m per container)
+#   fills the quota's limits.cpu=4 before Prometheus can start (first apply, tests/m8/apply-stage-a.txt).
+# - Every workload runs on the agent nodes, like the apps (M5): the server node holds k3s itself.
+
+# YAML anchor reused below (Helm values are plain YAML, so anchors work within this file).
+x-agents-only: &agentsOnly
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+
+crds:
+  enabled: true
+
+defaultRules:
+  create: true
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    node: false
+    nodeExporterAlerting: false
+    nodeExporterRecording: false
+    windows: false
+
+kubeEtcd: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeProxy: { enabled: false }
+nodeExporter: { enabled: false }
+windowsMonitoring: { enabled: false }
+prometheus-windows-exporter: { prometheus: { monitor: { enabled: false } } }
+
+kubelet:
+  enabled: true          # kubelet + cAdvisor (container CPU/memory) + probes
+
+kubeApiServer:
+  enabled: true
+
+coreDns:
+  enabled: true
+
+prometheusOperator:
+  # The admission webhook (validates PrometheusRules) needs cert-gen Jobs and API-server -> operator traffic.
+  # Off in the lab; rules are validated offline instead (promtool in tests/m8).
+  admissionWebhooks: { enabled: false }
+  tls: { enabled: false }
+  affinity: *agentsOnly
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 192Mi }
+  prometheusConfigReloader:
+    resources:
+      requests: { cpu: 5m, memory: 24Mi }
+      limits: { cpu: 50m, memory: 64Mi }
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    fsGroup: 65534
+    seccompProfile: { type: RuntimeDefault }
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+
+kube-state-metrics:
+  affinity: *agentsOnly
+  resources:
+    requests: { cpu: 10m, memory: 48Mi }
+    limits: { cpu: 100m, memory: 128Mi }
+
+prometheus:
+  prometheusSpec:
+    replicas: 1
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    retention: 3d
+    retentionSize: 3GB
+    # Pick up every ServiceMonitor / PodMonitor / PrometheusRule in the cluster, not only the chart's own.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    affinity: *agentsOnly
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+      limits: { cpu: "1", memory: 1Gi }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 4Gi } }
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 2000
+      fsGroup: 2000
+      seccompProfile: { type: RuntimeDefault }
+    containers:   # strategic-merge into the generated pod: harden the prometheus container
+      - name: prometheus
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: [ALL] }
+
+alertmanager:
+  alertmanagerSpec:
+    replicas: 1
+    retention: 72h
+    affinity: *agentsOnly
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { cpu: 100m, memory: 128Mi }
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 512Mi } }
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 2000
+      fsGroup: 2000
+      seccompProfile: { type: RuntimeDefault }
+  # Routing: security alerts and critical alerts are grouped separately so they can get their own receivers
+  # (M9 adds the incident receiver). Until then they are visible in the Alertmanager UI and Grafana.
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: "null"
+      group_by: [alertname, namespace]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        - receiver: "null"
+          matchers: ['alertname = "Watchdog"']
+        - receiver: security
+          matchers: ['category = "security"']
+          group_wait: 10s
+          repeat_interval: 1h
+        - receiver: platform
+          matchers: ['severity = "critical"']
+    inhibit_rules:
+      - source_matchers: ['severity = "critical"']
+        target_matchers: ['severity = "warning"']
+        equal: [alertname, namespace]
+    receivers:
+      - name: "null"
+      - name: security
+      - name: platform
+
+grafana:
+  enabled: true
+  admin:
+    existingSecret: grafana-admin       # created by scripts/grafana-admin.sh, never in Git or OpenTofu state
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence: { enabled: false }       # dashboards and data sources are code; nothing to keep
+  affinity: *agentsOnly
+  # One replica under a tight namespace quota: a RollingUpdate needs old + new pod at once, which exceeded
+  # limits.memory (tests/m8/apply-rightsize.txt). Recreate accepts ~20 s of Grafana downtime per upgrade instead.
+  deploymentStrategy: { type: Recreate }
+  # Measured 339Mi working set right after start (tests/m8/ram.txt): the first limit of 384Mi left no headroom.
+  # Requests follow measured use, so the scheduler places pods by what they really consume.
+  resources:
+    requests: { cpu: 25m, memory: 320Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 472
+    runAsGroup: 472
+    fsGroup: 472
+    seccompProfile: { type: RuntimeDefault }
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+  grafana.ini:
+    server:
+      root_url: https://grafana.localhost:8443
+    security:
+      cookie_secure: true
+      disable_gravatar: true
+    users:
+      allow_sign_up: false
+    auth.anonymous:
+      enabled: false
+    analytics:                     # no phoning home (egress is blocked anyway)
+      reporting_enabled: false
+      check_for_updates: false
+      check_for_plugin_updates: false
+    news:
+      news_feed_enabled: false
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: sentinel-ca
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      traefik.ingress.kubernetes.io/router.tls: "true"
+    hosts: [grafana.localhost]
+    tls:
+      - hosts: [grafana.localhost]
+        secretName: grafana-tls
+  sidecar:
+    resources:                        # measured ~80Mi each
+      requests: { cpu: 5m, memory: 80Mi }
+      limits: { cpu: 100m, memory: 160Mi }
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: [ALL] }
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      folderAnnotation: grafana_folder
+      provider: { foldersFromFilesStructure: true }
+    datasources:
+      enabled: true
+  testFramework: { enabled: false }

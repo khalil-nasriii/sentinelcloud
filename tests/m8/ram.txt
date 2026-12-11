@@ -1,0 +1,71 @@
+### RAM baseline (M1-M5 platform running, before M8)
+-- 2026-12-11T17:25:08Z baseline
+k3d-sentinel-serverlb 12.66MiB / 19.53GiB
+k3d-sentinel-agent-1 1.127GiB / 4GiB
+k3d-sentinel-agent-0 1.08GiB / 4GiB
+k3d-sentinel-server-0 1.185GiB / 4GiB
+WSL used MiB: 4518
+k3d-sentinel-agent-0    132m   1%    1098Mi   26%   
+k3d-sentinel-agent-1    68m    0%    1154Mi   27%   
+k3d-sentinel-server-0   182m   1%    1211Mi   28%   
+
+### stage A: metrics stack running (Prometheus, Alertmanager, Grafana, kube-state-metrics, operator)
+-- 2026-12-11T17:32:30Z stage-a
+k3d-sentinel-serverlb 12.7MiB / 19.53GiB
+k3d-sentinel-agent-1 1.506GiB / 4GiB
+k3d-sentinel-agent-0 1.962GiB / 4GiB
+k3d-sentinel-server-0 2.229GiB / 4GiB
+WSL used MiB: 5260
+k3d-sentinel-agent-0    178m   1%    2004Mi   47%   
+k3d-sentinel-agent-1    104m   0%    1543Mi   36%   
+k3d-sentinel-server-0   235m   1%    2284Mi   54%   
+monitoring pods:
+alertmanager-kps-kube-prometheus-stack-alertmanager-0   1m    22Mi    
+kps-grafana-8bb4d8669-lpgsl                             16m   392Mi   
+kps-kube-prometheus-stack-operator-57c89cc64-m2fsp      3m    27Mi    
+kps-kube-state-metrics-766cfb5cdf-j887s                 4m    30Mi    
+prometheus-kps-kube-prometheus-stack-prometheus-0       14m   324Mi   
+
+### stage B: + Loki and Alloy (logs from 9 namespaces + Kubernetes events)
+-- 2026-12-11T17:38:11Z stage-b
+k3d-sentinel-serverlb 12.7MiB / 19.53GiB
+k3d-sentinel-agent-1 1.582GiB / 4GiB
+k3d-sentinel-agent-0 2.887GiB / 4GiB
+k3d-sentinel-server-0 2.371GiB / 4GiB
+WSL used MiB: 5762
+k3d-sentinel-agent-0    236m   1%    2923Mi   69%   
+k3d-sentinel-agent-1    133m   1%    1619Mi   38%   
+k3d-sentinel-server-0   322m   2%    2427Mi   57%   
+monitoring pods:
+alertmanager-kps-kube-prometheus-stack-alertmanager-0   1m    23Mi    
+alloy-7dcffc8764-lkxt2                                  8m    67Mi    
+kps-grafana-8bb4d8669-lpgsl                             14m   497Mi   
+kps-kube-prometheus-stack-operator-57c89cc64-m2fsp      3m    44Mi    
+kps-kube-state-metrics-766cfb5cdf-j887s                 3m    48Mi    
+loki-0                                                  9m    67Mi    
+netpol-probe                                            48m   26Mi    
+prom-probe                                              89m   10Mi    
+prometheus-kps-kube-prometheus-stack-prometheus-0       11m   344Mi   
+
+### after right-sizing (Grafana limit 512Mi, Recreate)
+-- 2026-12-11T18:01:35Z final
+k3d-sentinel-serverlb 12.73MiB / 19.53GiB
+k3d-sentinel-agent-1 1.634GiB / 4GiB
+k3d-sentinel-agent-0 2.988GiB / 4GiB
+k3d-sentinel-server-0 2.327GiB / 4GiB
+WSL used MiB: 5713
+k3d-sentinel-agent-0    391m   3%    3049Mi   72%   
+k3d-sentinel-agent-1    82m    0%    1654Mi   39%   
+k3d-sentinel-server-0   164m   1%    2381Mi   56%   
+monitoring pods:
+alertmanager-kps-kube-prometheus-stack-alertmanager-0   1m     27Mi    
+alloy-7dcffc8764-lkxt2                                  4m     64Mi    
+kps-grafana-8cd65f845-gcgwc                             212m   403Mi   
+kps-kube-prometheus-stack-operator-57c89cc64-m2fsp      3m     43Mi    
+kps-kube-state-metrics-766cfb5cdf-j887s                 3m     48Mi    
+loki-0                                                  7m     105Mi   
+prometheus-kps-kube-prometheus-stack-prometheus-0       12m    392Mi   
+grafana containers:
+kps-grafana-8cd65f845-gcgwc   grafana                  12m    227Mi   
+kps-grafana-8cd65f845-gcgwc   grafana-sc-dashboard     101m   74Mi    
+kps-grafana-8cd65f845-gcgwc   grafana-sc-datasources   101m   101Mi   

@@ -70,6 +70,8 @@ jobs:
           done
       - name: Kyverno policy unit tests
         run: make test-policies
+      - name: Prometheus alert rule unit tests (promtool)
+        run: tests/m8/rules.sh
 
   test:
     name: unit tests (ruff + pytest in the test image)

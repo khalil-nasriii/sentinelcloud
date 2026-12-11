@@ -1,0 +1,17 @@
+{{- if and .Values.metrics.serviceMonitor.enabled (.Capabilities.APIVersions.Has "monitoring.coreos.com/v1/ServiceMonitor") }}
+# M8: Prometheus scrapes the API's /metrics (request counts, latency histogram) through the Service.
+# job label = "hr-api" (the Service name), which the alert rules in monitoring/prometheus/rules use.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "hr.name" . }}
+  labels: {{- include "hr.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "hr.selector" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.metrics.serviceMonitor.interval }}
+      scheme: http
+{{- end }}

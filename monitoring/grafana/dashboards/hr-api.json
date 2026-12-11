@@ -1,0 +1,83 @@
+{
+  "uid": "sentinel-hr-api",
+  "title": "SentinelCloud / HR API",
+  "tags": ["sentinelcloud", "hr-api"],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "type": "custom",
+        "query": "production,development",
+        "current": { "text": "production", "value": "production" },
+        "options": [
+          { "text": "production", "value": "production", "selected": true },
+          { "text": "development", "value": "development", "selected": false }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Scrape targets up",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(up{job=\"hr-api\", namespace=\"$namespace\"})" }]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Requests / s",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "decimals": 2, "unit": "reqps" } },
+      "targets": [{ "refId": "A", "expr": "sum(rate(hr_http_requests_total{namespace=\"$namespace\"}[5m]))" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Refused requests (401/403), last 1 h",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "decimals": 0, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 10 }, { "color": "red", "value": 50 } ] } } },
+      "targets": [{ "refId": "A", "expr": "sum(increase(hr_http_requests_total{namespace=\"$namespace\", status=~\"401|403\"}[1h]))" }]
+    },
+    {
+      "id": 4, "type": "stat", "title": "5xx ratio (5 min)",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 2 } },
+      "targets": [{ "refId": "A", "expr": "(sum(rate(hr_http_requests_total{namespace=\"$namespace\", status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(hr_http_requests_total{namespace=\"$namespace\"}[5m])), 1e-9)" }]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Requests by status",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" } },
+      "targets": [{ "refId": "A", "expr": "sum by (status) (rate(hr_http_requests_total{namespace=\"$namespace\"}[5m]))", "legendFormat": "{{status}}" }]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Latency p50 / p95 by route",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.5, sum by (route, le) (rate(hr_http_request_duration_seconds_bucket{namespace=\"$namespace\"}[5m])))", "legendFormat": "p50 {{route}}" },
+        { "refId": "B", "expr": "histogram_quantile(0.95, sum by (route, le) (rate(hr_http_request_duration_seconds_bucket{namespace=\"$namespace\"}[5m])))", "legendFormat": "p95 {{route}}" }
+      ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Container memory (working set)",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "targets": [{ "refId": "A", "expr": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"$namespace\", container!=\"\", container!=\"POD\"})", "legendFormat": "{{pod}}/{{container}}" }]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Container CPU",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "targets": [{ "refId": "A", "expr": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\", container!=\"\", container!=\"POD\"}[5m]))", "legendFormat": "{{pod}}/{{container}}" }]
+    }
+  ]
+}

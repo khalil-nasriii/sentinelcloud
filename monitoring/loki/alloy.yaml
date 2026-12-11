@@ -1,0 +1,122 @@
+# Grafana Alloy values (M8, stage B): ships pod logs and Kubernetes events to Loki.
+#
+# Design choice (ADR 0006): Alloy runs as ONE Deployment that reads logs through the Kubernetes API
+# (loki.source.kubernetes), not as a DaemonSet reading /var/log/pods from each node. A DaemonSet needs a
+# hostPath volume, which PSA "baseline" on this namespace and Kyverno's disallow-privileged-and-host refuse.
+# Trade-off: every log line passes through the API server, which is fine for 3 nodes and ~30 pods but would
+# not scale to a large cluster (there you would run the DaemonSet in a dedicated, tightly-scoped namespace).
+controller:
+  type: deployment
+  replicas: 1
+  affinity:              # agent nodes only (the server node holds k3s)
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+  volumes:
+    extra:
+      - name: alloy-data           # WAL/positions; the root filesystem is read-only
+        emptyDir: { sizeLimit: 512Mi }
+
+alloy:
+  storagePath: /tmp/alloy
+  mounts:
+    varlog: false
+    dockercontainers: false
+    extra:
+      - name: alloy-data
+        mountPath: /tmp/alloy
+  resources:
+    requests: { cpu: 20m, memory: 96Mi }
+    limits: { cpu: 300m, memory: 384Mi }
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 473
+    runAsGroup: 473
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+    seccompProfile: { type: RuntimeDefault }
+  extraPorts: []
+  configMap:
+    create: true
+    content: |
+      // Pods in the namespaces that matter for operations and security investigations.
+      discovery.kubernetes "pods" {
+        role = "pod"
+        namespaces {
+          names = ["production", "development", "identity", "security", "monitoring", "kube-system", "kyverno", "cert-manager", "cnpg-system"]
+        }
+      }
+
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          target_label  = "app"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_node_name"]
+          target_label  = "node"
+        }
+      }
+
+      loki.source.kubernetes "pods" {
+        targets    = discovery.relabel.pods.output
+        forward_to = [loki.process.pods.receiver]
+      }
+
+      // The HR API writes one JSON object per line; promote the fields investigations filter on to labels
+      // only where cardinality is low (level, logger, outcome). Everything else stays in the line (| json).
+      loki.process "pods" {
+        stage.match {
+          selector = "{app=\"hr-api\", container=\"api\"}"
+          stage.json {
+            expressions = { level = "level", logger = "logger", outcome = "outcome" }
+          }
+          stage.labels {
+            values = { level = "", logger = "", outcome = "" }
+          }
+        }
+        forward_to = [loki.write.default.receiver]
+      }
+
+      // Kubernetes events (scheduling failures, OOM kills, admission refusals...) as log lines.
+      loki.source.kubernetes_events "events" {
+        job_name   = "kubernetes-events"
+        log_format = "json"
+        forward_to = [loki.write.default.receiver]
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+        }
+      }
+
+configReloader:
+  resources:
+    requests: { cpu: 5m, memory: 16Mi }
+    limits: { cpu: 50m, memory: 64Mi }
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 473
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+
+serviceMonitor:
+  enabled: true

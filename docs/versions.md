@@ -70,6 +70,21 @@ checksums as the workstation.
 The HR image is tagged with the last commit that changed the image sources (`git log -1 -- applications/hr-api`,
 chart excluded). `latest` is rejected by the Helm chart.
 
+## M8 observability (pinned 2026-12-11)
+| Component | Version | Pinning / why |
+|-----------|---------|---------------|
+| kube-prometheus-stack chart | 96.2.1 | exact chart version in `60-observability/main.tf`. Latest. |
+| Prometheus Operator | v0.95.2 | from the chart |
+| Prometheus | v3.17.0 | from the chart; the same image runs `promtool` in `tests/m8/rules.sh` |
+| Alertmanager | v0.35.1 | from the chart |
+| kube-state-metrics | v2.21.0 | from the chart |
+| Grafana | 13.4.0 | grafana-community chart 15.0.0, a dependency of kube-prometheus-stack |
+| Loki chart | 7.7.0 (Loki 3.6.11) | exact version in `logs.tf`, single-binary mode |
+| Alloy chart | 1.16.1 (Alloy v1.22.1) | exact version in `logs.tf`. Replaces Promtail, which Grafana deprecated in favour of Alloy. |
+| node-exporter | not installed | needs hostPath/hostNetwork, which our PSA and Kyverno policies forbid (ADR 0006) |
+
+Images come from the charts' pinned tags. Digest pinning of chart images is the same open item as for M3/M5 charts.
+
 ## Checksum sources, explained
 - **Vendor checksum file** (kubectl, helm, vault): the project publishes the hash next to the binary.
 - **GitHub asset digest** (the other tools): GitHub computes a sha256 of each release asset at upload and
