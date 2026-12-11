@@ -20,6 +20,7 @@ Alertmanager, Grafana, kube-state-metrics, operator), then **stage B** (logs: Lo
 | `apply-rightsize.txt` | Grafana memory 384 Mi -> 512 Mi limit; first attempt blocked by quota; second with `Recreate`; idempotent plan | Apply complete, plan exit 0 (no changes) |
 | `rbac-monitoring.txt` | `kubectl auth can-i` per persona group in `monitoring` | developers: nothing; analysts: read pods only; platform-admins: all |
 | `netpol-final.txt` | `make test-m8` after right-sizing | promtool SUCCESS, 23 passed, 0 failed |
+| `secrets-scan.txt` | full-history gitleaks after the M8 commits (one public `kid` false positive allowlisted) | no leaks found |
 
 What `netpol.sh` checks (each line is PASS/FAIL in the files):
 - nothing outside the namespace reaches the backends: a `development` pod is blocked from Prometheus, Alertmanager,
