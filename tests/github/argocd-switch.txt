@@ -9,3 +9,32 @@ replaced git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
  6 files changed, 8 insertions(+), 8 deletions(-)
 next: commit, push to https://github.com/khalil-nasriii/sentinelcloud.git, make gitops (stage 70 opens HTTPS egress for github.com by itself), make gitops-bootstrap
 5
+## stage 70 with allow_github_egress=true
+kubernetes_service_v1.mirror: Refreshing state... [id=gitops/git-mirror]
+kubernetes_network_policy_v1.mirror_ingress: Refreshing state... [id=gitops/allow-repo-server-to-git-mirror]
+kubernetes_persistent_volume_claim_v1.mirror: Refreshing state... [id=gitops/git-mirror]
+kubernetes_network_policy_v1.repo_server_to_mirror: Refreshing state... [id=gitops/allow-repo-server-egress-git]
+kubernetes_deployment_v1.mirror: Refreshing state... [id=gitops/git-mirror]
+  # helm_release.argocd will be updated in-place
+                              - url  = "git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git"
+              -       url: git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git
+  # kubernetes_network_policy_v1.repo_server_to_mirror will be updated in-place
+  ~ resource "kubernetes_network_policy_v1" "repo_server_to_mirror" {
+kubernetes_network_policy_v1.repo_server_to_mirror: Modifying... [id=gitops/allow-repo-server-egress-git]
+kubernetes_network_policy_v1.repo_server_to_mirror: Modifications complete after 0s [id=gitops/allow-repo-server-egress-git]
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+repo_url = "git://git-mirror.gitops.svc.cluster.local/sentinelcloud.git"
+## make gitops-push (GitHub + mirror)
+kubectl -n gitops rollout status deploy/git-mirror --timeout=2m
+deployment "git-mirror" successfully rolled out
+git -c protocol.ext.allow=always push "ext::kubectl --context k3d-sentinel -n gitops exec -i deploy/git-mirror -c git -- %S /srv/git/sentinelcloud.git" main:main
+To ext::kubectl --context k3d-sentinel -n gitops exec -i deploy/git-mirror -c git -- %S /srv/git/sentinelcloud.git
+   b100664..a42ff9f  main -> main
+kubectl -n gitops annotate applications.argoproj.io --all argocd.argoproj.io/refresh=normal --overwrite >/dev/null 2>&1
+## make gitops-bootstrap
+kubectl apply -f gitops/bootstrap/projects.yaml -f gitops/bootstrap/root.yaml
+appproject.argoproj.io/default unchanged
+appproject.argoproj.io/bootstrap configured
+appproject.argoproj.io/sentinel-apps configured
+appproject.argoproj.io/sec-lab configured
+application.argoproj.io/sentinel-root configured

@@ -31,6 +31,10 @@ output "argocd_url" {
   value = "https://argocd.localhost:8443"
 }
 
-output "repo_url" {
+output "repo_url" { # what Argo CD reads (gitops/argocd/values.yaml); the mirror stays as a fallback
+  value = yamldecode(file("${path.module}/../../../gitops/argocd/values.yaml")).configs.repositories.sentinelcloud.url
+}
+
+output "mirror_url" {
   value = local.mirror_url
 }
