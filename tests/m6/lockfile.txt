@@ -1,0 +1,11 @@
+### make lock is reproducible: re-run and diff (2026-12-11T16:53:03Z)
+make lock exit=0
+requirements.txt identical after re-lock
+### tamper test: every hash of one package (alembic) replaced; pip must refuse the download
+# (a first attempt replaced only ONE hash line: pip accepts any listed hash for a package, i.e. one per
+#  wheel/sdist, so that build passed. Correct test: change all of the package's hashes.)
+hash lines changed: 2
+#10 0.730 ERROR: THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE. If you have updated the package versions, please update the hashes. Otherwise, examine the package contents carefully; someone may have tampered with them.
+#10 0.730         Expected sha256 0000000000000000000000000000000000000000000000000000000000000000
+#10 0.730              Got        9970712cfb81ea26c8658d378aaa5b8f6ff9146e5bb111d70497c164016cf598
+tampered build exit=1 (non-zero expected)

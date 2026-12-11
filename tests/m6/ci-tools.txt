@@ -1,0 +1,5 @@
+### scripts/ci-tools.sh ~/.local/bin actionlint hadolint (2026-12-11T16:49:45Z)
+ok   actionlint v1.7.12 (sha256 verified)
+ok   hadolint v2.16.1 (sha256 verified)
+1.7.12
+Haskell Dockerfile Linter 2.16.1

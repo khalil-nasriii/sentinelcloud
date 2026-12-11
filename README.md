@@ -5,7 +5,8 @@ It covers Kubernetes (k3d), infrastructure as code (OpenTofu and Ansible), IAM (
 CI/CD (GitHub Actions and Trivy), GitOps (Argo CD), policy (Kyverno), observability (Prometheus, Grafana and Loki),
 and runtime security with eBPF (Cilium/Hubble, Tetragon and Falco).
 
-> **Status: M5 complete.** Only what is listed as done below has been tested. Evidence is in `tests/`.
+> **Status: M5 complete; M6 built and tested locally** (publishing to GHCR and keyless signing run on the first
+> push to GitHub, not yet done). Only what is listed as done below has been tested. Evidence is in `tests/`.
 
 ## Quick start (WSL2 Ubuntu 24.04 with Docker Desktop WSL integration)
 ```bash
@@ -21,6 +22,7 @@ make deploy-dev deploy-prod   # https://hr-dev.localhost:8443 and https://hr.loc
 make test-m5     # live MFA / role / Vault tests; tests/m3/e2e.sh still runs (now with Keycloak tokens)
 make policies    # Kyverno policies (MODE=Audit|Enforce); make test-policies test-netpol test-rbac
 make personas    # kubectl through Keycloak (kubelogin) per persona + a 7-day break-glass admin certificate
+make ci          # the CI pipeline locally: gitleaks (history), lint, tests, Trivy gate + SBOM, negative gate test
 make lab         # OR all of the above in one go, timed (scripts/rebuild.sh); see tests/m5-rebuild
 make down        # stop the cluster, keep data   |  make start  to resume
 make destroy     # delete the cluster and all data (asks you to type the cluster name)
@@ -40,7 +42,7 @@ Everything listens on 127.0.0.1 only:
 | eBPF gate | Do eBPF tools work on the WSL2 kernel? | ✅ passed ([evidence](tests/ebpf-gate), [ADR 0002](docs/adr/0002-ebpf-gate.md)) |
 | M4 | Kubernetes security and policies | ✅ done ([evidence](tests/m4), [security baseline](docs/security-baseline.md), [ADR 0003](docs/adr/0003-netpol-and-admission-control.md)) |
 | M5 | Keycloak, MFA, RBAC and Vault | ✅ done ([evidence](tests/m5), [IAM](docs/iam.md), [secrets](docs/secrets.md), [ADR 0004](docs/adr/0004-identity-and-secrets.md)) |
-| M6 | GitHub Actions and Trivy | next |
+| M6 | GitHub Actions and Trivy | 🟡 local part done ([evidence](tests/m6), [CI/CD](docs/cicd.md), [ADR 0005](docs/adr/0005-ci-supply-chain.md)); first GitHub run pending |
 | M7 | Argo CD and GitOps | planned |
 | M8 | Prometheus, Grafana and Loki | planned |
 | M9 | Falco and incident response | planned |
@@ -59,6 +61,9 @@ Everything listens on 127.0.0.1 only:
 | `infrastructure/opentofu/40-realm` | realm "sentinel" as code: roles, groups, conditional MFA flows, clients |
 | `infrastructure/opentofu/50-vault` | Vault as code: audit, Kubernetes auth, KV v2, database engine, policies |
 | `kubernetes/policies/` | Kyverno policies (CEL) with offline tests in `tests/` |
-| `applications/hr-api/` | FastAPI HR service, Dockerfile, Alembic migrations, Helm chart |
+| `applications/hr-api/` | FastAPI HR service, Dockerfile, hash-locked requirements, Alembic migrations, Helm chart |
+| `.github/` | CI workflow (SHA-pinned actions) and Dependabot |
+| `security/trivy/` | gate exceptions file and the deliberately vulnerable demo image |
+| `scripts/ci-tools.sh`, `scripts/trivy-gate.sh` | pinned tool installer and the Trivy gate, shared by CI and the workstation |
 | `docs/` | baseline, versions, architecture decision records |
 | `tests/` | raw evidence for each milestone |

@@ -1,0 +1,75 @@
+### GATE on the HR API runtime image (must PASS) 2026-12-11T16:50:44Z
+== Trivy 0.77.0 report: hr-api:m6-local (all severities, informational)
+  hr-api:m6-local (debian 13.8) [os-pkgs]: 190 total; CRITICAL 0 (fixable 0), HIGH 47 (fixable 0), MEDIUM 56 (fixable 0), LOW 70 (fixable 2), UNKNOWN 17 (fixable 0)
+== SBOM: /tmp/m6-hr/sbom.cdx.json (116 components); full report: /tmp/m6-hr/trivy-report.json
+== GATE: fixable HIGH/CRITICAL vulnerabilities and embedded secrets
+
+Report Summary
+
+┌───────────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┬─────────┐
+│                                    Target                                     │    Type    │ Vulnerabilities │ Secrets │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ hr-api:m6-local (debian 13.8)                                                 │   debian   │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/alembic-1.20.1.dist-info/METADATA           │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/annotated_doc-0.0.7.dist-info/METADATA      │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/annotated_types-0.8.0.dist-info/METADATA    │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/anyio-4.16.0.dist-info/METADATA             │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/cffi-2.1.1.dist-info/METADATA               │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/click-8.5.1.dist-info/METADATA              │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/cryptography-51.0.1.dist-info/METADATA      │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/faker-40.69.0.dist-info/METADATA            │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/fastapi-0.166.0.dist-info/METADATA          │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/h11-0.16.0.dist-info/METADATA               │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/idna-3.22.dist-info/METADATA                │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/mako-1.4.3.dist-info/METADATA               │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info/METADATA         │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/opentelemetry_api-1.46.1.dist-info/METADATA │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/prometheus_client-0.26.0.dist-info/METADATA │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/psycopg-3.3.10.dist-info/METADATA           │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/psycopg_binary-3.3.10.dist-info/METADATA    │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/pycparser-3.12.dist-info/METADATA           │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/pydantic-2.14.4.dist-info/METADATA          │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/pydantic_core-2.50.5.dist-info/METADATA     │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/pydantic_settings-2.16.4.dist-info/METADATA │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/pyjwt-2.15.1.dist-info/METADATA             │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/python_dotenv-1.2.4.dist-info/METADATA      │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/sqlalchemy-2.1.10.dist-info/METADATA        │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/starlette-1.10.0.dist-info/METADATA         │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/typing_extensions-4.16.0.dist-info/METADATA │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/typing_inspection-0.4.5.dist-info/METADATA  │ python-pkg │        0        │    -    │
+├───────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ venv/lib/python3.14/site-packages/uvicorn-0.56.0.dist-info/METADATA           │ python-pkg │        0        │    -    │
+└───────────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+GATE PASSED: hr-api:m6-local
+gate exit=0

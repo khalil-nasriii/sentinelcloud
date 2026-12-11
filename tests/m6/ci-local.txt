@@ -1,0 +1,249 @@
+### make ci (local mirror of the pipeline) 2026-12-11T16:53:30Z
+make --no-print-directory secrets-scan lint-ci test
+gitleaks git --redact --no-banner --exit-code 1 --log-opts="--all" .
+[90m5:53PM[0m [32mINF[0m [1m37 commits scanned.[0m
+[90m5:53PM[0m [32mINF[0m [1mscanned ~1896866 bytes (1.90 MB) in 246ms[0m
+[90m5:53PM[0m [32mINF[0m [1mno leaks found[0m
+actionlint
+hadolint applications/hr-api/Dockerfile infrastructure/platform/keycloak/Dockerfile
+make --no-print-directory fmt validate
+tofu fmt -check -recursive infrastructure/opentofu
+[32m[1mSuccess![0m The configuration is valid.[0m
+[32m[1mSuccess![0m The configuration is valid.[0m
+[32m[1mSuccess![0m The configuration is valid.[0m
+[32m[1mSuccess![0m The configuration is valid.[0m
+[32m[1mSuccess![0m The configuration is valid.[0m
+[32m[1mSuccess![0m The configuration is valid.[0m
+for env in dev prod; do helm lint applications/hr-api/chart -f applications/hr-api/chart/values-$env.yaml --set image.tag=ci-lint; done
+==> Linting applications/hr-api/chart
+[INFO] Chart.yaml: icon is recommended
+1 chart(s) linted, 0 chart(s) failed
+==> Linting applications/hr-api/chart
+[INFO] Chart.yaml: icon is recommended
+1 chart(s) linted, 0 chart(s) failed
+make --no-print-directory test-policies
+kyverno test kubernetes/policies/tests
+Loading test generate-default-deny ( kubernetes/policies/tests/generate/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 2 resources with 0 exceptions ...
+  Checking results ...
+│────│───────────────────────│───────────────────────│───────────────────│────────│────────│
+│ ID │ POLICY                │ RULE                  │ RESOURCE          │ RESULT │ REASON │
+│────│───────────────────────│───────────────────────│───────────────────│────────│────────│
+│ 1  │ generate-default-deny │ generate-default-deny │ /default-deny-all │ Pass   │ Ok     │
+│ 2  │ generate-default-deny │ generate-default-deny │ /allow-dns-egress │ Pass   │ Ok     │
+│────│───────────────────────│───────────────────────│───────────────────│────────│────────│
+Loading test require-pod-hardening ( kubernetes/policies/tests/hardening/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 5 resources with 0 exceptions ...
+  Checking results ...
+│────│───────────────────────│────────────│───────────────────────────────────────────────│────────│────────│
+│ ID │ POLICY                │ RULE       │ RESOURCE                                      │ RESULT │ REASON │
+│────│───────────────────────│────────────│───────────────────────────────────────────────│────────│────────│
+│ 1  │ require-pod-hardening │ validation │ v1/Pod/production/good                        │ Pass   │ Ok     │
+│ 2  │ require-pod-hardening │ validation │ v1/Pod/production/bad-root                    │ Pass   │ Ok     │
+│ 3  │ require-pod-hardening │ validation │ v1/Pod/development/bad-writable-fs            │ Pass   │ Ok     │
+│ 4  │ require-pod-hardening │ validation │ v1/Pod/development/bad-no-drop                │ Pass   │ Ok     │
+│ 5  │ require-pod-hardening │            │ v1/Pod/monitoring/other-namespace-not-checked │ Pass   │ Ok     │
+│────│───────────────────────│────────────│───────────────────────────────────────────────│────────│────────│
+Loading test require-labels ( kubernetes/policies/tests/labels/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 4 resources with 0 exceptions ...
+  Checking results ...
+│────│────────────────│────────────│──────────────────────────────────────────────│────────│────────│
+│ ID │ POLICY         │ RULE       │ RESOURCE                                     │ RESULT │ REASON │
+│────│────────────────│────────────│──────────────────────────────────────────────│────────│────────│
+│ 1  │ require-labels │ validation │ v1/Pod/production/good                       │ Pass   │ Ok     │
+│ 2  │ require-labels │ validation │ v1/Pod/production/bad-no-labels              │ Pass   │ Ok     │
+│ 3  │ require-labels │ validation │ v1/Pod/development/bad-missing-part-of       │ Pass   │ Ok     │
+│ 4  │ require-labels │ validation │ apps/v1/Deployment/production/bad-deployment │ Pass   │ Ok     │
+│────│────────────────│────────────│──────────────────────────────────────────────│────────│────────│
+Loading test disallow-privileged-and-host ( kubernetes/policies/tests/privileged/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 6 resources with 0 exceptions ...
+  Checking results ...
+│────│──────────────────────────────│────────────│───────────────────────────────────│────────│────────│
+│ ID │ POLICY                       │ RULE       │ RESOURCE                          │ RESULT │ REASON │
+│────│──────────────────────────────│────────────│───────────────────────────────────│────────│────────│
+│ 1  │ disallow-privileged-and-host │ validation │ v1/Pod/production/good            │ Pass   │ Ok     │
+│ 2  │ disallow-privileged-and-host │ validation │ v1/Pod/security/bad-privileged    │ Pass   │ Ok     │
+│ 3  │ disallow-privileged-and-host │ validation │ v1/Pod/monitoring/bad-hostnetwork │ Pass   │ Ok     │
+│ 4  │ disallow-privileged-and-host │ validation │ v1/Pod/monitoring/bad-hostpid     │ Pass   │ Ok     │
+│ 5  │ disallow-privileged-and-host │ validation │ v1/Pod/development/bad-hostpath   │ Pass   │ Ok     │
+│ 6  │ disallow-privileged-and-host │ validation │ v1/Pod/development/bad-cap-add    │ Pass   │ Ok     │
+│────│──────────────────────────────│────────────│───────────────────────────────────│────────│────────│
+Loading test restrict-image-registries ( kubernetes/policies/tests/registries/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 9 resources with 0 exceptions ...
+  Checking results ...
+│────│───────────────────────────│────────────│──────────────────────────────────────│────────│────────│
+│ ID │ POLICY                    │ RULE       │ RESOURCE                             │ RESULT │ REASON │
+│────│───────────────────────────│────────────│──────────────────────────────────────│────────│────────│
+│ 1  │ restrict-image-registries │ validation │ v1/Pod/production/ok-k3d             │ Pass   │ Ok     │
+│ 2  │ restrict-image-registries │ validation │ v1/Pod/development/ok-local          │ Pass   │ Ok     │
+│ 3  │ restrict-image-registries │ validation │ v1/Pod/production/ok-ghcr-own        │ Pass   │ Ok     │
+│ 4  │ restrict-image-registries │ validation │ v1/Pod/production/ok-cnpg            │ Pass   │ Ok     │
+│ 5  │ restrict-image-registries │ validation │ v1/Pod/production/bad-dockerhub      │ Pass   │ Ok     │
+│ 6  │ restrict-image-registries │ validation │ v1/Pod/development/bad-short-name    │ Pass   │ Ok     │
+│ 7  │ restrict-image-registries │ validation │ v1/Pod/production/bad-ghcr-other     │ Pass   │ Ok     │
+│ 8  │ restrict-image-registries │ validation │ v1/Pod/production/bad-lookalike      │ Pass   │ Ok     │
+│ 9  │ restrict-image-registries │ validation │ v1/Pod/production/bad-init-container │ Pass   │ Ok     │
+│────│───────────────────────────│────────────│──────────────────────────────────────│────────│────────│
+Loading test require-requests-limits ( kubernetes/policies/tests/resources/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 3 resources with 0 exceptions ...
+  Checking results ...
+│────│─────────────────────────│────────────│─────────────────────────────────────│────────│────────│
+│ ID │ POLICY                  │ RULE       │ RESOURCE                            │ RESULT │ REASON │
+│────│─────────────────────────│────────────│─────────────────────────────────────│────────│────────│
+│ 1  │ require-requests-limits │ validation │ v1/Pod/production/good              │ Pass   │ Ok     │
+│ 2  │ require-requests-limits │ validation │ v1/Pod/security/bad-no-resources    │ Pass   │ Ok     │
+│ 3  │ require-requests-limits │ validation │ v1/Pod/security/bad-no-memory-limit │ Pass   │ Ok     │
+│────│─────────────────────────│────────────│─────────────────────────────────────│────────│────────│
+Loading test disallow-latest-tag ( kubernetes/policies/tests/tags/kyverno-test.yaml ) ...
+  Loading values/variables ...
+  Loading policies ...
+  Loading resources ...
+  Loading exceptions ...
+  Applying 1 policy to 7 resources with 0 exceptions ...
+  Checking results ...
+│────│─────────────────────│────────────│────────────────────────────────────────│────────│────────│
+│ ID │ POLICY              │ RULE       │ RESOURCE                               │ RESULT │ REASON │
+│────│─────────────────────│────────────│────────────────────────────────────────│────────│────────│
+│ 1  │ disallow-latest-tag │ validation │ v1/Pod/development/ok-tag              │ Pass   │ Ok     │
+│ 2  │ disallow-latest-tag │ validation │ v1/Pod/development/ok-digest           │ Pass   │ Ok     │
+│ 3  │ disallow-latest-tag │ validation │ v1/Pod/development/ok-tag-and-digest   │ Pass   │ Ok     │
+│ 4  │ disallow-latest-tag │ validation │ v1/Pod/development/bad-untagged        │ Pass   │ Ok     │
+│ 5  │ disallow-latest-tag │ validation │ v1/Pod/development/bad-port-no-tag     │ Pass   │ Ok     │
+│ 6  │ disallow-latest-tag │ validation │ v1/Pod/development/bad-latest          │ Pass   │ Ok     │
+│ 7  │ disallow-latest-tag │ validation │ v1/Pod/development/bad-latest-registry │ Pass   │ Ok     │
+│────│─────────────────────│────────────│────────────────────────────────────────│────────│────────│
+Test Summary: 36 tests passed and 0 tests failed
+docker build --target test -t hr-api:test applications/hr-api
+#0 building with "default" instance using docker driver
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.46kB done
+#1 DONE 0.0s
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.2s
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+#4 [internal] load metadata for docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#4 DONE 0.0s
+#5 [internal] load .dockerignore
+#5 transferring context: 107B done
+#5 DONE 0.0s
+#6 [builder 1/4] FROM docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0
+#6 resolve docker.io/library/python:3.14.11-slim-trixie@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 0.0s done
+#6 DONE 0.0s
+#7 [internal] load build context
+#7 transferring context: 83.96kB done
+#7 DONE 0.0s
+#8 [builder 2/4] RUN python -m venv /venv
+#8 CACHED
+#9 [test 4/5] COPY . .
+#9 CACHED
+#10 [builder 3/4] COPY requirements.txt /tmp/requirements.txt
+#10 CACHED
+#11 [test 3/5] WORKDIR /src
+#11 CACHED
+#12 [builder 4/4] RUN /venv/bin/pip install --require-hashes --no-deps -r /tmp/requirements.txt
+#12 CACHED
+#13 [test 1/5] COPY requirements-dev.txt /tmp/requirements-dev.txt
+#13 CACHED
+#14 [test 2/5] RUN /venv/bin/pip install --require-hashes --no-deps -r /tmp/requirements-dev.txt
+#14 CACHED
+#15 [test 5/5] RUN /venv/bin/ruff check app tools tests && /venv/bin/pytest -p no:cacheprovider
+#15 CACHED
+#16 exporting to image
+#16 exporting layers done
+#16 exporting manifest sha256:99ff2633ed5b94a12ec1df1043006292f45d934916571e8a7261d0131f97ab34 done
+#16 exporting config sha256:4f602ee426d55f3e37a2a047330f3050462cd5723fa1287232520919e3ce3aa9 done
+#16 exporting attestation manifest sha256:cd56f967024b8d7f2dc03cbbc1cb34f256a04c3b0959b40f32021ac19e85088f 0.0s done
+#16 exporting manifest list sha256:ece04ed4f6cdfc6f0b1dd071343b8f08370864a5f023fdbbc908bf672a973321 done
+#16 naming to docker.io/library/hr-api:test done
+#16 unpacking to docker.io/library/hr-api:test done
+#16 DONE 0.1s
+docker build -q --target runtime -t hr-api:ci-local applications/hr-api
+sha256:553b7a4378997aa73ac0398d19d91cd18ec4a32b770a03498e1869051fba6bab
+scripts/trivy-gate.sh hr-api:ci-local out/ci-local
+== Trivy 0.77.0 report: hr-api:ci-local (all severities, informational)
+  hr-api:ci-local (debian 13.8) [os-pkgs]: 190 total; CRITICAL 0 (fixable 0), HIGH 47 (fixable 0), MEDIUM 56 (fixable 0), LOW 70 (fixable 2), UNKNOWN 17 (fixable 0)
+== SBOM: out/ci-local/sbom.cdx.json (116 components); full report: out/ci-local/trivy-report.json
+== GATE: fixable HIGH/CRITICAL vulnerabilities and embedded secrets
+Report Summary
+┌───────────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┬─────────┐
+│                                    Target                                     │    Type    │ Vulnerabilities │ Secrets │
+│ hr-api:ci-local (debian 13.8)                                                 │   debian   │        0        │    -    │
+└───────────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┴─────────┘
+GATE PASSED: hr-api:ci-local
+make --no-print-directory gate-demo
+docker build -q -t sentinel-gate-demo:vulnerable security/trivy/demo-vulnerable
+sha256:11b4a88cb5d53d14f73941a90cb424a604f83c11373ed8d93c542bf8d6abe810
+== Trivy 0.77.0 report: sentinel-gate-demo:vulnerable (all severities, informational)
+  Python [lang-pkgs]: 22 total; CRITICAL 0 (fixable 0), HIGH 9 (fixable 9), MEDIUM 12 (fixable 12), LOW 1 (fixable 1), UNKNOWN 0 (fixable 0)
+  sentinel-gate-demo:vulnerable (debian 13.8) [os-pkgs]: 190 total; CRITICAL 0 (fixable 0), HIGH 47 (fixable 0), MEDIUM 56 (fixable 0), LOW 70 (fixable 2), UNKNOWN 17 (fixable 0)
+== GATE: fixable HIGH/CRITICAL vulnerabilities and embedded secrets
+Report Summary
+┌──────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┬─────────┐
+│                                  Target                                  │    Type    │ Vulnerabilities │ Secrets │
+│ sentinel-gate-demo:vulnerable (debian 13.8)                              │   debian   │        0        │    -    │
+│ Python                                                                   │ python-pkg │        1        │    -    │
+│ usr/local/lib/python3.14/site-packages/Jinja2-2.10.dist-info/METADATA    │ python-pkg │        1        │    -    │
+│ usr/local/lib/python3.14/site-packages/pip-26.3.dist-info/METADATA       │ python-pkg │        0        │    -    │
+│ usr/local/lib/python3.14/site-packages/urllib3-1.24.1.dist-info/METADATA │ python-pkg │        7        │    -    │
+└──────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┴─────────┘
+Python (python-pkg)
+===================
+Total: 9 (HIGH: 9, CRITICAL: 0)
+┌────────────────────┬────────────────┬──────────┬────────┬───────────────────┬────────────────┬──────────────────────────────────────────────────────────────┐
+│      Library       │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version  │                            Title                             │
+│ Jinja2 (METADATA)  │ CVE-2019-10906 │ HIGH     │ fixed  │ 2.10              │ 2.10.1         │ python-jinja2: str.format_map allows sandbox escape          │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2019-10906                   │
+│ setuptools         │ CVE-2025-47273 │          │        │ 70.3.0            │ 78.1.1         │ setuptools: Path Traversal Vulnerability in setuptools       │
+│                    │                │          │        │                   │                │ PackageIndex                                                 │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2025-47273                   │
+│ urllib3 (METADATA) │ CVE-2019-11324 │          │        │ 1.24.1            │ 1.24.2         │ python-urllib3: Certification mishandle when error should be │
+│                    │                │          │        │                   │                │ thrown                                                       │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2019-11324                   │
+│                    │ CVE-2023-43804 │          │        │                   │ 2.0.6, 1.26.17 │ python-urllib3: Cookie request header isn't stripped during  │
+│                    │                │          │        │                   │                │ cross-origin redirects                                       │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2023-43804                   │
+│                    │ CVE-2025-66418 │          │        │                   │ 2.6.0          │ urllib3: urllib3: Unbounded decompression chain leads to     │
+│                    │                │          │        │                   │                │ resource exhaustion                                          │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2025-66418                   │
+│                    │ CVE-2025-66471 │          │        │                   │                │ urllib3: urllib3 Streaming API improperly handles highly     │
+│                    │                │          │        │                   │                │ compressed data                                              │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2025-66471                   │
+│                    │ CVE-2026-21441 │          │        │                   │ 2.6.3          │ urllib3: urllib3 vulnerable to decompression-bomb safeguard  │
+│                    │                │          │        │                   │                │ bypass when following HTTP redirects (streaming...           │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2026-21441                   │
+│                    │ CVE-2026-44431 │          │        │                   │ 2.7.0          │ urllib3: urllib3: Information disclosure via cross-origin    │
+│                    │                │          │        │                   │                │ redirects forwarding sensitive headers                       │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2026-44431                   │
+│                    │ CVE-2026-97689 │          │        │                   │ 2.8.0          │ urllib3: urllib3: Denial of Service via unbounded memory     │
+│                    │                │          │        │                   │                │ allocation in chunk parser...                                │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2026-97689                   │
+└────────────────────┴────────────────┴──────────┴────────┴───────────────────┴────────────────┴──────────────────────────────────────────────────────────────┘
+GATE FAILED: sentinel-gate-demo:vulnerable (exit 1)
+OK: the gate blocked the vulnerable image
+make ci exit=0

@@ -1,0 +1,74 @@
+### build the deliberately vulnerable demo image 2026-12-11T16:51:07Z
+sha256:a1fcf511f5f15bbfd340039c68c64195cdbc577cc2cf4182a323c63c2e7a2072
+build exit=0
+### GATE on the vulnerable demo image (must FAIL)
+== Trivy 0.77.0 report: sentinel-gate-demo:vulnerable (all severities, informational)
+  Python [lang-pkgs]: 22 total; CRITICAL 0 (fixable 0), HIGH 9 (fixable 9), MEDIUM 12 (fixable 12), LOW 1 (fixable 1), UNKNOWN 0 (fixable 0)
+  sentinel-gate-demo:vulnerable (debian 13.8) [os-pkgs]: 190 total; CRITICAL 0 (fixable 0), HIGH 47 (fixable 0), MEDIUM 56 (fixable 0), LOW 70 (fixable 2), UNKNOWN 17 (fixable 0)
+== GATE: fixable HIGH/CRITICAL vulnerabilities and embedded secrets
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┬─────────┐
+│                                  Target                                  │    Type    │ Vulnerabilities │ Secrets │
+├──────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ sentinel-gate-demo:vulnerable (debian 13.8)                              │   debian   │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ Python                                                                   │ python-pkg │        1        │    -    │
+├──────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.14/site-packages/Jinja2-2.10.dist-info/METADATA    │ python-pkg │        1        │    -    │
+├──────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.14/site-packages/pip-26.3.dist-info/METADATA       │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.14/site-packages/urllib3-1.24.1.dist-info/METADATA │ python-pkg │        7        │    -    │
+└──────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+Python (python-pkg)
+===================
+Total: 9 (HIGH: 9, CRITICAL: 0)
+
+┌────────────────────┬────────────────┬──────────┬────────┬───────────────────┬────────────────┬──────────────────────────────────────────────────────────────┐
+│      Library       │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version  │                            Title                             │
+├────────────────────┼────────────────┼──────────┼────────┼───────────────────┼────────────────┼──────────────────────────────────────────────────────────────┤
+│ Jinja2 (METADATA)  │ CVE-2019-10906 │ HIGH     │ fixed  │ 2.10              │ 2.10.1         │ python-jinja2: str.format_map allows sandbox escape          │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2019-10906                   │
+├────────────────────┼────────────────┤          │        ├───────────────────┼────────────────┼──────────────────────────────────────────────────────────────┤
+│ setuptools         │ CVE-2025-47273 │          │        │ 70.3.0            │ 78.1.1         │ setuptools: Path Traversal Vulnerability in setuptools       │
+│                    │                │          │        │                   │                │ PackageIndex                                                 │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2025-47273                   │
+├────────────────────┼────────────────┤          │        ├───────────────────┼────────────────┼──────────────────────────────────────────────────────────────┤
+│ urllib3 (METADATA) │ CVE-2019-11324 │          │        │ 1.24.1            │ 1.24.2         │ python-urllib3: Certification mishandle when error should be │
+│                    │                │          │        │                   │                │ thrown                                                       │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2019-11324                   │
+│                    ├────────────────┤          │        │                   ├────────────────┼──────────────────────────────────────────────────────────────┤
+│                    │ CVE-2023-43804 │          │        │                   │ 2.0.6, 1.26.17 │ python-urllib3: Cookie request header isn't stripped during  │
+│                    │                │          │        │                   │                │ cross-origin redirects                                       │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2023-43804                   │
+│                    ├────────────────┤          │        │                   ├────────────────┼──────────────────────────────────────────────────────────────┤
+│                    │ CVE-2025-66418 │          │        │                   │ 2.6.0          │ urllib3: urllib3: Unbounded decompression chain leads to     │
+│                    │                │          │        │                   │                │ resource exhaustion                                          │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2025-66418                   │
+│                    ├────────────────┤          │        │                   │                ├──────────────────────────────────────────────────────────────┤
+│                    │ CVE-2025-66471 │          │        │                   │                │ urllib3: urllib3 Streaming API improperly handles highly     │
+│                    │                │          │        │                   │                │ compressed data                                              │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2025-66471                   │
+│                    ├────────────────┤          │        │                   ├────────────────┼──────────────────────────────────────────────────────────────┤
+│                    │ CVE-2026-21441 │          │        │                   │ 2.6.3          │ urllib3: urllib3 vulnerable to decompression-bomb safeguard  │
+│                    │                │          │        │                   │                │ bypass when following HTTP redirects (streaming...           │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2026-21441                   │
+│                    ├────────────────┤          │        │                   ├────────────────┼──────────────────────────────────────────────────────────────┤
+│                    │ CVE-2026-44431 │          │        │                   │ 2.7.0          │ urllib3: urllib3: Information disclosure via cross-origin    │
+│                    │                │          │        │                   │                │ redirects forwarding sensitive headers                       │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2026-44431                   │
+│                    ├────────────────┤          │        │                   ├────────────────┼──────────────────────────────────────────────────────────────┤
+│                    │ CVE-2026-97689 │          │        │                   │ 2.8.0          │ urllib3: urllib3: Denial of Service via unbounded memory     │
+│                    │                │          │        │                   │                │ allocation in chunk parser...                                │
+│                    │                │          │        │                   │                │ https://avd.aquasec.com/nvd/cve-2026-97689                   │
+└────────────────────┴────────────────┴──────────┴────────┴───────────────────┴────────────────┴──────────────────────────────────────────────────────────────┘
+GATE FAILED: sentinel-gate-demo:vulnerable (exit 1)
+gate exit=1
+EXPECTED: the gate blocked the vulnerable image

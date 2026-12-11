@@ -49,6 +49,24 @@ Every download is sha256-verified by Ansible before install.
 | Keycloak database | PostgreSQL 18.7 (same CNPG image as the HR app) | image digest |
 | eBPF gate images | Tetragon v1.8.0, Falco 0.45.2, Cilium v1.20.5 (bpftool only), alpine 3.22 | tags (test only) |
 
+## M6 CI/CD and supply chain (pinned 2026-12-11)
+| Component | Version | Pinning / why |
+|-----------|---------|---------------|
+| actionlint | v1.7.12 | `tools.yml`, GitHub asset digest. Latest. Lints the workflow (and runs shellcheck on `run:` blocks where shellcheck is installed, e.g. GitHub runners). |
+| hadolint | v2.16.1 | `tools.yml`, GitHub asset digest. Latest. Dockerfile linter. |
+| pip-tools (`make lock`) | 7.7.0 | exact pin in the Makefile. Latest. Generates the hash-locked `requirements*.txt`. |
+| actions/checkout | v7.0.1 | commit `3d3c42e5` |
+| actions/upload-artifact | v7.0.2 | commit `cf430e03` |
+| docker/setup-buildx-action | v4.4.1 | commit `f87e5991` |
+| docker/build-push-action | v7.4.0 | commit `c3c9e263` |
+| docker/login-action | v4.8.0 | commit `8aa5831f` |
+| github/codeql-action (upload-sarif) | v4.39.6 | commit `81959589` (peeled from the annotated tag) |
+| GitHub runner | `ubuntu-24.04` | explicit label, not `ubuntu-latest`, so a runner image upgrade cannot change the build silently |
+
+Actions are pinned to full commit SHAs. Tags are only in comments. CI installs trivy, cosign, gitleaks, tofu, helm,
+kyverno, actionlint and hadolint from `tools.yml` with `scripts/ci-tools.sh`, so it uses the same versions and
+checksums as the workstation.
+
 The HR image is tagged with the last commit that changed the image sources (`git log -1 -- applications/hr-api`,
 chart excluded). `latest` is rejected by the Helm chart.
 
