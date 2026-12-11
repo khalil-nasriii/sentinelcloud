@@ -15,3 +15,5 @@ tests/rebuild-final/m5-iam.txt:generic-api-key:61
 tests/github/regression-signatures/m5-iam.txt:generic-api-key:61
 # Public JWKS key id (kid) in the tampered-token refusal message of the final run, not a secret
 tests/final-run/m5-iam.txt:generic-api-key:61
+# Public JWKS key id (kid) in the tampered-token refusal message, not a secret
+tests/browser-fixes/m5-iam.txt:generic-api-key:61
