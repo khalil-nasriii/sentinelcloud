@@ -1,6 +1,8 @@
 env: development
-image:
-  tag: 06956de77e3d # GitOps (M7): the release in this environment. Argo CD deploys what is here.
+image: # GitOps: the release in this environment, set by `make release` (CI-signed GHCR image, pinned by digest)
+  repository: ghcr.io/khalil-nasriii/hr-api
+  tag: 53c70c4f5d5e
+  digest: sha256:0f4df38a680b948f28227e834a58faf15e34feab790a58ef60db7d8b143d4777
 replicas: 1
 auth:
   mode: oidc # same Keycloak realm as production since M5 (the dev-jwt stub is unit-test only)

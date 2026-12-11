@@ -95,15 +95,19 @@ dev-issuer: ## DEV ONLY: create the dev JWT key pair outside the repo (~/.sentin
 token: ## DEV ONLY: mint a token: make token USER=alice.employee ROLES="employee"
 	@$(DEVTOOL) -v $(DEV_ISSUER):/keys:ro hr-api:test /venv/bin/python -m tools.dev_token mint $(USER) $(ROLES)
 
+# deploy-dev/deploy-prod install the image named in values-<env>.yaml (the CI-signed GHCR image, by digest).
+# LOCAL_IMAGE=1 uses the local build hr-api:$(TAG) instead: fine in development (signature policy in Audit),
+# refused in production by verify-image-signatures-production.
+LOCAL_IMAGE_SET = $(if $(filter 1,$(LOCAL_IMAGE)),--set image.repository=sentinel-registry:5000/hr-api --set image.tag=$(TAG) --set image.digest=)
 deploy-dev: ## Deploy to the development namespace (Keycloak OIDC, Vault DB credentials, seeded); before M7 only
 	@! kubectl -n gitops get applications.argoproj.io hr-api-dev >/dev/null 2>&1 || { echo "hr-api-dev is managed by Argo CD (M7): change image.tag in $(CHART)/values-dev.yaml, commit, make gitops-push"; exit 1; }
 	helm upgrade --install hr-api $(CHART) -n $(NS_dev) -f $(CHART)/values-dev.yaml \
-	  --set image.tag=$(TAG) --wait --timeout 10m
+	  $(LOCAL_IMAGE_SET) --wait --timeout 10m
 
 deploy-prod: ## Deploy to the production namespace (OIDC only); before M7 only
 	@! kubectl -n gitops get applications.argoproj.io hr-api-prod >/dev/null 2>&1 || { echo "hr-api-prod is managed by Argo CD (M7): change image.tag in $(CHART)/values-prod.yaml, commit, make gitops-push"; exit 1; }
 	helm upgrade --install hr-api $(CHART) -n $(NS_prod) -f $(CHART)/values-prod.yaml \
-	  --set image.tag=$(TAG) --wait --timeout 10m
+	  $(LOCAL_IMAGE_SET) --wait --timeout 10m
 
 seed: ## Load synthetic data: make seed ENV=dev|prod (idempotent)
 	kubectl -n $(NS_$(ENV)) exec deploy/hr-api -c api -- python -m app.seed
@@ -124,10 +128,10 @@ GHCR_OWNER   ?= khalil-nasriii    # the GitHub account CI publishes to (placehol
 policies: ## Apply Kyverno policies: make policies MODE=Audit|Enforce [GHCR_OWNER=<github-user>]
 	@case "$(strip $(MODE))" in Audit|Enforce) ;; *) echo "MODE must be Audit or Enforce"; exit 1;; esac
 	kubectl kustomize $(POLICY_DIR) \
-	  | ACTION=$(if $(filter Audit,$(strip $(MODE))),Audit,Deny) yq '(select(.kind == "ValidatingPolicy") | .spec.validationActions) = [strenv(ACTION)]' \
-	  | sed -e 's#ghcr.io/sentinelcloud-owner/#ghcr.io/$(strip $(GHCR_OWNER))/#g' \
+	  | ACTION=$(if $(filter Audit,$(strip $(MODE))),Audit,Deny) yq '(select((.kind == "ValidatingPolicy" or .kind == "ImageValidatingPolicy") and .metadata.annotations."sentinelcloud.io/always-audit" != "true") | .spec.validationActions) = [strenv(ACTION)]' \
+	  | sed -e 's#ghcr.io/sentinelcloud-owner/#ghcr.io/$(strip $(GHCR_OWNER))/#g' -e 's#github.com/sentinelcloud-owner/#github.com/$(strip $(GHCR_OWNER))/#g' \
 	  | kubectl apply -f -
-	@kubectl get validatingpolicies -o custom-columns=POLICY:.metadata.name,ACTIONS:.spec.validationActions,READY:.status.conditionStatus.ready
+	@kubectl get validatingpolicies,imagevalidatingpolicies -o custom-columns=POLICY:.metadata.name,ACTIONS:.spec.validationActions,READY:.status.conditionStatus.ready
 
 test-policies: ## Offline policy unit tests (kyverno test), the same command CI runs
 	kyverno test $(POLICY_DIR)/tests
@@ -299,7 +303,7 @@ gitops-repo: ## Point Argo CD at another Git URL: make gitops-repo URL=https://g
 	@git --no-pager diff --stat -- gitops
 	@echo "next: commit, push to $(URL), make gitops (stage 70 opens HTTPS egress for github.com by itself), make gitops-bootstrap"
 
-release: ## GitOps release (Trivy gate, commit, push to Argo CD's source, wait): make release ENV=dev|prod TAG=<sha>
+release: ## GitOps release (CI-signed GHCR image by digest, cosign check, commit, push, wait): make release ENV=dev|prod TAG=<sha>
 	@test -n "$(ENV)" -a -n "$(TAG)" || { echo "usage: make release ENV=dev|prod TAG=<image tag>"; exit 1; }
 	scripts/gitops-release.sh $(ENV) $(TAG)
 

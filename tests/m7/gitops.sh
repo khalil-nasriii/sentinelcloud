@@ -141,9 +141,9 @@ for app in sentinel-root hr-api-dev hr-api-prod; do
 done
 for ns in development production; do
   env=$([ $ns = production ] && echo prod || echo dev)
-  want=$(yq '.image.tag' applications/hr-api/chart/values-$env.yaml)
-  got=$(kubectl -n $ns get deploy hr-api -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}'); got=${got##*:}
-  check "$ns runs the tag from values-$env.yaml" "$want" "$got"
+  want=$(tests/lib/hr-image.sh values $env)
+  got=$(kubectl -n $ns get deploy hr-api -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}')
+  check "$ns runs the image from values-$env.yaml" "$want" "$got"
   check "$ns deployment tracked by Argo CD" "hr-api-$env" "$(kubectl -n $ns get deploy hr-api -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}' | cut -d: -f1)"
 done
 check "database never pruned/deleted by Argo CD" "Prune=false,Delete=false" "$(kubectl -n production get clusters.postgresql.cnpg.io hr-db -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/sync-options}')"

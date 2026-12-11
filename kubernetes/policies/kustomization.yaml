@@ -11,4 +11,4 @@ resources:
   - generate-default-deny.yaml
   - restrict-secret-references.yaml   # M5
   - restrict-sa-token-automount.yaml  # M9 follow-up (INC-2026-12-11-01)
-# stubs/verify-image-signatures.yaml is deliberately NOT applied: image signing arrives with CI (M6/M7).
+  - verify-image-signatures.yaml      # cosign keyless, CI on main (production Deny, development Audit)
