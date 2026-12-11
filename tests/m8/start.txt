@@ -1,0 +1,41 @@
+### first 'make start' attempt failed: see start-failed-attempts.txt
+### scripts/k3d-refresh-binds.sh (2026-12-11T17:08:03Z)
+refreshed 4 Docker Desktop bind mount(s) for cluster 'sentinel' (helper: k3d-sentinel-bindmount-refresh, exits in 120 s)
+audit-policy.yaml
+authentication-config.yaml
+### restart the server node whose k3s exited, then k3d cluster start
+[36mINFO[0m[0008] Starting agents...                           
+[36mINFO[0m[0008] Starting node 'k3d-sentinel-agent-0'         
+[36mINFO[0m[0008] Starting node 'k3d-sentinel-agent-1'         
+[36mINFO[0m[0011] All helpers already running.                 
+[36mINFO[0m[0011] Injecting records for hostAliases (incl. host.k3d.internal) and for 4 network members into CoreDNS configmap... 
+[36mINFO[0m[0013] Started cluster 'sentinel'                   
+k3d start exit=0
+E1211 18:08:18.169398   16302 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+E1211 18:08:18.169700   16302 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+E1211 18:08:18.171031   16302 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+E1211 18:08:18.171167   16302 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+E1211 18:08:18.172430   16302 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+The connection to the server 127.0.0.1:6550 was refused - did you specify the right host or port?
+### wait for pods (up to 8 min)
+E1211 18:08:18.436445   16326 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+E1211 18:08:18.436707   16326 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+E1211 18:08:18.438010   16326 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+E1211 18:08:18.438222   16326 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+E1211 18:08:18.439494   16326 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://127.0.0.1:6550/api?timeout=32s\": dial tcp 127.0.0.1:6550: connect: connection refused"
+The connection to the server 127.0.0.1:6550 was refused - did you specify the right host or port?
+all pods Running/Completed
+### after scripts/k3d-refresh-binds.sh + k3d cluster start (2026-12-11T17:09:00Z)
+k3d-sentinel-bindmount-refresh Up 56 seconds
+k3d-sentinel-serverlb Up 11 seconds
+k3d-sentinel-agent-1 Up 47 seconds
+k3d-sentinel-agent-0 Restarting (0) 4 seconds ago
+k3d-sentinel-server-0 Up 55 seconds
+NAME                    STATUS   ROLES           AGE   VERSION
+k3d-sentinel-agent-0    Ready    <none>          26h   v1.36.7+k3s1
+k3d-sentinel-agent-1    Ready    <none>          26h   v1.36.7+k3s1
+k3d-sentinel-server-0   Ready    control-plane   26h   v1.36.7+k3s1
+### wait for pods (up to 8 min)
+development    hr-api-767f88fff5-66qbd                          0/2   Unknown     0               25h
+production     hr-api-bc6f9986f-8dkc5                           0/2   Unknown     0               26h
+production     hr-api-bc6f9986f-l6q5v                           0/2   Unknown     0               26h

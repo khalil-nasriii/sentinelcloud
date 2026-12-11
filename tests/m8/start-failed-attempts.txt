@@ -1,0 +1,26 @@
+### M8 start: two failed `make start` attempts after a Windows/WSL restart (2026-12-11), kept as evidence
+### Excerpts of the raw errors (full command output was in the terminal session).
+
+## Attempt 1 (16:56 UTC): k3d could not even start the server node
+ERRO Node k3d-sentinel-server-0: Failed executing preStartAction 'WriteFileAction': ... Error response from daemon: mkdirat proc/meminfo: file exists
+FATA Failed to start server k3d-sentinel-server-0: ... error mounting "/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu-24.04/f3acdc14...d0e2" to rootfs at "/proc/meminfo": ... not a directory: Are you trying to mount a directory onto a file (or vice-versa)?
+
+Diagnosis:
+- f3acdc14...d0e2 = sha256("/home/nasri/.config/k3d/.k3d-sentinel-server-0/meminfo"), k3d's fake meminfo file
+  (it caps what k3s sees as node memory: serversMemory/agentsMemory 4g).
+- Inside the Docker Desktop VM, all three hashed entries had come back as EMPTY DIRECTORIES (dated 16:37 UTC,
+  when the containers exited with WSL), instead of the 36-byte files.
+
+Manual fix: a helper container mounting the three meminfo files -> the entries became files again.
+
+## Attempt 2 (16:57 UTC): containers started, k3s exited, `k3d cluster start --wait` hung (stopped after 10 min)
+Error: failed to load authentication configuration from file "/etc/sentinel/apiserver/authentication-config.yaml": open /etc/sentinel/apiserver/authentication-config.yaml: no such file or directory
+level=error msg="Shutdown request received: \"apiserver exited: ...\""
+
+Diagnosis: same cause, for the DIRECTORY bind ~/.sentinelcloud/apiserver -> /etc/sentinel/apiserver (M5 kubectl
+OIDC config). It was mounted, but empty.
+
+## Fix kept in the repository
+scripts/k3d-refresh-binds.sh, run by `make start` before `k3d cluster start`: one short-lived helper container
+mounts every host path the nodes use (WSL-path binds + k3d meminfo files), Docker Desktop re-publishes them, then
+the nodes start. Nothing deleted, cluster not re-created. Result: tests/m8/start.txt.
