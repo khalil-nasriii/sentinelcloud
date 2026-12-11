@@ -25,9 +25,15 @@ the docs (e.g. the incident fix `41dbe60`) are valid on GitHub.
    took the repository name from `$NAME`, which WSL sets to the host name, so it created `khalil-nasriii/PEXA`.
    Renamed to `sentinelcloud` with the owner's approval (GitHub redirects the old URL); the script now reads
    `REPO_NAME` (commit `c01a76f`).
-3. [ ] GitHub settings (owner): Actions -> General -> Workflow permissions: read (the workflow requests
-   `packages: write` and `id-token: write` itself); branch protection on `main` (require the CI checks).
-   Dependabot already runs (three update jobs ran green after the push).
+3. [x] Branch protection on `main` (owner approved, 2026-12-11 21:27Z; set with `gh api`, read back in
+   [tests/github/branch-protection.txt](../tests/github/branch-protection.txt)): changes go through a pull
+   request; the 5 CI checks must pass on a branch that is up to date with `main`; force-pushes and deletion are
+   blocked. 0 approvals required (a solo repository cannot approve its own PR). **Admin bypass is on**
+   (`enforce_admins: false`), so the owner cannot lock themselves out; the cost is that an admin push
+   (including `make gitops-push` / `make release`, which push to `main` directly) skips the checks. For a team,
+   turn on "Do not allow bypassing" and release through pull requests.
+   [ ] Still for the owner: Actions -> General -> Workflow permissions: read (the workflow requests
+   `packages: write` and `id-token: write` itself). Dependabot already runs.
 4. [x] First CI run: the run for the first push was cancelled by the next push (`concurrency: cancel-in-progress`,
    by design); the run for `c01a76f` passed all five jobs, including GHCR push, cosign keyless signing and the
    SBOM attestation: https://github.com/khalil-nasriii/sentinelcloud/actions/runs/48867816289

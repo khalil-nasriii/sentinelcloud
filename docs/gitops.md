@@ -55,7 +55,8 @@ make gitops-push       # pushes main to GitHub (and to the mirror, kept as a fal
 make gitops-bootstrap  # projects + root app
 ```
 The repository is public, so no credential is needed. Since the switch, "who may deploy" is "who may push to
-`main` on GitHub": set branch protection with required CI checks (checklist step 3). The mirror can be removed
+`main` on GitHub". Branch protection (on since 2026-12-11) requires a pull request with the 5 CI checks green;
+only the admin can bypass it, which `make gitops-push` and `make release` do ([checklist](github-checklist.md), step 3). The mirror can be removed
 later (stage 70 `mirror.tf`); `tests/m7/gitops.sh` checks whichever source is configured.
 
 ## Troubleshooting
