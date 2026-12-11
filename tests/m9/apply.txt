@@ -1,0 +1,118 @@
+### M9 apply (2026-12-11T19:12:46Z)
+2026-12-11T19:12:46+0000:    /r/sentinel-rules.yaml
+/etc/falco/falco_rules.yaml: Ok
+/r/sentinel-rules.yaml: Ok
+## stage 10-baseline
+  # kubernetes_limit_range_v1.limits["runtime-security"] will be created
+  # kubernetes_limit_range_v1.limits["sec-lab"] will be created
+  # kubernetes_namespace_v1.ns["runtime-security"] will be created
+  # kubernetes_namespace_v1.ns["sec-lab"] will be created
+  # kubernetes_network_policy_v1.allow_dns["runtime-security"] will be created
+  # kubernetes_network_policy_v1.allow_dns["sec-lab"] will be created
+  # kubernetes_network_policy_v1.default_deny["runtime-security"] will be created
+  # kubernetes_network_policy_v1.default_deny["sec-lab"] will be created
+  # kubernetes_resource_quota_v1.quota["runtime-security"] will be created
+  # kubernetes_resource_quota_v1.quota["sec-lab"] will be created
+Apply complete! Resources: 10 added, 0 changed, 0 destroyed.
+   (1 s)
+## stage 20-platform
+  # helm_release.kyverno will be updated in-place
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+   (83 s)
+## stage 60-observability
+  # helm_release.alloy[0] will be updated in-place
+  # kubernetes_network_policy_v1.audit_shipper_to_loki will be created
+  # kubernetes_network_policy_v1.prometheus_scrape_egress will be updated in-place
+Apply complete! Resources: 1 added, 2 changed, 0 destroyed.
+   (11 s)
+## stage 80-runtime-security
+init-ok
+  # helm_release.audit_shipper will be created
+  # helm_release.falco will be created
+  # kubernetes_manifest.agents_exception will be created
+  # kubernetes_network_policy_v1.audit_shipper_egress will be created
+  # kubernetes_network_policy_v1.prometheus_to_falco will be created
+Warning: Helm release created with warnings
+Error: Helm release error
+denied the request: Policy disallow-privileged-and-host error: failed to load
+Error: installation failed
+   (17 s)
+No resources found in runtime-security namespace.
+--enablePolicyException=true
+--exceptionNamespace=kyverno
+
+### attempt 1 failed: Kyverno could not evaluate the exception on the DaemonSet:
+###   'Policy disallow-privileged-and-host error: failed to load context: no such key: template'.
+### The exception used object.spec.template.spec by hand; Kyverno already rewrites object.spec for
+### controllers (autogen). Rewritten for a Pod; offline check with the kyverno CLI: DaemonSet and Pod -> Skip.
+### The failed Helm release (no pods were created) is imported into OpenTofu, then upgraded, as in M7.
+## attempt 2 (2026-12-11T19:16:34Z)
+Import successful!
+  # helm_release.audit_shipper will be created
+  # helm_release.falco will be updated in-place
+  # kubernetes_manifest.agents_exception will be updated in-place
+Error: installation failed
+   (38 s)
+NAME          READY   STATUS    RESTARTS   AGE   IP           NODE                    NOMINATED NODE   READINESS GATES
+falco-fbgfc   1/1     Running   0          22s   10.42.1.38   k3d-sentinel-agent-1    <none>           <none>
+falco-jb2v5   1/1     Running   0          22s   10.42.2.52   k3d-sentinel-server-0   <none>           <none>
+falco-pgvm9   1/1     Running   0          22s   10.42.0.52   k3d-sentinel-agent-0    <none>           <none>
+NAME 	NAMESPACE       	REVISION	UPDATED                                	STATUS  	CHART      	APP VERSION
+falco	runtime-security	2       	2026-12-11 20:16:49.940304267 +0100 CET	deployed	falco-9.2.2	0.45.2     
+
+### attempt 2: Falco deployed (3/3). audit-shipper failed to render: the Alloy chart passes its config through
+### Helm's tpl, which tried to execute the Go template in my filter. Filter rewritten as label matches (no template).
+## attempt 3 (2026-12-11T19:17:56Z)
+  # helm_release.audit_shipper will be created
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+   (51 s)
+plan after apply: exit 0 (0 = no changes)
+NAME                             READY   STATUS    RESTARTS   AGE    IP           NODE                    NOMINATED NODE   READINESS GATES
+audit-shipper-78db597fd9-ztj8h   2/2     Running   0          47s    10.42.2.53   k3d-sentinel-server-0   <none>           <none>
+falco-fbgfc                      1/1     Running   0          2m2s   10.42.1.38   k3d-sentinel-agent-1    <none>           <none>
+falco-jb2v5                      1/1     Running   0          2m2s   10.42.2.52   k3d-sentinel-server-0   <none>           <none>
+falco-pgvm9                      1/1     Running   0          2m2s   10.42.0.52   k3d-sentinel-agent-0    <none>           <none>
+
+### tuning + alerting (2026-12-11T19:20:57Z): 2 reviewed Falco exceptions (git-daemon, containerd layer
+### unpacking), runtime.falco alert rules, dashboard panels, Argo CD scope for sec-lab
+## stage 60-observability
+  # helm_release.kps will be updated in-place
+                                          - alert       = "HRApiHighErrorRate"
+                      - "alert": "HRApiHighErrorRate"
+  # kubernetes_config_map_v1.dashboards["security-investigation.json"] will be updated in-place
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+   (15 s)
+## stage 80-runtime-security
+  # helm_release.falco will be updated in-place
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+   (21 s)
+## stage 70-gitops
+kubernetes_network_policy_v1.repo_server_to_mirror: Refreshing state... [id=gitops/allow-repo-server-egress-git]
+kubernetes_service_v1.mirror: Refreshing state... [id=gitops/git-mirror]
+kubernetes_persistent_volume_claim_v1.mirror: Refreshing state... [id=gitops/git-mirror]
+kubernetes_deployment_v1.mirror: Refreshing state... [id=gitops/git-mirror]
+  # kubernetes_role_binding_v1.controller["sec-lab"] will be created
+  # kubernetes_role_binding_v1.server_read["sec-lab"] will be created
+  # kubernetes_role_v1.controller["sec-lab"] will be created
+  # kubernetes_role_v1.server_read["sec-lab"] will be created
+  # kubernetes_secret_v1.in_cluster will be updated in-place
+Apply complete! Resources: 4 added, 1 changed, 0 destroyed.
+   (2 s)
+
+### fixes after the first live test (2026-12-11T19:25:39Z): alerts count new Falco counters; every upstream
+### rule scoped to this node's pods or the VM host (duplicates without pod metadata)
+## stage 60-observability
+  # helm_release.kps will be updated in-place
+                                          - alert       = "HRApiHighErrorRate"
+                      - "alert": "HRApiHighErrorRate"
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+   (15 s)
+## stage 80-runtime-security
+  # helm_release.falco will be updated in-place
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+   (22 s)
+### the first fix still failed its new promtool test (or matched the 0 from increase); '> 0' added before or
+## stage 60-observability (2026-12-11T19:26:40Z)
+                                          - alert       = "HRApiHighErrorRate"
+                      - "alert": "HRApiHighErrorRate"
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.

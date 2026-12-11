@@ -1,0 +1,140 @@
+# INC-2026-12-11-01 evidence (tests/m9/incident.sh). Attack simulation started 2026-12-11T19:27:43Z
+# (tests/m9/runtime-second-run.txt). Investigation run at 2026-12-11T19:30:39Z.
+
+## 1. Detection: Alertmanager, route security (alerts whose activity started after 2026-12-11T19:27:43Z)
+   2026-12-11T19:28:15Z FalcoCriticalEvent Fileless execution via memfd_create severity=critical receivers=security state=active
+   2026-12-11T19:28:15Z FalcoSecurityEvent Search Private Keys or Passwords severity=warning receivers=security state=active
+   2026-12-11T19:28:15Z FalcoApiContactFromWorkload  severity=warning receivers=security state=active
+   2026-12-11T19:28:15Z FalcoShellInContainer  severity=warning receivers=security state=active
+
+## 2. What happened in the container: Falco events (Loki), in order
+   query: {namespace="runtime-security", container="falco", rule=~".+"} |= "sec-lab"
+   19:27:45.964Z  Critical  Fileless execution via memfd_create
+        node=k3d-sentinel-server-0 pod=lab-target-6fb84f597c-kcp8n uid=10001 proc=3 parent=python
+        cmd=3 
+   19:27:45.670Z  Notice    Contact K8S API Server From Container
+        node=k3d-sentinel-server-0 pod=lab-target-6fb84f597c-kcp8n uid=10001 proc=python parent=null
+        cmd=python -c 
+import ssl, urllib.request, urllib.error
+sa = "/var/run/secrets/kubernetes.io/serviceaccount"
+try:
+    token = open(sa + "/token").read()
+except OSError as e:
+    print("   no token mounted:", e.strerror); raise SystemExit
+ctx = ssl.create_default_context(cafile=sa + "/ca.crt")
+req = urllib.request.Request("https://kubernetes.default.svc/api/v1/namespaces/sec-lab/secrets",
+                             headers={"Authorization": "Bearer " + token})
+try:
+    urllib.request.urlopen(req, context=ctx, timeout=5); print("   API answered 200 (unexpected)")
+except urllib.error.HTTPError as e:
+    print("   API answered", e.code, e.reason)
+except Exception as e:
+    print("   API not reachable:", type(e).__name__)
+ fd=10.42.2.55:54046->10.43.0.1:443
+   19:27:43.762Z  Notice    Terminal shell in container
+        node=k3d-sentinel-server-0 pod=lab-target-6fb84f597c-kcp8n uid=10001 proc=sh parent=null
+        cmd=sh -c id; hostname; exit 
+   19:27:43.960Z  Warning   Search Private Keys or Passwords
+        node=k3d-sentinel-server-0 pod=lab-target-6fb84f597c-kcp8n uid=10001 proc=find parent=null
+        cmd=find / -xdev -maxdepth 4 -name id_rsa* 
+
+## 3. Who: Kubernetes API audit log (Loki, job=kube-audit)
+   query: {job="kube-audit", subresource="exec"} |= "lab-target"   (who opened processes in the pod)
+   19:27:43.932Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=sh
+   19:27:44.157Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=find
+   19:27:44.448Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=cat
+   19:27:44.627Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=python
+   19:27:46.052Z user=admin.pat groups=sentinel:platform-admins,system:authenticated from=172.18.0.5 cmd=python
+   query: {job="kube-audit"} |= "system:serviceaccount:sec-lab:lab-target"   (what the stolen token did)
+   19:27:45.916Z user=system:serviceaccount:sec-lab:lab-target list /api/v1/namespaces/sec-lab/secrets -> 403 from=10.42.2.55
+   query: {job="kube-audit"} |= "\"username\":\"admin.pat\""   (everything else admin.pat did in the window)
+   (nothing listed = no other audited action by admin.pat in the 10 minutes after 2026-12-11T19:27:43Z)
+
+## 4. Blast radius: what the workload and its identity can reach
+   pod lab-target-6fb84f597c-kcp8n: automountServiceAccountToken(SA)=true runAsUser=10001 readOnlyRootFilesystem=true
+   RBAC of system:serviceaccount:sec-lab:lab-target in sec-lab (beyond discovery):
+     Resources                                       Non-Resource URLs                      Resource Names   Verbs
+   can list secrets in production: no
+   can list secrets in development: no
+   can list secrets in security: no
+   NetworkPolicies in sec-lab:
+     allow-api-egress   app.kubernetes.io/name=lab-target   9m15s
+     allow-dns-egress   <none>                              18m
+     default-deny-all   <none>                              18m
+   Argo CD: Synced/Healthy at 3185738576efc4ecc31aef6d36074509c5bf92ed
+
+## 5. Remediation through Git (2026-12-11T19:30:59Z)
+ gitops/lab/sec-lab/lab-target.yaml | 23 +++--------------------
+ 1 file changed, 3 insertions(+), 20 deletions(-)
+   diff --git a/gitops/lab/sec-lab/lab-target.yaml b/gitops/lab/sec-lab/lab-target.yaml
+   index 4bd594b..121625d 100644
+   --- a/gitops/lab/sec-lab/lab-target.yaml
+   +++ b/gitops/lab/sec-lab/lab-target.yaml
+   @@ -9,7 +9,7 @@ kind: ServiceAccount
+    metadata:
+      name: lab-target
+      namespace: sec-lab
+   -automountServiceAccountToken: true   # mistake 1
+   +automountServiceAccountToken: false  # INC-2026-12-11-01: was true; the tool never calls the API
+    ---
+    apiVersion: apps/v1
+    kind: Deployment
+   @@ -31,6 +31,7 @@ spec:
+            app.kubernetes.io/part-of: sentinelcloud
+        spec:
+          serviceAccountName: lab-target
+   +      automountServiceAccountToken: false   # INC-2026-12-11-01 (also forces a new pod)
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+   @@ -53,22 +54,4 @@ spec:
+          volumes:
+            - name: tmp
+              emptyDir: { sizeLimit: 16Mi }
+   ----
+   -# mistake 2: egress to the Kubernetes API (service IP and the k3d node network, as in stages 30/60/70).
+   -apiVersion: networking.k8s.io/v1
+   -kind: NetworkPolicy
+   -metadata:
+   -  name: allow-api-egress
+   -  namespace: sec-lab
+   -spec:
+   -  podSelector:
+   -    matchLabels:
+   -      app.kubernetes.io/name: lab-target
+   -  policyTypes: [Egress]
+   -  egress:
+   -    - to:
+   -        - ipBlock: { cidr: 10.43.0.1/32 }
+   -        - ipBlock: { cidr: 172.18.0.0/16 }
+   -      ports:
+   -        - { port: 443, protocol: TCP }
+   -        - { port: 6443, protocol: TCP }
+   +# INC-2026-12-11-01: the NetworkPolicy allow-api-egress (mistake 2) was removed; Argo CD prunes it.
+   commit 41dbe60: fix(sec-lab): INC-2026-12-11-01 - no ServiceAccount token, no API egress for lab-target
+   pushed to Argo CD's source
+   Argo CD: 41dbe6030a82ad22a7169e8d6b12dad77fc08fc2 Synced Healthy  (+3 s from push)
+
+## 6. Verification
+   new pod: lab-target-6fb84f597c-kcp8n (old one terminated: 2 pod(s) in sec-lab)
+   NetworkPolicies now: networkpolicy.networking.k8s.io/allow-dns-egress networkpolicy.networking.k8s.io/default-deny-all
+   token in the pod: ca.crt
+   TCP to the API (10.43.0.1:443) from the pod: BLOCKED
+   attack step 4 again:
+     token readable
+
+## NOTE: the verification above ran too early. Argo CD reported Synced 3 s after the push, but the
+## Deployment had not rolled yet, so it inspected the OLD pod (same name kcp8n, still with the token,
+## 2 pods in sec-lab). The script now waits for the new pod. Verification re-run:
+
+## 6. Verification (2026-12-11T19:31:32Z)
+   pod now: lab-target-7b895fbdd9-m7gps, pods in sec-lab: 1, pods with a token mount: 0
+   NetworkPolicies now: networkpolicy.networking.k8s.io/allow-dns-egress networkpolicy.networking.k8s.io/default-deny-all
+   token in the pod: ls: cannot access '/var/run/secrets/kubernetes.io/serviceaccount': No such file or directory
+   TCP to the API (10.43.0.1:443) from the pod: BLOCKED
+   attack step 4 again:
+     no token mounted: No such file or directory
+   Falco on the new pod: a TCP connect to the API without a token still raises
+   'Contact K8S API Server From Container' (the rule watches connect(), not its result):
+     19:31:02.777Z Contact K8S API Server From Container pod=lab-target-6fb84f597c-kcp8n fd=10.42.2.55:34552->10.43.0.1:443
+     19:31:32.820Z Contact K8S API Server From Container pod=lab-target-7b895fbdd9-m7gps fd=10.42.2.60:46344->10.43.0.1:443

@@ -1,0 +1,65 @@
+== Kyverno: one exception, in namespace kyverno only, with compensating controls
+PASS  PolicyExceptions enabled (yes)
+PASS  exceptions honoured only in namespace kyverno (yes)
+PASS  exceptions in the cluster (kyverno/runtime-security-agents)
+PASS  developers cannot write exceptions (no)
+PASS  analysts cannot write exceptions (no)
+PASS  SA falco, read-only hostPath, cap BPF -> admitted (admitted)
+PASS  SA default, same pod -> refused (not the agents) (refused)
+PASS  SA falco, writable hostPath -> refused (refused)
+PASS  SA falco, privileged -> refused (refused)
+PASS  SA falco, hostPID -> refused (refused)
+PASS  SA falco, cap NET_ADMIN -> refused (refused)
+PASS  SA falco in namespace security -> refused (PSA or Kyverno) (yes)
+== Falco: one instance per node, modern eBPF, least privilege
+PASS  Falco pods ready (3)
+PASS  one per node (3)
+PASS  no privileged container (0)
+PASS  no hostPID / hostNetwork (0)
+PASS  every /host mount read-only (0)
+PASS  engine: modern BPF probe (yes)
+PASS  audit shipper ready on the server node (true k3d-sentinel-server-0)
+== attack simulation (tests/m9/attack-sim.sh)
+start=2026-12-11T19:27:43Z pod=sec-lab/lab-target-6fb84f597c-kcp8n as=admin.pat (break-glass certificate, group sentinel:platform-admins)
+-- 1. interactive shell (kubectl exec -it, with a TTY)
+   ^@uid=10001(app) gid=10001(app) groups=10001(app)
+   lab-target-6fb84f597c-kcp8n
+-- 2. credential hunting: find private keys
+   (find finished)
+-- 3. read /etc/shadow (refused: the pod runs as uid 10001)
+   cat: /etc/shadow: Permission denied
+   command terminated with exit code 1
+-- 4. use the mounted ServiceAccount token against the Kubernetes API
+   API answered 403 Forbidden
+-- 5. fileless execution: run /bin/true from a memfd (no file on disk)
+   memfd program exited with 0
+end=2026-12-11T19:27:46Z
+   waiting 60 s (Alloy -> Loki, Prometheus scrape 30 s, rule evaluation)
+== detections in Loki (Falco JSON lines for sec-lab since 2026-12-11T19:27:43Z)
+PASS  detected: Terminal shell in container (exactly once, no duplicate from the other 2 instances) (1)
+PASS  detected: Search Private Keys or Passwords (exactly once, no duplicate from the other 2 instances) (1)
+PASS  detected: Contact K8S API Server From Container (exactly once, no duplicate from the other 2 instances) (1)
+PASS  detected: Fileless execution via memfd_create (exactly once, no duplicate from the other 2 instances) (1)
+PASS  refused read of /etc/shadow raises no 'Read sensitive file' (rule needs a successful open) (0)
+PASS  events carry pod metadata (k8s.pod.name=lab-target-*) (yes)
+PASS  events carry the image (yes)
+== noise: Falco events outside sec-lab since 2026-12-11T19:27:43Z (each one is reviewed in tests/m9/README.md)
+PASS  no copies of the simulation's events without pod metadata (other nodes' instances) (0)
+== metrics and alerts (Prometheus -> Alertmanager, route security)
+PASS  Prometheus scrapes 3 Falco instances (3)
+PASS  runtime.falco rules loaded (6)
+PASS  Alertmanager has FalcoCriticalEvent (receiver security) (yes)
+PASS  Alertmanager has FalcoShellInContainer (receiver security) (yes)
+PASS  Alertmanager has FalcoSecurityEvent (receiver security) (yes)
+PASS  Alertmanager has FalcoApiContactFromWorkload (receiver security) (yes)
+PASS  FalcoDown not firing (no)
+== Kubernetes API audit log in Loki (job=kube-audit)
+PASS  exec into lab-target recorded with the user (yes)
+PASS  the stolen token's 403 on secrets recorded (yes)
+   who opened shells in lab-target:
+   2026-12-11T19:27:43.932656Z admin.pat groups=sentinel:platform-admins,system:authenticated /api/v1/namespaces/sec-lab/pods/lab-target-6fb84f597c-kcp8n/exec
+   2026-12-11T19:27:44.157690Z admin.pat groups=sentinel:platform-admins,system:authenticated /api/v1/namespaces/sec-lab/pods/lab-target-6fb84f597c-kcp8n/exec
+   2026-12-11T19:27:44.448434Z admin.pat groups=sentinel:platform-admins,system:authenticated /api/v1/namespaces/sec-lab/pods/lab-target-6fb84f597c-kcp8n/exec
+   2026-12-11T19:27:44.627536Z admin.pat groups=sentinel:platform-admins,system:authenticated /api/v1/namespaces/sec-lab/pods/lab-target-6fb84f597c-kcp8n/exec
+   2026-12-11T19:27:46.052827Z admin.pat groups=sentinel:platform-admins,system:authenticated /api/v1/namespaces/sec-lab/pods/lab-target-6fb84f597c-kcp8n/exec
+== result: 36 passed, 0 failed

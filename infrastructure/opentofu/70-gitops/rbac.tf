@@ -10,7 +10,7 @@
 # security (Vault), not identity (Keycloak), not RBAC at cluster level.
 
 locals {
-  managed_namespaces = ["development", "production"]
+  managed_namespaces = ["development", "production", "sec-lab"] # sec-lab: M9 attack-simulation target
 }
 
 resource "kubernetes_secret_v1" "in_cluster" {

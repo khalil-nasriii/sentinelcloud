@@ -80,6 +80,10 @@ resource "helm_release" "kyverno" {
     # The pre-install check Job pulls the kyverno-cli image; on a fresh cluster that pull took 2 min 45 s
     # and the chart's 120 s deadline failed the install (M5 rebuild). 10 minutes, still bounded.
     upgrade = { legacyPolicyCheck = { activeDeadlineSeconds = 600 } }
+    # M9: PolicyExceptions on, but only those created in namespace kyverno count. Writing there needs
+    # platform-admin rights, so nobody can grant themselves an exception from an app namespace.
+    # The only exception so far: Falco (kubernetes/policies/exceptions/falco.yaml, ADR 0008).
+    features = { policyExceptions = { enabled = true, namespace = "kyverno" } }
   })]
 
   depends_on = [kubernetes_resource_quota_v1.kyverno, kubernetes_limit_range_v1.kyverno]

@@ -1,0 +1,11 @@
+== promtool check rules
+Checking monitoring/prometheus/rules/falco.yaml
+  SUCCESS: 6 rules found
+
+== promtool test rules
+Processing test file: tests/m9/rules-test.yaml
+  SUCCESS
+
+== falco rules validation (falcosecurity/falco:0.45.2)
+/etc/falco/falco_rules.yaml: Ok
+/r/sentinel-rules.yaml: Ok

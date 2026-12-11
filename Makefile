@@ -24,7 +24,7 @@ fmt: ## Check OpenTofu formatting
 	$(TOFU) fmt -check -recursive infrastructure/opentofu
 
 validate: ## tofu validate both stages
-	@for s in $(STAGE00) $(STAGE10) $(STAGE20) $(STAGE30) infrastructure/opentofu/40-realm infrastructure/opentofu/50-vault infrastructure/opentofu/60-observability $(STAGE70); do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
+	@for s in $(STAGE00) $(STAGE10) $(STAGE20) $(STAGE30) infrastructure/opentofu/40-realm infrastructure/opentofu/50-vault infrastructure/opentofu/60-observability $(STAGE70) $(STAGE80); do $(TOFU) -chdir=$$s init -input=false -backend=false >/dev/null && $(TOFU) -chdir=$$s validate; done
 
 up: ## Create the cluster, namespace baseline and platform operators (idempotent)
 	@mkdir -p $(TOFU_STATE)
@@ -297,6 +297,31 @@ argocd-password: ## Print where the Argo CD break-glass admin password is stored
 
 test-m7: ## Live GitOps tests: mirror read-only, NetworkPolicies, Argo CD RBAC boundary, apps synced and healthy
 	tests/m7/gitops.sh
+
+# ---------------------------------------------------------------- Runtime security (M9)
+STAGE80      := infrastructure/opentofu/80-runtime-security
+FALCO_IMAGE  := falcosecurity/falco:0.45.2
+
+.PHONY: runtime-security falco-rules-check attack-sim test-m9
+
+falco-rules-check: ## Validate the upstream + SentinelCloud Falco rules offline with the pinned Falco image
+	docker run --rm -v "$(CURDIR)/security/falco:/r:ro" --entrypoint falco $(FALCO_IMAGE) \
+	  -V /etc/falco/falco_rules.yaml -V /r/sentinel-rules.yaml
+
+runtime-security: ## Falco + API audit-log shipper in namespace runtime-security, the sec-lab target (stages 10, 20, 60, 80)
+	$(MAKE) --no-print-directory falco-rules-check
+	$(TOFU) -chdir=$(STAGE10) apply -input=false -auto-approve   # namespaces runtime-security and sec-lab
+	$(TOFU) -chdir=$(STAGE20) apply -input=false -auto-approve   # Kyverno: PolicyExceptions (namespace kyverno only)
+	$(TOFU) -chdir=$(STAGE60) apply -input=false -auto-approve   # Prometheus scrape egress, Loki ingress, Falco rules
+	$(TOFU) -chdir=$(STAGE80) init -input=false >/dev/null
+	$(TOFU) -chdir=$(STAGE80) apply -input=false -auto-approve
+
+attack-sim: ## Controlled attack simulation against sec-lab/lab-target (benign commands only; see tests/m9/attack-sim.sh)
+	tests/m9/attack-sim.sh
+
+test-m9: ## Falco + alert rules offline (promtool) + live tests (exception boundary, detections, alerts, Loki, audit log)
+	tests/m9/rules.sh
+	tests/m9/runtime.sh
 
 ci: ## Run the whole CI pipeline locally (everything except publish and signing, which need GitHub)
 	$(MAKE) --no-print-directory secrets-scan lint-ci test

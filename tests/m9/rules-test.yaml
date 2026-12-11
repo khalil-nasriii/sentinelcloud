@@ -1,0 +1,108 @@
+# promtool unit tests for monitoring/prometheus/rules/falco.yaml (run by tests/m9/rules.sh, from the repo root).
+rule_files:
+  - ../../monitoring/prometheus/rules/falco.yaml
+evaluation_interval: 30s
+
+tests:
+  # A memfd execution (Critical = 2) and a shell (Notice = 5) in the same minute.
+  - interval: 30s
+    input_series:
+      - series: 'falcosecurity_falco_rules_matches_total{rule_name="Fileless execution via memfd_create", priority="2", pod="falco-a"}'
+        values: '0 0 1 1 1 1'
+      - series: 'falcosecurity_falco_rules_matches_total{rule_name="Terminal shell in container", priority="5", pod="falco-a"}'
+        values: '0 0 1 1 1 1'
+      - series: 'up{job="falco-metrics", namespace="runtime-security", pod="falco-a"}'
+        values: '1x10'
+      - series: 'up{job="falco-metrics", namespace="runtime-security", pod="falco-b"}'
+        values: '1x10'
+      - series: 'up{job="falco-metrics", namespace="runtime-security", pod="falco-c"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: FalcoCriticalEvent
+        exp_alerts:
+          - exp_labels: { rule_name: "Fileless execution via memfd_create", severity: critical, category: security }
+            exp_annotations:
+              summary: "Falco: Fileless execution via memfd_create (critical)"
+              runbook: incident-response/playbooks/PB-03-fileless-execution.md
+      - eval_time: 2m
+        alertname: FalcoShellInContainer
+        exp_alerts:
+          - exp_labels: { severity: warning, category: security }
+            exp_annotations:
+              summary: "Interactive shell opened in a container"
+              runbook: incident-response/playbooks/PB-01-shell-in-container.md
+      - eval_time: 2m
+        alertname: FalcoSecurityEvent      # Notice and Critical are not "warning"
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: FalcoDown
+        exp_alerts: []
+      - eval_time: 9m                      # increase over 5m falls back to 0 once the counter stops moving
+        alertname: FalcoCriticalEvent
+        exp_alerts: []
+
+  # One Falco instance down for more than 5 minutes; a Warning (4) event.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="falco-metrics", namespace="runtime-security", pod="falco-a"}'
+        values: '1x10'
+      - series: 'up{job="falco-metrics", namespace="runtime-security", pod="falco-b"}'
+        values: '1x10'
+      - series: 'up{job="falco-metrics", namespace="runtime-security", pod="falco-c"}'
+        values: '1 1 0 0 0 0 0 0 0 0'
+      - series: 'falcosecurity_falco_rules_matches_total{rule_name="Search Private Keys or Passwords", priority="4", pod="falco-a"}'
+        values: '0 1 1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: FalcoDown
+        exp_alerts: []                     # for: 5m not reached yet
+      - eval_time: 8m
+        alertname: FalcoDown
+        exp_alerts:
+          - exp_labels: { severity: critical, category: security }
+            exp_annotations:
+              summary: "Fewer than 3 Falco instances are up: runtime detection is blind on at least one node"
+              runbook: incident-response/playbooks/PB-05-detector-blind.md
+      - eval_time: 3m
+        alertname: FalcoSecurityEvent
+        exp_alerts:
+          - exp_labels: { rule_name: "Search Private Keys or Passwords", severity: warning, category: security }
+            exp_annotations:
+              summary: "Falco: Search Private Keys or Passwords (warning)"
+              runbook: incident-response/playbooks/PB-02-credential-access.md
+
+  # Realistic: Falco creates the counter at its first match, already at 1 (no 0 sample before it).
+  # This is the case the first live test missed with a plain increase().
+  - interval: 30s
+    input_series:
+      - series: 'falcosecurity_falco_rules_matches_total{rule_name="Contact K8S API Server From Container", priority="5", pod="falco-b"}'
+        values: '_ _ _ 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: FalcoApiContactFromWorkload
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: FalcoApiContactFromWorkload
+        exp_alerts:
+          - exp_labels: { severity: warning, category: security }
+            exp_annotations:
+              summary: "A workload outside the platform namespaces connected to the Kubernetes API"
+              runbook: incident-response/playbooks/PB-04-api-contact-from-workload.md
+      - eval_time: 11m                     # no new match for more than 5 minutes: resolved
+        alertname: FalcoApiContactFromWorkload
+        exp_alerts: []
+
+  # Falco not scraped at all (e.g. the DaemonSet was deleted).
+  - interval: 1m
+    input_series:
+      - series: 'up{job="hr-api", namespace="production"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: FalcoDown
+        exp_alerts:
+          - exp_labels: { severity: critical, category: security }
+            exp_annotations:
+              summary: "Fewer than 3 Falco instances are up: runtime detection is blind on at least one node"
+              runbook: incident-response/playbooks/PB-05-detector-blind.md

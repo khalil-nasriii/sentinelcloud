@@ -1,44 +1,288 @@
 {
   "uid": "sentinel-security",
   "title": "SentinelCloud / Security investigation",
-  "description": "Starting point for incident investigation: refused requests and the audit trail (Loki), firing alerts, and Kubernetes events.",
-  "tags": ["sentinelcloud", "security"],
+  "description": "Starting point for incident investigation: refused requests and the audit trail (Loki), firing alerts, and Kubernetes events. M9: Falco runtime detections and the Kubernetes API audit log.",
+  "tags": [
+    "sentinelcloud",
+    "security"
+  ],
   "timezone": "browser",
   "schemaVersion": 41,
   "refresh": "30s",
-  "time": { "from": "now-6h", "to": "now" },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "panels": [
     {
-      "id": 1, "type": "timeseries", "title": "HR API audit outcomes (log lines / 5 min)",
-      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
-      "datasource": { "type": "loki", "uid": "loki" },
-      "targets": [{ "refId": "A", "expr": "sum by (namespace, outcome) (count_over_time({app=\"hr-api\", container=\"api\", logger=\"hr.audit\"} [5m]))", "legendFormat": "{{namespace}} {{outcome}}" }]
+      "id": 1,
+      "type": "timeseries",
+      "title": "HR API audit outcomes (log lines / 5 min)",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace, outcome) (count_over_time({app=\"hr-api\", container=\"api\", logger=\"hr.audit\"} [5m]))",
+          "legendFormat": "{{namespace}} {{outcome}}"
+        }
+      ]
     },
     {
-      "id": 2, "type": "table", "title": "Refused requests by actor and resource (selected range)",
-      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
-      "datasource": { "type": "loki", "uid": "loki" },
-      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum by (namespace, actor, resource, status) (count_over_time({app=\"hr-api\", container=\"api\", outcome=\"denied\"} | json actor, resource, status [$__range]))" }]
+      "id": 2,
+      "type": "table",
+      "title": "Refused requests by actor and resource (selected range)",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "instant",
+          "expr": "sum by (namespace, actor, resource, status) (count_over_time({app=\"hr-api\", container=\"api\", outcome=\"denied\"} | json actor, resource, status [$__range]))"
+        }
+      ]
     },
     {
-      "id": 3, "type": "logs", "title": "Audit trail: denied (raw JSON lines)",
-      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 10 },
-      "datasource": { "type": "loki", "uid": "loki" },
-      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
-      "targets": [{ "refId": "A", "expr": "{app=\"hr-api\", container=\"api\", outcome=\"denied\"}" }]
+      "id": 3,
+      "type": "logs",
+      "title": "Audit trail: denied (raw JSON lines)",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{app=\"hr-api\", container=\"api\", outcome=\"denied\"}"
+        }
+      ]
     },
     {
-      "id": 4, "type": "table", "title": "Firing alerts",
-      "gridPos": { "x": 0, "y": 18, "w": 12, "h": 8 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "queryType": "instant", "instant": true, "format": "table", "expr": "ALERTS{alertstate=\"firing\", alertname!=\"Watchdog\"}" }]
+      "id": 4,
+      "type": "table",
+      "title": "Firing alerts",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "instant",
+          "instant": true,
+          "format": "table",
+          "expr": "ALERTS{alertstate=\"firing\", alertname!=\"Watchdog\"}"
+        }
+      ]
     },
     {
-      "id": 5, "type": "logs", "title": "Kubernetes warning events (all namespaces)",
-      "gridPos": { "x": 12, "y": 18, "w": 12, "h": 8 },
-      "datasource": { "type": "loki", "uid": "loki" },
-      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
-      "targets": [{ "refId": "A", "expr": "{job=\"kubernetes-events\"} |= \"Warning\"" }]
+      "id": 5,
+      "type": "logs",
+      "title": "Kubernetes warning events (all namespaces)",
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"kubernetes-events\"} |= \"Warning\""
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Runtime (Falco) and Kubernetes API audit (M9)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Falco detections by rule (per 5 min)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "{{rule_name}}",
+          "expr": "sum by (rule_name) (increase(falcosecurity_falco_rules_matches_total[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Falco detections by rule, namespace and pod (selected range)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Value #A",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {}
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "queryType": "instant",
+          "expr": "sum by (priority, rule, k8s_ns, k8s_pod) (count_over_time({namespace=\"runtime-security\", container=\"falco\", rule=~\".+\"} | json k8s_ns=\"output_fields[\\\"k8s.ns.name\\\"]\", k8s_pod=\"output_fields[\\\"k8s.pod.name\\\"]\" [$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "logs",
+      "title": "Falco events (JSON; filter: | json | output_fields_k8s_pod_name=~\"...\")",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{namespace=\"runtime-security\", container=\"falco\", rule=~\".+\"}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "logs",
+      "title": "Kubernetes API audit: exec/attach, Secret access by people, RBAC/policy writes, 401/403",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{job=\"kube-audit\"} | json | line_format \"{{.user_username}} {{.verb}} {{.objectRef_resource}}/{{.objectRef_subresource}} {{.objectRef_namespace}}/{{.objectRef_name}} -> {{.responseStatus_code}} (groups: {{.user_groups}})\""
+        }
+      ]
     }
-  ]
+  ],
+  "version": 2
 }

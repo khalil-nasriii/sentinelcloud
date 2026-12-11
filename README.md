@@ -47,7 +47,7 @@ Everything listens on 127.0.0.1 only:
 | M6 | GitHub Actions and Trivy | 🟡 local part done ([evidence](tests/m6), [CI/CD](docs/cicd.md), [ADR 0005](docs/adr/0005-ci-supply-chain.md)); first GitHub run pending |
 | M7 | Argo CD and GitOps | ✅ done locally ([evidence](tests/m7), [guide](docs/gitops.md), [ADR 0007](docs/adr/0007-gitops.md)); source switches to GitHub after the push |
 | M8 | Prometheus, Grafana and Loki | ✅ done ([evidence](tests/m8), [guide](docs/observability.md), [ADR 0006](docs/adr/0006-observability.md), [runbooks](incident-response/README.md)) |
-| M9 | Falco and incident response | planned |
+| M9 | Falco and incident response | ✅ done ([evidence](tests/m9), [guide](docs/runtime-security.md), [ADR 0008](docs/adr/0008-runtime-security.md), [playbooks](incident-response/README.md), [worked incident](incident-response/incidents/INC-2026-12-11-01.md)) |
 | eBPF | Cilium, Hubble, Tetragon (independent module) | planned |
 | M10 | Testing, documentation and presentation | planned |
 

@@ -28,7 +28,36 @@ locals {
     { namespace = "gitops", port = 8082 }, # M7: Argo CD controller, server, repo-server metrics
     { namespace = "gitops", port = 8083 },
     { namespace = "gitops", port = 8084 },
+    { namespace = "runtime-security", port = 8765 }, # M9: Falco rule-match counters
   ]
+}
+
+# M9: the API audit-log shipper (namespace runtime-security, stage 80) pushes to Loki.
+resource "kubernetes_network_policy_v1" "audit_shipper_to_loki" {
+  metadata {
+    name      = "allow-audit-shipper-to-loki"
+    namespace = local.monitoring_ns
+  }
+  spec {
+    pod_selector {
+      match_labels = { "app.kubernetes.io/name" = "loki" }
+    }
+    policy_types = ["Ingress"]
+    ingress {
+      from {
+        namespace_selector {
+          match_labels = { "kubernetes.io/metadata.name" = "runtime-security" }
+        }
+        pod_selector {
+          match_labels = { "app.kubernetes.io/name" = "audit-shipper" }
+        }
+      }
+      ports {
+        port     = "3100"
+        protocol = "TCP"
+      }
+    }
+  }
 }
 
 resource "kubernetes_network_policy_v1" "monitoring_internal" {

@@ -37,6 +37,21 @@ locals {
       purpose = "argocd-git-mirror"
       quota   = { req_cpu = "1", req_mem = "1536Mi", lim_cpu = "3", lim_mem = "3Gi", pods = "15", pvcs = "2", storage = "2Gi" }
     }
+    # M9: node-level security agents (Falco, the API audit-log shipper). The ONLY privileged namespace: PSA
+    # cannot express "hostPath read-only and these 4 capabilities, nothing else", so PSA allows everything here
+    # and Kyverno does the fine-grained check through one named PolicyException (ADR 0008). Kept apart from
+    # "security" so Vault's namespace stays at baseline.
+    runtime-security = {
+      psa     = "privileged"
+      purpose = "falco-audit-shipper"
+      quota   = { req_cpu = "500m", req_mem = "1Gi", lim_cpu = "2500m", lim_mem = "2560Mi", pods = "8", pvcs = "0", storage = "0" }
+    }
+    # M9: an isolated workload that the controlled attack simulation runs against (managed by Argo CD).
+    sec-lab = {
+      psa     = "restricted"
+      purpose = "falco-test-target"
+      quota   = { req_cpu = "200m", req_mem = "256Mi", lim_cpu = "1", lim_mem = "512Mi", pods = "4", pvcs = "0", storage = "0" }
+    }
   }
 }
 

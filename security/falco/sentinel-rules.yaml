@@ -1,0 +1,181 @@
+# SentinelCloud Falco tuning (M9). Loaded after the upstream rules (/etc/falco/rules.d).
+# Every entry is either a scope decision or a reviewed exception, and says why. Validate offline:
+#   make falco-rules-check   (falco --dry-run in the pinned image)
+
+# Scope: only pods known to this node's containerd (one kernel, three k3d nodes: without this every
+# instance reports every container of the VM, three times, and the k3d node containers themselves
+# (kubelet, containerd) look like "containers" with no Kubernetes metadata).
+- macro: container
+  condition: (container.id != host and k8s.ns.name != "")
+  override:
+    condition: replace
+
+# Detection gap fix: upstream matches the API server by DNS name (kubernetes.default.svc.cluster.local), which
+# Falco resolves itself; it has no DNS egress here (default-deny) and needs none. k3s serves the API on the
+# service IP 10.43.0.1 and on port 6443 of the k3d node network (172.18.0.0/16).
+- macro: k8s_api_server
+  condition: (fd.sip="10.43.0.1" or (fd.snet in ("172.18.0.0/16") and fd.sport=6443))
+  override:
+    condition: replace
+
+# Reviewed exception (baseline 2026-12-11, 40 events in 2 minutes): the in-cluster Git mirror is inetd-style.
+# git-daemon dup2()s each client socket onto stdin/stdout of the upload-pack it forks, which is exactly what
+# "Redirect STDOUT/STDIN to Network Connection" looks for. Scoped to that image, namespace and binary.
+- macro: user_known_stand_streams_redirect_activities
+  condition: >
+    (k8s.ns.name = gitops and container.image.repository = "sentinel-registry:5000/git-mirror"
+     and proc.name in (git-daemon, git, git-upload-pack))
+  override:
+    condition: replace
+
+# Reviewed exception (baseline 2026-12-11, 2 events x 3 instances): containerd truncates var/log/dpkg.log while
+# unpacking image layers into its snapshot directories (seen when the Falco image itself was pulled). Only
+# paths under containerd's own state directory; a pod truncating its logs still alerts.
+- macro: allowed_clear_log_files
+  condition: (fd.name startswith "/var/lib/rancher/k3s/agent/containerd/")
+  override:
+    condition: replace
+
+# Reviewed exception: platform controllers talk to the API by design (operators, Argo CD, Kyverno,
+# cert-manager, Prometheus/Grafana sidecars, Alloy, the Vault injector). identity (Keycloak) is not listed:
+# it never calls the API, so a connection from there is worth an alert. Application namespaces get no
+# blanket exception: only the CloudNativePG instance manager, which watches its own Cluster object.
+- macro: user_known_contact_k8s_api_server_activities
+  condition: >
+    (k8s.ns.name in (kube-system, kyverno, cert-manager, cnpg-system, monitoring, gitops, security)
+     or (k8s.ns.name in (production, development)
+         and container.image.repository = "ghcr.io/cloudnative-pg/postgresql"))
+  override:
+    condition: replace
+
+# ---- generated: scope every upstream rule to this node (see the container macro above) ----
+# Rules that do not use the container macro (e.g. Fileless execution, Search Private Keys) otherwise fire
+# on all three instances for one event: once with pod metadata (the pod's node) and twice without it
+# (found in the first live test). Events of the VM itself (container.id = host) are kept everywhere.
+- macro: this_node_or_host
+  condition: (container.id = host or k8s.ns.name != "")
+
+- rule: Directory traversal monitored file read
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Read sensitive file trusted after startup
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Read sensitive file untrusted
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Run shell untrusted
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: System user interactive
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Terminal shell in container
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Contact K8S API Server From Container
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Netcat Remote Code Execution in Container
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Search Private Keys or Passwords
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Clear Log Activities
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Remove Bulk Data from Disk
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Create Symlink Over Sensitive Files
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Create Hardlink Over Sensitive Files
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Packet socket created in container
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Redirect STDOUT/STDIN to Network Connection in Container
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Linux Kernel Module Injection Detected
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Debugfs Launched in Privileged Container
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Detect release_agent File Container Escapes
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: PTRACE attached to process
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: PTRACE anti-debug attempt
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Find AWS Credentials
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Execution from /dev/shm
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Drop and execute new binary in container
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Disallowed SSH Connection Non Standard Port
+  condition: and this_node_or_host
+  override:
+    condition: append
+
+- rule: Fileless execution via memfd_create
+  condition: and this_node_or_host
+  override:
+    condition: append

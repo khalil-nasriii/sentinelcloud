@@ -1,0 +1,31 @@
+-- 2026-12-11T19:12:43Z before-m9
+k3d-sentinel-serverlb 12.75MiB / 19.53GiB
+k3d-sentinel-agent-1 2.44GiB / 4GiB
+k3d-sentinel-agent-0 3.187GiB / 4GiB
+k3d-sentinel-server-0 2.924GiB / 4GiB
+WSL used MiB: 6498
+k3d-sentinel-agent-0    274m   2%    3259Mi   77%   
+k3d-sentinel-agent-1    112m   0%    2496Mi   59%   
+k3d-sentinel-server-0   228m   1%    2996Mi   71%   
+
+-- 2026-12-11T19:32:14Z after-m9
+k3d-sentinel-serverlb 12.75MiB / 19.53GiB
+k3d-sentinel-agent-1 2.665GiB / 4GiB
+k3d-sentinel-agent-0 3.368GiB / 4GiB
+k3d-sentinel-server-0 3.512GiB / 4GiB
+WSL used MiB: 7086
+k3d-sentinel-agent-0    326m   2%    3449Mi   82%   
+k3d-sentinel-agent-1    213m   1%    2732Mi   65%   
+k3d-sentinel-server-0   287m   2%    3593Mi   85%   
+runtime-security pods:
+audit-shipper-78db597fd9-ztj8h   5m    66Mi   
+falco-fzwwp                      41m   68Mi   
+falco-sk6kr                      41m   70Mi   
+falco-t2w6q                      42m   71Mi   
+sec-lab pods:
+lab-target-7b895fbdd9-m7gps   0m    8Mi   
+limits.cpu              1750m   2500m
+limits.memory           1856Mi  2560Mi
+requests.cpu            165m    500m
+requests.memory         560Mi   1Gi
+requests.storage        0       0

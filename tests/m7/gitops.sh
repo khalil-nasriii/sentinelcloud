@@ -120,7 +120,7 @@ token=$(set -a; . "$HOME/.sentinelcloud/argocd/admin.env"; jq -n '{username: env
   curl -s --cacert "$CA" --resolve argocd.localhost:8443:127.0.0.1 -H 'Content-Type: application/json' -d @- https://argocd.localhost:8443/api/v1/session | jq -r '.token // empty')
 check "admin login returns a session token"         yes "$([ -n "$token" ] && echo yes || echo no)"
 apps=$(curl -s --cacert "$CA" --resolve argocd.localhost:8443:127.0.0.1 -H @<(printf 'Authorization: Bearer %s' "$token") https://argocd.localhost:8443/api/v1/applications | jq -r '[.items[].metadata.name] | sort | join(",")')
-check "API lists the three Applications"            "hr-api-dev,hr-api-prod,sentinel-root" "$apps"
+check "API lists the Applications (sec-lab since M9)" "hr-api-dev,hr-api-prod,sec-lab,sentinel-root" "$apps"
 unset token
 
 echo "== Applications: synced from the checked-out commit, healthy"

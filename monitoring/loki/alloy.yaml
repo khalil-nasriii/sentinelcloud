@@ -46,7 +46,7 @@ alloy:
       discovery.kubernetes "pods" {
         role = "pod"
         namespaces {
-          names = ["production", "development", "identity", "security", "monitoring", "kube-system", "kyverno", "cert-manager", "cnpg-system"]
+          names = ["production", "development", "identity", "security", "monitoring", "kube-system", "kyverno", "cert-manager", "cnpg-system", "gitops", "runtime-security", "sec-lab"]
         }
       }
 
@@ -89,6 +89,17 @@ alloy:
           }
           stage.labels {
             values = { level = "", logger = "", outcome = "" }
+          }
+        }
+        // M9: Falco events (one JSON object per line). rule and priority are labels (about 25 rules x
+        // 8 priorities at most); pod, namespace and command stay in the line (| json).
+        stage.match {
+          selector = "{namespace=\"runtime-security\", container=\"falco\"} |= \"\\\"rule\\\":\""
+          stage.json {
+            expressions = { rule = "rule", priority = "priority" }
+          }
+          stage.labels {
+            values = { rule = "", priority = "" }
           }
         }
         forward_to = [loki.write.default.receiver]

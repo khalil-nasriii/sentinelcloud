@@ -27,6 +27,7 @@ resource "helm_release" "kps" {
     yamlencode({
       additionalPrometheusRulesMap = {
         sentinel = yamldecode(file("${local.repo_root}/monitoring/prometheus/rules/sentinel.yaml"))
+        falco    = yamldecode(file("${local.repo_root}/monitoring/prometheus/rules/falco.yaml")) # M9
       }
       grafana = {
         additionalDataSources = var.enable_logs ? [{

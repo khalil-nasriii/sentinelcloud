@@ -92,6 +92,15 @@ chart excluded). `latest` is rejected by the Helm chart.
 
 Images come from the charts' pinned tags. Digest pinning of chart images is the same open item as for M3/M5 charts.
 
+## M9 runtime security (pinned 2026-12-11)
+| Component | Version | Pinning / why |
+|-----------|---------|---------------|
+| Falco chart | 9.2.2 (Falco 0.45.2) | exact chart version in `80-runtime-security/main.tf`; image tag in `security/falco/values.yaml`. Same version the eBPF gate validated (ADR 0002). |
+| Falco rules | bundled with the 0.45.2 image | falcoctl (rule download) disabled: no internet fetch at runtime; local tuning in `security/falco/sentinel-rules.yaml` |
+| Alloy chart (audit shipper) | 1.16.1 | same chart as the M8 log pipeline, second release `audit-shipper` |
+| yq (post-renderer) | v4.54.3 | from `tools.yml`; makes the Falco host mounts read-only |
+| Tetragon | not installed in the cluster | tested in the eBPF gate only (ADR 0008) |
+
 ## Checksum sources, explained
 - **Vendor checksum file** (kubectl, helm, vault): the project publishes the hash next to the binary.
 - **GitHub asset digest** (the other tools): GitHub computes a sha256 of each release asset at upload and

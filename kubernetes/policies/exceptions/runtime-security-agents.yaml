@@ -1,0 +1,51 @@
+# The only exception to disallow-privileged-and-host (M9, ADR 0008). Applied by OpenTofu stage 80.
+# Kyverno honours exceptions only in namespace "kyverno" (stage 20: features.policyExceptions.namespace),
+# where only platform admins can write.
+#
+# Who: pods (and their DaemonSet/Deployment) in namespace runtime-security running as ServiceAccount falco or
+#      audit-shipper. Nothing else matches, in any namespace.
+# What it still enforces (validations, all must hold or the pod is refused):
+#   - never privileged: true, never hostNetwork/hostIPC/hostPID
+#   - every hostPath mount read-only
+#   - added capabilities only from BPF, PERFMON, SYS_RESOURCE, SYS_PTRACE (Falco's modern eBPF probe, least
+#     privileged mode); the audit shipper adds none
+# Review: expires after a year; renewing it is a reviewed commit.
+#
+# Expressions are written for a Pod (object.spec...). Kyverno rewrites them for DaemonSets/Deployments
+# (object.spec.template.spec...) exactly as it does for the policy itself (autogen). Writing the template path by
+# hand fails ("no such key: template", tests/m9/apply.txt).
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: runtime-security-agents
+  namespace: kyverno
+spec:
+  expiresAt: "2027-12-11T00:00:00Z"
+  properties:
+    reason: Node-level security agents need host files (proc, the containerd socket, the API audit log) and eBPF capabilities.
+    adr: docs/adr/0008-runtime-security.md
+  policyRefs:
+    - name: disallow-privileged-and-host
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: runtime-security-agents-only
+      expression: >-
+        object.metadata.namespace == "runtime-security" &&
+        object.spec.?serviceAccountName.orValue("") in ["falco", "audit-shipper"]
+  validations:
+    - message: runtime-security agents must not be privileged.
+      expression: >-
+        object.spec.containers.all(c, !c.?securityContext.?privileged.orValue(false))
+    - message: runtime-security agents must not use hostNetwork, hostIPC or hostPID.
+      expression: >-
+        !object.spec.?hostNetwork.orValue(false) && !object.spec.?hostIPC.orValue(false) &&
+        !object.spec.?hostPID.orValue(false)
+    - message: every hostPath volume must be mounted read-only.
+      expression: >-
+        object.spec.containers.all(c, c.?volumeMounts.orValue([]).all(m,
+          !object.spec.?volumes.orValue([]).exists(v, v.name == m.name && has(v.hostPath))
+          || m.?readOnly.orValue(false)))
+    - message: only the capabilities BPF, PERFMON, SYS_RESOURCE and SYS_PTRACE may be added.
+      expression: >-
+        object.spec.containers.all(c, c.?securityContext.?capabilities.?add.orValue([])
+          .all(x, x in ["BPF", "PERFMON", "SYS_RESOURCE", "SYS_PTRACE"]))

@@ -1,0 +1,136 @@
+# Kubernetes API audit-log shipper (M9): a second Grafana Alloy, on the server node only, tailing
+# /var/lib/rancher/k3s/server/logs/audit.log (hostPath, read-only) into Loki with label job="kube-audit".
+# Closes the M8 gap "the Kubernetes API audit log is on the server node".
+#
+# The audit log is ~50 MB/hour (every controller's watch and get). Only what an investigation needs is kept:
+#   - exec / attach / port-forward into pods        (who opened a shell?)
+#   - any Secret access by a human (not a ServiceAccount), any Secret write
+#   - writes to RBAC, NetworkPolicies and Kyverno policies/exceptions
+#   - every refused request (401/403)
+# Runs as uid 0 only because the log is root:root 0600; no capability, read-only root filesystem.
+nameOverride: audit-shipper
+fullnameOverride: audit-shipper
+crds:
+  create: false                  # the monitoring Alloy release owns them
+
+controller:
+  type: deployment
+  replicas: 1
+  nodeSelector:
+    node-role.kubernetes.io/control-plane: "true"
+  tolerations:
+    - { key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }
+    - { key: node-role.kubernetes.io/master, operator: Exists, effect: NoSchedule }
+  volumes:
+    extra:
+      - name: audit-log
+        hostPath: { path: /var/lib/rancher/k3s/server/logs, type: Directory }
+      - name: data
+        emptyDir: { sizeLimit: 64Mi }
+
+serviceAccount:
+  create: true
+  name: audit-shipper
+
+rbac:
+  create: false                  # reads a file, never the Kubernetes API
+
+alloy:
+  storagePath: /tmp/alloy
+  mounts:
+    varlog: false
+    dockercontainers: false
+    extra:
+      - { name: audit-log, mountPath: /audit, readOnly: true }
+      - { name: data, mountPath: /tmp/alloy }
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 256Mi }
+  securityContext:
+    runAsUser: 0
+    runAsGroup: 0
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+    seccompProfile: { type: RuntimeDefault }
+  extraPorts: []
+  configMap:
+    create: true
+    content: |
+      local.file_match "audit" {
+        path_targets = [{"__path__" = "/audit/audit.log", "job" = "kube-audit"}]
+      }
+
+      // tail_from_end: after a restart (positions live in an emptyDir) start at the end, not 50 MB back.
+      loki.source.file "audit" {
+        targets       = local.file_match.audit.targets
+        forward_to    = [loki.process.audit.receiver]
+        tail_from_end = true
+      }
+
+      loki.process "audit" {
+        stage.json {
+          expressions = {
+            verb        = "verb",
+            resource    = "objectRef.resource",
+            subresource = "objectRef.subresource",
+            code        = "responseStatus.code",
+            user        = "user.username",
+            stage       = "stage",
+          }
+        }
+        // Long-running requests (exec) are logged at ResponseStarted and ResponseComplete: keep one.
+        stage.drop {
+          source = "stage"
+          value  = "ResponseStarted"
+        }
+        // sys = "system:" for ServiceAccounts and components, empty for humans.
+        stage.regex {
+          source     = "user"
+          expression = "^(?P<sys>system:)"
+        }
+        stage.labels {
+          values = { verb = "", resource = "", subresource = "", code = "", sys = "" }
+        }
+        // Keep exec/attach/port-forward and every 401/403; of the rest, drop:
+        //  1. anything that is not a Secret, RBAC, NetworkPolicy or Kyverno policy/exception
+        stage.match {
+          selector = "{job=\"kube-audit\", subresource!~\"exec|attach|portforward\", code!~\"401|403\", resource!~\"secrets|roles|rolebindings|clusterroles|clusterrolebindings|networkpolicies|policyexceptions|validatingpolicies\"}"
+          action   = "drop"
+        }
+        //  2. reads of those, except Secrets
+        stage.match {
+          selector = "{job=\"kube-audit\", subresource!~\"exec|attach|portforward\", code!~\"401|403\", resource!=\"secrets\", verb=~\"get|list|watch\"}"
+          action   = "drop"
+        }
+        //  3. Secret reads by ServiceAccounts and system components (controllers do this all the time)
+        stage.match {
+          selector = "{job=\"kube-audit\", subresource!~\"exec|attach|portforward\", code!~\"401|403\", resource=\"secrets\", verb=~\"get|list|watch\", sys=\"system:\"}"
+          action   = "drop"
+        }
+        stage.label_drop {
+          values = ["code", "sys"]
+        }
+        forward_to = [loki.write.default.receiver]
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = "http://loki.monitoring.svc:3100/loki/api/v1/push"
+        }
+      }
+
+configReloader:
+  resources:
+    requests: { cpu: 5m, memory: 16Mi }
+    limits: { cpu: 50m, memory: 64Mi }
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 473
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+    seccompProfile: { type: RuntimeDefault }
+
+serviceMonitor:
+  enabled: false
