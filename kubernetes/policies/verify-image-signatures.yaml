@@ -1,0 +1,116 @@
+# Admission-time image signature verification (replaces stubs/verify-image-signatures.yaml, 2026-12-11).
+# Every HR API image must carry the cosign keyless signature that this repository's CI workflow makes on main
+# (GitHub OIDC issuer, Fulcio certificate, Rekor transparency log) and must be pinned by digest.
+# "HR API image" includes the locally built ones (sentinel-registry / 127.0.0.1:5001): they are never signed,
+# so they cannot be used to step around the check. Other images (CloudNativePG, the Vault agent) are covered
+# by restrict-image-registries and digest pinning, not by this policy.
+# The owner placeholder "sentinelcloud-owner" is replaced by `make policies` (GHCR_OWNER).
+# Kyverno fetches signatures from ghcr.io and the Sigstore trust root (TUF) and Rekor over HTTPS: the kyverno
+# namespace has no egress NetworkPolicy (docs/supply-chain.md). failurePolicy Fail: if Sigstore or GHCR is
+# unreachable, new production pods are refused (fail closed); running pods are not affected.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-image-signatures-production
+  annotations:
+    policies.kyverno.io/title: HR API images must be signed by our CI (production, enforced)
+    policies.kyverno.io/category: Supply Chain
+    policies.kyverno.io/severity: high
+spec:
+  validationActions: [Deny]   # `make policies MODE=Audit` renders [Audit]
+  failurePolicy: Fail
+  webhookConfiguration: { timeoutSeconds: 20 }
+  evaluation:
+    background: { enabled: true }
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: production-only
+      expression: object.metadata.namespace == "production"
+  matchImageReferences:
+    - glob: "ghcr.io/sentinelcloud-owner/*"
+    - glob: "sentinel-registry:5000/hr-api*"
+    - glob: "127.0.0.1:5001/hr-api*"
+  validationConfigurations:
+    required: true       # a matching image without a valid signature is refused
+    verifyDigest: true   # and it must be referenced by digest (tags can be moved)
+    mutateDigest: false  # never rewrite what Argo CD deploys (it would show as drift)
+  credentials:
+    allowInsecureRegistry: true   # lets Kyverno look up (and not find) signatures in the plain-HTTP lab registry
+  attestors:
+    - name: ci
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/sentinelcloud-owner/sentinelcloud/.github/workflows/ci.yml@refs/heads/main
+        ctlog:
+          url: https://rekor.sigstore.dev
+  validations:
+    - expression: >-
+        (images.?containers.orValue([]) + images.?initContainers.orValue([]) + images.?ephemeralContainers.orValue([]))
+        .filter(i, ["ghcr.io/sentinelcloud-owner/", "sentinel-registry:5000/hr-api", "127.0.0.1:5001/hr-api"].exists(p, i.startsWith(p)))
+        .all(i, verifyImageSignatures(i, [attestors.ci]) > 0)
+      message: >-
+        HR API image is not signed by github.com/sentinelcloud-owner/sentinelcloud CI on main (cosign keyless),
+        or is not pinned by digest. Release with `make release` (it uses the signed GHCR image).
+---
+# Development: the same check in Audit only (policy reports), so local test builds can still run there.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-image-signatures-development
+  annotations:
+    policies.kyverno.io/title: HR API images must be signed by our CI (development, audit only)
+    policies.kyverno.io/category: Supply Chain
+    policies.kyverno.io/severity: medium
+    sentinelcloud.io/always-audit: "true"
+spec:
+  validationActions: [Audit] # always Audit: `make policies` skips policies annotated always-audit
+  failurePolicy: Ignore
+  webhookConfiguration: {timeoutSeconds: 20}
+  evaluation:
+    background: {enabled: true}
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: development-only
+      expression: object.metadata.namespace == "development"
+  matchImageReferences:
+    - glob: "ghcr.io/sentinelcloud-owner/*"
+    - glob: "sentinel-registry:5000/hr-api*"
+    - glob: "127.0.0.1:5001/hr-api*"
+  validationConfigurations:
+    required: true # a matching image without a valid signature is refused
+    verifyDigest: true # and it must be referenced by digest (tags can be moved)
+    mutateDigest: false # never rewrite what Argo CD deploys (it would show as drift)
+  credentials:
+    allowInsecureRegistry: true # lets Kyverno look up (and not find) signatures in the plain-HTTP lab registry
+  attestors:
+    - name: ci
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/sentinelcloud-owner/sentinelcloud/.github/workflows/ci.yml@refs/heads/main
+        ctlog:
+          url: https://rekor.sigstore.dev
+  validations:
+    - expression: >-
+        (images.?containers.orValue([]) + images.?initContainers.orValue([]) + images.?ephemeralContainers.orValue([])) .filter(i, ["ghcr.io/sentinelcloud-owner/", "sentinel-registry:5000/hr-api", "127.0.0.1:5001/hr-api"].exists(p, i.startsWith(p))) .all(i, verifyImageSignatures(i, [attestors.ci]) > 0)
+      message: >-
+        HR API image is not signed by github.com/sentinelcloud-owner/sentinelcloud CI on main (cosign keyless), or is not pinned by digest. Release with `make release` (it uses the signed GHCR image).

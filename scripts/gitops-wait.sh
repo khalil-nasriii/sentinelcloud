@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 env=${1:?dev|prod}; timeout=${2:-300}
 case $env in dev) ns=development ;; prod) ns=production ;; esac
-app=hr-api-$env; head=$(git rev-parse HEAD); want=$(yq '.image.tag' applications/hr-api/chart/values-$env.yaml)
+app=hr-api-$env; head=$(git rev-parse HEAD); want=$(tests/lib/hr-image.sh values "$env")
 start=$(date +%s); synced=""
 while :; do
   now=$(date +%s); el=$((now-start))
@@ -16,8 +16,8 @@ while :; do
     img=$(kubectl -n $ns get deploy hr-api -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}')
     upd=$(kubectl -n $ns get deploy hr-api -o jsonpath='{.status.updatedReplicas}/{.status.replicas}/{.status.readyReplicas}/{.spec.replicas}')
     IFS=/ read -r u r rd s <<<"$upd"
-    if [ "${img##*:}" = "$want" ] && [ "$u" = "$s" ] && [ "$r" = "$s" ] && [ "$rd" = "$s" ] && [ "$health" = Healthy ]; then
-      echo "  +${el}s rollout complete: $ns runs hr-api:$want ($rd/$s ready), app $sync/$health"; exit 0
+    if [ "$img" = "$want" ] && [ "$u" = "$s" ] && [ "$r" = "$s" ] && [ "$rd" = "$s" ] && [ "$health" = Healthy ]; then
+      echo "  +${el}s rollout complete: $ns runs $want ($rd/$s ready), app $sync/$health"; exit 0
     fi
   fi
   if [ $el -ge "$timeout" ]; then

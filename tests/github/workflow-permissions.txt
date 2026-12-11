@@ -1,0 +1,2 @@
+### GitHub Actions default workflow permissions, read back with gh api (2026-12-11T22:00:10Z); set by the owner in repository settings
+{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}

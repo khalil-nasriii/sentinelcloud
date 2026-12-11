@@ -4,8 +4,7 @@
 # PSA would not; in production both layers apply.
 set -u
 cd "$(dirname "$0")/../.."
-TAG=${TAG:-$(git log -1 --format=%h --abbrev=12 -- applications/hr-api ':!applications/hr-api/chart')}
-GOOD_IMG=sentinel-registry:5000/hr-api:$TAG
+GOOD_IMG=${IMG:-$(tests/lib/hr-image.sh)}   # the signed image production runs (verify-image-signatures)
 TNS=admission-test
 pass=0; fail=0
 kubectl delete ns $TNS --ignore-not-found --wait=true >/dev/null 2>&1   # a previous run may still be terminating

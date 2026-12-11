@@ -5,6 +5,7 @@ replicas: 1
 image:
   repository: sentinel-registry:5000/hr-api   # k3d local registry as seen from inside the cluster
   tag: ""                                      # REQUIRED: the git SHA (never "latest")
+  digest: ""                                   # sha256:... ; required in production (signed GHCR image, Kyverno)
   pullPolicy: IfNotPresent
 
 auth:

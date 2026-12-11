@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")/../.."
 pass=0; fail=0
-TAG=$(kubectl -n production get deploy hr-api -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}' | sed 's/.*://')
+IMG=$(tests/lib/hr-image.sh)   # signed GHCR image by digest
 pod() { # ns sa automount(true|false|unset)
   cat <<EOF
 apiVersion: v1
@@ -19,7 +19,7 @@ $( [ "$3" != unset ] && echo "  automountServiceAccountToken: $3" )
   securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
   containers:
     - name: c
-      image: sentinel-registry:5000/hr-api:$TAG
+      image: $IMG
       command: ["python", "-c", "import time; time.sleep(60)"]
       securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 64Mi } }

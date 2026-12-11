@@ -15,7 +15,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "hr.image" -}}
 {{- if not .Values.image.tag }}{{ fail "image.tag is required (git SHA)" }}{{ end -}}
 {{- if eq .Values.image.tag "latest" }}{{ fail "image.tag must not be 'latest'" }}{{ end -}}
-{{ .Values.image.repository }}:{{ .Values.image.tag }}
+{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}
 {{- end -}}
 {{- define "hr.containerSecurity" -}}
 allowPrivilegeEscalation: false

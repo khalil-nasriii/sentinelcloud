@@ -35,8 +35,9 @@ case "${1:-}" in
   make --no-print-directory gate-demo 2>&1 | tail -6
   say "Scenario 2b: admission control (Kyverno), server-side dry run in production, nothing is created"
   echo "A fully hardened pod (passes Pod Security 'restricted' and every other policy); only the image differs:"
-  tag=$(kubectl -n production get deploy hr-api -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}' | sed 's/.*://')
-  for img in "sentinel-registry:5000/hr-api:$tag" docker.io/library/python:3.14-slim "sentinel-registry:5000/hr-api:latest"; do
+  signed=$(tests/lib/hr-image.sh); tag=${signed%@*}; tag=${tag##*:}
+  # signed by CI (admitted); same code built locally, unsigned (refused); foreign registry; :latest
+  for img in "$signed" "sentinel-registry:5000/hr-api:$tag" docker.io/library/python:3.14-slim "sentinel-registry:5000/hr-api:latest"; do
     out=$(cat <<EOF | kubectl apply --dry-run=server -o name -f - 2>&1
 apiVersion: v1
 kind: Pod
@@ -55,8 +56,8 @@ spec:
       resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 64Mi } }
 EOF
 )
-    if grep -q '^pod/' <<<"$out"; then printf '  %-48s ADMITTED\n' "$img"; else
-      printf '  %-48s REFUSED\n' "$img"; tr -s ' \n' ' ' <<<"$out" | cut -c1-300 | sed 's/^/      /'; echo; fi
+    if grep -q '^pod/' <<<"$out"; then printf '  %-48s ADMITTED\n' "${img:0:60}"; else
+      printf '  %-48s REFUSED\n' "${img:0:60}"; tr -s ' \n' ' ' <<<"$out" | cut -c1-300 | sed 's/^/      /'; echo; fi
   done
   ;;
 3)

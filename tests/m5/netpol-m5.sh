@@ -3,8 +3,7 @@
 # (compliant probe pods, harmless TCP connects only).
 set -u
 cd "$(dirname "$0")/../.."
-TAG=${TAG:-$(git log -1 --format=%h --abbrev=12 -- applications/hr-api ':!applications/hr-api/chart')}
-IMG=sentinel-registry:5000/hr-api:$TAG
+IMG=${IMG:-$(tests/lib/hr-image.sh)}   # the signed image production runs
 CA="$HOME/.sentinelcloud/sentinel-root-ca.crt"
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; pass=$((pass+1)); else echo "FAIL  $1 (expected $2, got $3)"; fail=$((fail+1)); fi; }
