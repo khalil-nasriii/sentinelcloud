@@ -1,0 +1,11 @@
+### M7 security fix: commit 06956de77e3d (2026-12-11T18:37:59Z)
+fix(hr-api): validate X-Request-ID, API hardening headers, no error type on /readyz (0.5.1)
+### unit tests + lint (make build runs make test)
+#16 naming to docker.io/library/hr-api:test done
+#18 naming to 127.0.0.1:5001/hr-api:06956de77e3d done
+06956de77e3d: digest: sha256:7a94ac009d1b6ee58b01fe1782dabc88cba915749493148b815151fa45ffb5ea size: 856
+### Trivy gate on sentinel image tag 06956de77e3d
+  127.0.0.1:5001/hr-api:06956de77e3d (debian 13.8) [os-pkgs]: 190 total; CRITICAL 0 (fixable 0), HIGH 47 (fixable 0), MEDIUM 56 (fixable 0), LOW 70 (fixable 2), UNKNOWN 17 (fixable 0)
+== GATE: fixable HIGH/CRITICAL vulnerabilities and embedded secrets
+GATE PASSED: 127.0.0.1:5001/hr-api:06956de77e3d
+TAG=06956de77e3d

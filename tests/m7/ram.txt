@@ -1,0 +1,31 @@
+### M7 RAM, measured per step (docker stats per k3d node, WSL free, kubectl top)
+-- 2026-12-11T18:23:50Z baseline-before-m7
+k3d-sentinel-serverlb 12.73MiB / 19.53GiB
+k3d-sentinel-agent-1 1.621GiB / 4GiB
+k3d-sentinel-agent-0 2.981GiB / 4GiB
+k3d-sentinel-server-0 2.286GiB / 4GiB
+WSL used MiB: 5498
+k3d-sentinel-agent-0    185m   1%    3060Mi   72%   
+k3d-sentinel-agent-1    80m    0%    1661Mi   39%   
+k3d-sentinel-server-0   123m   1%    2345Mi   55%   
+
+-- 2026-12-11T18:58:27Z after-m7
+k3d-sentinel-serverlb 12.75MiB / 19.53GiB
+k3d-sentinel-agent-1 2.496GiB / 4GiB
+k3d-sentinel-agent-0 3.201GiB / 4GiB
+k3d-sentinel-server-0 2.955GiB / 4GiB
+WSL used MiB: 6645
+k3d-sentinel-agent-0    233m   1%    3277Mi   78%   
+k3d-sentinel-agent-1    126m   1%    2557Mi   60%   
+k3d-sentinel-server-0   442m   3%    3040Mi   72%   
+gitops pods:
+argocd-application-controller-0       7m    154Mi   
+argocd-redis-6f9c4fc9dd-jhl89         3m    5Mi     
+argocd-repo-server-64f565cd5f-d2hzn   2m    36Mi    
+argocd-server-7bc6b656f8-jt6zz        1m    28Mi    
+git-mirror-6f8c457fd4-5pw2b           1m    1Mi     
+limits.cpu              2700m   3
+limits.memory           1920Mi  3Gi
+requests.cpu            195m    1
+requests.memory         528Mi   1536Mi
+requests.storage        1Gi     2Gi

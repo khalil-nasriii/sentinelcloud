@@ -1,0 +1,4 @@
+### git-mirror image, attempt 2 with apk upgrade (2026-12-11T18:35:51Z)
+sha256:c73e91953b9569a2e6c1692c82aa6369d16e5f60e542411a4e9505815e183634
+== GATE: fixable HIGH/CRITICAL vulnerabilities and embedded secrets
+GATE PASSED: 127.0.0.1:5001/git-mirror:2.49.1-r0

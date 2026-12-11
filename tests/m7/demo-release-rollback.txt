@@ -1,0 +1,150 @@
+### M7 demo: security fix -> Trivy -> GitOps release -> promotion -> bad release -> rollback -> drift (2026-12-11T18:49:11Z)
+
+## 1. before: development and production run a0823ad962e1; a forged X-Request-ID is echoed back, no hardening headers
+  dev:
+    x-request-id: forged", "actor": "hr.admin
+
+## 2. release the fix to development (image 06956de77e3d: 52 unit tests + Trivy gate, tests/m7/security-fix-build.txt)
+gate: hr-api:06956de77e3d passed
+commit da4e657: release(dev) hr-api 06956de77e3d
+  +3s Argo CD synced hr-api-dev to da4e657
+  +28s rollout complete: development runs hr-api:06956de77e3d (1/1 ready), app Synced/Healthy
+  dev after:
+  prod (unchanged until promoted):
+    x-request-id: forged", "actor": "hr.admin
+
+## 3. promote to production, with an availability probe on https://hr.localhost:8443/healthz
+gate: hr-api:06956de77e3d passed
+commit 21bb348: release(prod) hr-api 06956de77e3d
+  +4s Argo CD synced hr-api-prod to 21bb348
+  +21s rollout complete: production runs hr-api:06956de77e3d (2/2 ready), app Synced/Healthy
+  availability probe (promotion): 53 requests, 51 x 200, non-200: 2
+  prod after:
+    content-security-policy: default-src 'none'; frame-ancestors 'none'
+    referrer-policy: no-referrer
+    strict-transport-security: max-age=31536000
+    x-frame-options: DENY
+    x-request-id: 6d24b5019a3b4738906728834ef3ffed
+
+## 4. a bad production change lands in Git (typo in the tag, committed directly instead of through 'make release')
+  commit 665487e
+    +3s Argo CD synced hr-api-prod to 665487e
+    +78s TIMEOUT: app Synced/Progressing rev 665487e; pods:
+  NAME                      READY   STATUS                  RESTARTS   AGE
+  hr-api-5478b4f678-lcb8f   0/2     Init:ImagePullBackOff   0          77s
+  hr-api-66c8cc7c94-fjslz   2/2     Running                 0          103s
+  hr-api-66c8cc7c94-qfjvq   2/2     Running                 0          95s
+  what Argo CD and Kubernetes show:
+    app: Synced/Progressing at 665487e46870ac34820ed2b339e239bd4892c83c
+      POD                   IMAGE                                        READY   WAIT
+  hr-api-5478b4f678-lcb8f   sentinel-registry:5000/hr-api:06956de77e3x   false   PodInitializing
+  hr-api-66c8cc7c94-fjslz   sentinel-registry:5000/hr-api:06956de77e3d   true    <none>
+  hr-api-66c8cc7c94-qfjvq   sentinel-registry:5000/hr-api:06956de77e3d   true    <none>
+  -> the old ReplicaSet keeps serving (maxUnavailable + PodDisruptionBudget); the new pod cannot pull.
+
+## 5. rollback = git revert of the bad commit (history keeps both: who broke it, who fixed it)
+usage: git revert [--[no-]edit] [-n] [-m <parent-number>] [-s] [-S[<keyid>]] <commit>...
+   or: git revert (--continue | --skip | --abort | --quit)
+
+    --quit                end revert or cherry-pick sequence
+    --continue            resume revert or cherry-pick sequence
+    --abort               cancel revert or cherry-pick sequence
+    --skip                skip current commit and continue
+    --[no-]cleanup <mode> how to strip spaces and #comments from message
+    -n, --no-commit       don't automatically commit
+    --commit              opposite of --no-commit
+    -e, --[no-]edit       edit the commit message
+    -s, --[no-]signoff    add a Signed-off-by trailer
+    -m, --[no-]mainline <parent-number>
+                          select mainline parent
+    --[no-]rerere-autoupdate
+                          update the index with reused conflict resolution if possible
+    --[no-]strategy <strategy>
+                          merge strategy
+    -X, --[no-]strategy-option <option>
+                          option for merge strategy
+    -S, --[no-]gpg-sign[=<key-id>]
+                          GPG sign commit
+    --[no-]reference      use the 'reference' format to refer to commits
+
+  commit 665487e: release(prod): hr-api 06956de77e3x (BAD: typo)
+    +0s Argo CD synced hr-api-prod to 665487e
+    +242s TIMEOUT: app Synced/Progressing rev 665487e; pods:
+  NAME                      READY   STATUS                  RESTARTS   AGE
+  hr-api-5478b4f678-lcb8f   0/2     Init:ImagePullBackOff   0          5m20s
+  hr-api-66c8cc7c94-fjslz   2/2     Running                 0          5m46s
+  hr-api-66c8cc7c94-qfjvq   2/2     Running                 0          5m38s
+  recovery took 242 s from git revert to all replicas ready
+  availability probe (bad release + rollback): 626 requests, 626 x 200, non-200: 0
+    POD                       IMAGE                                        READY
+    hr-api-5478b4f678-lcb8f   sentinel-registry:5000/hr-api:06956de77e3x   false
+    hr-api-66c8cc7c94-fjslz   sentinel-registry:5000/hr-api:06956de77e3d   true
+    hr-api-66c8cc7c94-qfjvq   sentinel-registry:5000/hr-api:06956de77e3d   true
+
+## 6. drift: someone changes production by hand (kubectl), Argo CD puts Git's state back
+  replicas 2 -> 5 by hand -> back to 2 after 3 s (selfHeal)
+
+## 5 (re-run). The first attempt failed in the demo script itself: 'git revert -q' is not a valid option
+##   (usage text above). Production stayed on the bad commit, served by the old pods, while I fixed the script.
+##   rollback = git revert of the bad commit (2026-12-11T18:55:36Z)
+  bad commit: 665487e
+    hr-api-5478b4f678-lcb8f   sentinel-registry:5000/hr-api:06956de77e3x   false
+    hr-api-66c8cc7c94-fjslz   sentinel-registry:5000/hr-api:06956de77e3d   true
+    hr-api-66c8cc7c94-qfjvq   sentinel-registry:5000/hr-api:06956de77e3d   true
+  commit 451686c: Revert "release(prod): hr-api 06956de77e3x (BAD: typo)"
+    +3s Argo CD synced hr-api-prod to 451686c
+    +3s rollout complete: production runs hr-api:06956de77e3d (2/2 ready), app Synced/Healthy
+  recovery took 4 s from git revert to all replicas ready
+  availability probe (rollback): 18 requests, 18 x 200, non-200: 0 ()
+    hr-api-66c8cc7c94-fjslz   sentinel-registry:5000/hr-api:06956de77e3d   true
+    hr-api-66c8cc7c94-qfjvq   sentinel-registry:5000/hr-api:06956de77e3d   true
+
+## 6. drift: someone changes production by hand (kubectl), Argo CD puts Git's state back
+  replicas 2 -> 5 by hand -> back to 2 after 1 s (selfHeal)
+  NetworkPolicy hr-api deleted by hand -> recreated after 2 s: networkpolicy.networking.k8s.io/hr-api
+
+## final state
+APP             SYNC     HEALTH    REVISION                                   IMAGES
+hr-api-dev      Synced   Healthy   451686c4b0d6cd5a91cb580cddb8a016c5690d7e   [ghcr.io/cloudnative-pg/cloudnat
+hr-api-prod     Synced   Healthy   451686c4b0d6cd5a91cb580cddb8a016c5690d7e   [ghcr.io/cloudnative-pg/cloudnat
+sentinel-root   Synced   Healthy   451686c4b0d6cd5a91cb580cddb8a016c5690d7e   <none>
+  451686c Revert "release(prod): hr-api 06956de77e3x (BAD: typo)"
+  665487e release(prod): hr-api 06956de77e3x (BAD: typo)
+  21bb348 release(prod): hr-api 06956de77e3d
+  da4e657 release(dev): hr-api 06956de77e3d
+  bf2154d M7: make release (gate, commit, push, wait) and scripts/gitops-wait.sh
+  1c22e1b M7: own git-mirror image (alpine/git lacks git-daemon; apk upgrade after the Trivy gate blocked it), repo-server CPU within quota, live test suite
+  06956de fix(hr-api): validate X-Request-ID, API hardening headers, no error type on /readyz (0.5.1)
+
+## 7. the 2 x 502 during promotion (step 3) were Traefik routing to pods that had already exited.
+##    fix as a GitOps change: preStop sleep 5 s in the chart, commit 018e843 (2026-12-11T18:56:25Z)
+  dev   +3s Argo CD synced hr-api-dev to 018e843
+  dev   +13s rollout complete: development runs hr-api:06956de77e3d (1/1 ready), app Synced/Healthy
+  prod  +0s Argo CD synced hr-api-prod to 018e843
+  prod  +7s rollout complete: production runs hr-api:06956de77e3d (2/2 ready), app Synced/Healthy
+  availability probe (rollout of the fix itself; old pods still have no preStop): 46 requests, 44 x 200, non-200: 2 (      2 000 )
+  second rolling restart of production, now every terminating pod has the preStop sleep:
+  deployment "hr-api" successfully rolled out
+  availability probe (restart with preStop): 53 requests, 53 x 200, non-200: 0 ()
+  (a rollout restart only adds an annotation that Git does not set, so Argo CD stays Synced:)
+APP             SYNC     HEALTH    REVISION                                   IM
+hr-api-dev      Synced   Healthy   018e8431764520706b1fa17d27d965306a8b906a   [g
+hr-api-prod     Synced   Healthy   018e8431764520706b1fa17d27d965306a8b906a   [g
+sentinel-root   Synced   Healthy   018e8431764520706b1fa17d27d965306a8b906a   <n
+
+## 8. re-check of step 2 (its 'dev after' check ran within a second of the rollout and got an empty reply
+##    while Traefik switched endpoints; the same race step 7 fixes). Both environments now (2026-12-11T18:57:33Z):
+  hr-dev.localhost:
+    content-security-policy: default-src 'none'; frame-ancestors 'none'
+    cross-origin-resource-policy: same-origin
+    referrer-policy: no-referrer
+    strict-transport-security: max-age=31536000
+    x-frame-options: DENY
+    x-request-id: 940c259f5b7444ee8011542544d20b77
+  hr.localhost:
+    content-security-policy: default-src 'none'; frame-ancestors 'none'
+    cross-origin-resource-policy: same-origin
+    referrer-policy: no-referrer
+    strict-transport-security: max-age=31536000
+    x-frame-options: DENY
+    x-request-id: 98ac0e5864f8488bbd1b22ba8e74bdd6

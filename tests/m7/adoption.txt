@@ -1,0 +1,23 @@
+### adoption: push main to the mirror, apply projects + root app (2026-12-11T18:47:01Z), HEAD 1c22e1b
+before: dev 1/sentinel-registry:5000/hr-api:a0823ad962e1  prod 1/sentinel-registry:5000/hr-api:a0823ad962e1
+git -c protocol.ext.allow=always push "ext::kubectl --context k3d-sentinel -n gitops exec -i deploy/git-mirror -c git -- %S /srv/git/sentinelcloud.git" main:main
+To ext::kubectl --context k3d-sentinel -n gitops exec -i deploy/git-mirror -c git -- %S /srv/git/sentinelcloud.git
+ * [new branch]      main -> main
+kubectl -n gitops annotate applications.argoproj.io --all argocd.argoproj.io/refresh=normal --overwrite >/dev/null 2>&1
+kubectl apply -f gitops/bootstrap/projects.yaml -f gitops/bootstrap/root.yaml
+Warning: resource appprojects/default is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+appproject.argoproj.io/default configured
+appproject.argoproj.io/bootstrap created
+appproject.argoproj.io/sentinel-apps created
+application.argoproj.io/sentinel-root created
+after 18 s:
+APP             SYNC     HEALTH    REVISION                                   IMAGES
+hr-api-dev      Synced   Healthy   1c22e1b8c46ee32eb007f39d360018b5c6515e8d   [ghcr.io/cloudnative-pg/cloudnative-pg:1.30.2 ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:549fb90bb0f5ec531b2e26fb3181f94f616e57d3e9661437522f0532860672c9 sentinel-registry:5000/hashicorp/vault:2.2.2@sha256:18c03dcc5589b1a67eb3c7bd74d6982747f0d835a285516b87e3992f085de5a4 sentinel-registry:5000/hr-api:a0823ad962e1]
+hr-api-prod     Synced   Healthy   1c22e1b8c46ee32eb007f39d360018b5c6515e8d   [ghcr.io/cloudnative-pg/cloudnative-pg:1.30.2 ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:549fb90bb0f5ec531b2e26fb3181f94f616e57d3e9661437522f0532860672c9 sentinel-registry:5000/hashicorp/vault:2.2.2@sha256:18c03dcc5589b1a67eb3c7bd74d6982747f0d835a285516b87e3992f085de5a4 sentinel-registry:5000/hr-api:a0823ad962e1]
+sentinel-root   Synced   Healthy   1c22e1b8c46ee32eb007f39d360018b5c6515e8d   <none>
+after: dev 2/sentinel-registry:5000/hr-api:a0823ad962e1  prod 2/sentinel-registry:5000/hr-api:a0823ad962e1
+NAME                      READY   STATUS    RESTARTS   AGE
+hr-api-767f88fff5-8h7pd   2/2     Running   0          89m
+NAME                     READY   STATUS    RESTARTS   AGE
+hr-api-bc6f9986f-9m64t   2/2     Running   0          89m
+hr-api-bc6f9986f-lqt5b   2/2     Running   0          89m

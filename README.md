@@ -5,8 +5,8 @@ It covers Kubernetes (k3d), infrastructure as code (OpenTofu and Ansible), IAM (
 CI/CD (GitHub Actions and Trivy), GitOps (Argo CD), policy (Kyverno), observability (Prometheus, Grafana and Loki),
 and runtime security with eBPF (Cilium/Hubble, Tetragon and Falco).
 
-> **Status: M5 and M8 complete; M6 built and tested locally** (publishing to GHCR and keyless signing run on the
-> first push to GitHub, not yet done; M7 Argo CD needs that GitHub repo). Only what is listed as done below has been tested. Evidence is in `tests/`.
+> **Status: M5, M7 and M8 complete; M6 built and tested locally** (publishing to GHCR and keyless signing run on
+> the first push to GitHub, not yet done; until then Argo CD reads an in-cluster mirror of this repository). Only what is listed as done below has been tested. Evidence is in `tests/`.
 
 ## Quick start (WSL2 Ubuntu 24.04 with Docker Desktop WSL integration)
 ```bash
@@ -22,6 +22,7 @@ make deploy-dev deploy-prod   # https://hr-dev.localhost:8443 and https://hr.loc
 make test-m5     # live MFA / role / Vault tests; tests/m3/e2e.sh still runs (now with Keycloak tokens)
 make policies    # Kyverno policies (MODE=Audit|Enforce); make test-policies test-netpol test-rbac
 make personas    # kubectl through Keycloak (kubelogin) per persona + a 7-day break-glass admin certificate
+make gitops      # Argo CD (https://argocd.localhost:8443) owns hr-api dev/prod; make release ENV=dev TAG=<sha>; make test-m7
 make observability   # Prometheus, Alertmanager, Grafana (https://grafana.localhost:8443), Loki, Alloy; make test-m8
 make ci          # the CI pipeline locally: gitleaks (history), lint, tests, Trivy gate + SBOM, negative gate test
 make lab         # OR all of the above in one go, timed (scripts/rebuild.sh); see tests/m5-rebuild
@@ -44,7 +45,7 @@ Everything listens on 127.0.0.1 only:
 | M4 | Kubernetes security and policies | ✅ done ([evidence](tests/m4), [security baseline](docs/security-baseline.md), [ADR 0003](docs/adr/0003-netpol-and-admission-control.md)) |
 | M5 | Keycloak, MFA, RBAC and Vault | ✅ done ([evidence](tests/m5), [IAM](docs/iam.md), [secrets](docs/secrets.md), [ADR 0004](docs/adr/0004-identity-and-secrets.md)) |
 | M6 | GitHub Actions and Trivy | 🟡 local part done ([evidence](tests/m6), [CI/CD](docs/cicd.md), [ADR 0005](docs/adr/0005-ci-supply-chain.md)); first GitHub run pending |
-| M7 | Argo CD and GitOps | planned |
+| M7 | Argo CD and GitOps | ✅ done locally ([evidence](tests/m7), [guide](docs/gitops.md), [ADR 0007](docs/adr/0007-gitops.md)); source switches to GitHub after the push |
 | M8 | Prometheus, Grafana and Loki | ✅ done ([evidence](tests/m8), [guide](docs/observability.md), [ADR 0006](docs/adr/0006-observability.md), [runbooks](incident-response/README.md)) |
 | M9 | Falco and incident response | planned |
 | eBPF | Cilium, Hubble, Tetragon (independent module) | planned |
@@ -66,6 +67,8 @@ Everything listens on 127.0.0.1 only:
 | `.github/` | CI workflow (SHA-pinned actions) and Dependabot |
 | `security/trivy/` | gate exceptions file and the deliberately vulnerable demo image |
 | `scripts/ci-tools.sh`, `scripts/trivy-gate.sh` | pinned tool installer and the Trivy gate, shared by CI and the workstation |
+| `infrastructure/opentofu/70-gitops` | Argo CD (no cluster-wide rights), in-cluster read-only Git mirror, NetworkPolicies |
+| `gitops/` | Argo CD values, projects + root app (`bootstrap/`), Applications (`apps/`), mirror image |
 | `infrastructure/opentofu/60-observability` | kube-prometheus-stack, Loki, Alloy, dashboards, monitoring NetworkPolicies |
 | `monitoring/` | Helm values, Prometheus alert rules, Grafana dashboards (JSON) |
 | `incident-response/` | alert runbooks |

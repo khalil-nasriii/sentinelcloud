@@ -90,6 +90,10 @@ check "plain HTTP :8080 has no Grafana route"   404 "$(curl -s -o /dev/null -w '
 
 if [ -n "$LOKI" ]; then
   echo "== logs: Loki has recent HR API lines and Kubernetes events"
+  # Make our own refused request instead of relying on earlier traffic (the first M7 regression run found 0
+  # denied lines in the window simply because nobody had been refused for 30 minutes).
+  curl -s -o /dev/null --cacert "$CA" --resolve hr.localhost:8443:127.0.0.1 https://hr.localhost:8443/api/v1/me
+  sleep 20   # Alloy -> Loki ingestion delay
   lq() { kubectl -n monitoring exec netpol-probe -- python -c "
 import json,urllib.request,urllib.parse,time
 q=urllib.parse.urlencode({'query':'$1','start':str(int((time.time()-1800)*1e9)),'limit':'5000'})

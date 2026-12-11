@@ -70,6 +70,13 @@ checksums as the workstation.
 The HR image is tagged with the last commit that changed the image sources (`git log -1 -- applications/hr-api`,
 chart excluded). `latest` is rejected by the Helm chart.
 
+## M7 GitOps (pinned 2026-12-11)
+| Component | Version | Pinning / why |
+|-----------|---------|---------------|
+| argo-cd chart | 10.20.9 (Argo CD v3.6.6) | exact chart version in `70-gitops/main.tf`. Latest; matches the pinned `argocd` CLI. |
+| Redis (Argo CD cache) | from the chart | chart default image |
+| git-mirror image | Alpine 3.22 (digest-pinned) + git/git-daemon 2.49.1-r0 | `gitops/git-mirror/Dockerfile`, built locally, Trivy-gated, `apk upgrade` at build |
+
 ## M8 observability (pinned 2026-12-11)
 | Component | Version | Pinning / why |
 |-----------|---------|---------------|

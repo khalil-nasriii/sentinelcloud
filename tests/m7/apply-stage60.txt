@@ -1,0 +1,4 @@
+### stage 60 re-apply: Prometheus egress to the Argo CD metrics ports (8082-8084) (2026-12-11T18:58:46Z)
+### (added to netpol.tf in the M7 commit but not applied: the first M8 regression run showed 3 targets DOWN)
+  ~ update in-place (current -> planned)
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
