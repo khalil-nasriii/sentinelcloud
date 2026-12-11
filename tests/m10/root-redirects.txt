@@ -1,0 +1,16 @@
+### Browser root redirects, tested from Windows with curl.exe (2026-12-11T22:46Z), PR #5 (d3ff37f)
+https://hr.localhost:8443/                       302 https://hr.localhost:8443/healthz
+https://hr.localhost:8443/docs                   404 
+https://hr.localhost:8443/openapi.json           404 
+https://hr.localhost:8443/metrics                404 
+https://hr.localhost:8443/healthz                200 
+https://hr.localhost:8443//evil.example          404 
+https://hr-dev.localhost:8443/                   302 https://hr-dev.localhost:8443/docs
+https://hr-dev.localhost:8443/docs               200 
+https://localhost:8443/                          302 https://localhost:8443/admin/
+https://localhost:8443/admin/                    302 https://localhost:8443/admin/master/console/
+https://localhost:8443/realms/sentinel/account/  200 
+https://localhost:8443/xyz                       404 
+https://grafana.localhost:8443/                  302 https://grafana.localhost:8443/login
+https://argocd.localhost:8443/                   200 
+Host-header spoof (Host: evil.example on hr.localhost): HTTP/1.1 404 Not Found
