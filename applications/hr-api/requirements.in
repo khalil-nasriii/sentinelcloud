@@ -1,7 +1,7 @@
 # Runtime dependencies: the direct pins (looked up 2026-12-10).
 # This is the INPUT file. requirements.txt is generated from it with every transitive dependency pinned and
 # sha256-hashed (`make lock`), and the image installs it with pip --require-hashes.
-fastapi==0.166.0
+fastapi==0.168.1
 uvicorn==0.56.0
 sqlalchemy==2.1.10
 psycopg[binary]==3.3.10
