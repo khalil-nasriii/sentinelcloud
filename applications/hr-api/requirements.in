@@ -11,4 +11,4 @@ cryptography==51.0.1
 pydantic==2.14.4
 pydantic-settings==2.16.4
 prometheus-client==0.26.0
-faker==40.69.0
+faker==40.83.0
